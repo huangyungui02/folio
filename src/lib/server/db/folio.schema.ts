@@ -56,6 +56,26 @@ export const soulerAliases = pgTable(
 	]
 );
 
+export const soulerTranslations = pgTable(
+	'souler_translations',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		soulerId: uuid('souler_id')
+			.notNull()
+			.references(() => soulers.id, { onDelete: 'cascade' }),
+		lang: varchar('lang', { length: 16 }).notNull(),
+		name: varchar('name', { length: 64 }).notNull(),
+		introduction: text('introduction'),
+		createdAt,
+		updatedAt
+	},
+	(table) => [
+		uniqueIndex('souler_translations_souler_lang_unique').on(table.soulerId, table.lang),
+		index('idx_souler_translations_lang_name').on(table.lang, table.name),
+		index('idx_souler_translations_souler_id').on(table.soulerId)
+	]
+);
+
 export const folios = pgTable(
 	'folios',
 	{
@@ -217,6 +237,7 @@ export const folioRunMessages = pgTable(
 
 export const soulersRelations = relations(soulers, ({ many }) => ({
 	aliases: many(soulerAliases),
+	translations: many(soulerTranslations),
 	folios: many(folios)
 }));
 
