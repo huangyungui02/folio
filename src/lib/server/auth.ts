@@ -1,6 +1,7 @@
 import { env } from '$env/dynamic/private';
-import { betterAuth } from 'better-auth/minimal';
+import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { admin } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
@@ -11,6 +12,9 @@ export const auth = betterAuth({
 	database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
 	emailAndPassword: { enabled: true },
 	plugins: [
+		admin({
+			defaultRole: 'user'
+		}),
 		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
 	]
 });

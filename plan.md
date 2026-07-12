@@ -20,10 +20,20 @@ Workers；不保留 Supabase Auth、PostgREST、Storage 或外部 Agent 转发�
 每个阶段完成后先运行针对性验证与手动验收，再进入下一阶段；不将尚未配置的 R2 或 DeepSeek 阻塞基础
 页面和后台的交付。
 
+## 实施状态（2026-07-12）
+
+- 阶段 1 的仓库代码已开始落地：以 Drizzle schema 为唯一数据库定义，并通过 `pnpm db:push`
+  同步空白 Neon 数据库；已加入
+  `MEDIA_BUCKET` binding、server-only R2 上传/删除服务，以及 Better Auth
+  `admin`/`user` plugin。
+- 尚未对 Neon 或 Cloudflare 生产环境执行写操作：需要在部署前由账号所有者配置 `DATABASE_URL`、
+  `ORIGIN`、`BETTER_AUTH_SECRET`，执行 `pnpm db:push`，并把
+  `media.echoversa.com` 作为 R2 custom domain 绑定到 `echoversa-folio-media`。这些完成并验收后进入阶段 2。
+
 ### 阶段 1：基础与权限
 
 1. **建立空白数据基线**
-   - 审核并应用现有 Drizzle migration，在新的 Neon 数据库建立 soulers、aliases、souler translations、
+   - 使用 `pnpm db:push` 将当前 Drizzle schema 直接同步至新的 Neon 数据库，建立 soulers、aliases、souler translations、
      folios、translations、themes、theme translations、folio themes、prompts 与 run/message 表。
    - 不迁移 Velune/Supabase 的用户、内容、历史 run、消息或任何图片；所有内容均从新后台新增。
    - 为没有公开 Folio、翻译、主题或图片的空白初始状态提供明确的界面与后台引导。
@@ -33,29 +43,29 @@ Workers；不保留 Supabase Auth、PostgREST、Storage 或外部 Agent 转发�
      `echoversa-folio-media`；配置最小权限凭据与本地/预览环境。
    - 在 R2 bucket 上配置公开自定义媒体域名，禁用 `r2.dev`；启用 Smart Tiered Cache，并对媒体域名
      创建 Cache Rule，确保所有图片请求都可由 Cloudflare CDN 缓存。
-   - 实现 server-only media service：限制管理员上传、校验 MIME 类型与大小，第一版只接受 WebP。
-     Souler avatar 一律使用无损 WebP；Folio `cover_image` 一律使用有损 WebP，质量 82–85。对象 key
-     使用不可变内容版本，例如
-     `soulers/{id}/{contentHash}.webp`、
-     `folios/{id}/{contentHash}.webp`，上传时写入 `Cache-Control: public, max-age=31536000, immutable`；
-     更新图片改用新 key，删除实体时清理该实体的历史对象。不要在 Worker 内自建转码；若后台日后需要
-     接受 PNG/JPEG，再评估 Cloudflare Images 或独立图像处理流程。
-   - 数据库中的 `avatar`、`cover_image` 保存对象 key，并由 `https://media.echoversa.com` 生成公开 URL；不增加
+   - R2 保存管理员上传的原图（PNG、JPEG 或 WebP），不在 Worker 内预转码；对象 key 使用不可变 UUID 版本，
+     例如 `soulers/{id}/{version}.{extension}`、`folios/{id}/{version}.{extension}`。更新图片改用新 key，
+     删除实体时清理该实体的历史对象。
+   - 在 `media.echoversa.com` 所属 Cloudflare zone 的 **Images > Transformations** 启用远程图片变换；页面请求时由 Cloudflare 从
+     `https://media.echoversa.com` 获取原图，按实际显示用途裁剪、缩放与自动选择交付格式；Cloudflare CDN 缓存
+     原图及每个变体，避免重复读取 R2。当前不限制上传格式/尺寸，也不预设或限制变体规格；上线后再依据真实
+     用量决定是否增加约束。
+   - 数据库中的 `avatar`、`cover_image` 保存 R2 原图对象 key，由服务端生成原图 URL 和变体 URL；不增加
      `/media/[...key]` 读取路由或图片鉴权。
-   - 从空 bucket 开始，仅通过新后台上传图片；验证每个上传的对象 key、公开 URL、缓存头和删除流程。
+   - 从空 bucket 开始，仅通过新后台上传图片；验证原图 URL、变体 URL、缓存命中和替换/删除流程。
 
 3. **完成 Better Auth 的 SvelteKit 集成**
    - 添加 Better Auth route handler、server hook 与类型化 session 获取；所有受保护的 route/action
      从 Better Auth session 取得用户身份，不信任表单中的 user id。
    - 启用 Better Auth admin plugin，以 `admin`/`user` 角色实施后台 RBAC；重新生成 Better Auth 的
-     Drizzle schema 和 migration。首位管理员注册后，通过一次性受控管理操作将
-     `INITIAL_ADMIN_EMAIL` 对应用户授予 `admin` 角色；生产环境将该变量设为指定的管理员邮箱，且不将
-     邮箱写入仓库。
+     Drizzle schema 后以 `pnpm db:push` 同步。首位管理员注册后，由账号所有者在 Neon 中将该用户的 `users.role`
+     手动设为 `admin`；管理员邮箱不写入仓库或 Worker 环境变量。
    - 将旧登录/注册页改为 Better Auth email/password 调用，保留安全的 `redirectTo` 校验、表单错误和
      登出行为。
    - 配置可信来源、生产 `ORIGIN`/secret，并验证 `/api/auth/ok`、注册、登录、登出与受保护体验页。
 
-**阶段验收：** 新数据库与 R2 binding 可用；`media.echoversa.com` 走 Cloudflare CDN；注册、登录、登出、
+**阶段验收：** 新数据库与 R2 binding 可用；`media.echoversa.com` 的原图与 Cloudflare Images 变体均走
+Cloudflare CDN；注册、登录、登出、
 受保护路由和管理员角色校验均正常。
 
 ### 阶段 2：后台与内容录入
@@ -70,7 +80,7 @@ Workers；不保留 Supabase Auth、PostgREST、Storage 或外部 Agent 转发�
      souler translations、folio themes、prompts 及 R2 图片；删除 keywords/外部 souler 解析功能及其 UI。
 
 **阶段验收：** 管理员可从空白状态创建并发布双语 Souler、Folio、Theme 与 prompt，且可上传、替换和删除
-WebP 媒体；非管理员无法执行任何后台写操作。
+原图媒体并正确交付图片变体；非管理员无法执行任何后台写操作。
 
 ### 阶段 3：公开页面与本地化
 
