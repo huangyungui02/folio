@@ -241,12 +241,42 @@ export const soulersRelations = relations(soulers, ({ many }) => ({
 	folios: many(folios)
 }));
 
+export const soulerAliasesRelations = relations(soulerAliases, ({ one }) => ({
+	souler: one(soulers, { fields: [soulerAliases.soulerId], references: [soulers.id] })
+}));
+
+export const soulerTranslationsRelations = relations(soulerTranslations, ({ one }) => ({
+	souler: one(soulers, { fields: [soulerTranslations.soulerId], references: [soulers.id] })
+}));
+
 export const foliosRelations = relations(folios, ({ one, many }) => ({
 	souler: one(soulers, { fields: [folios.soulerId], references: [soulers.id] }),
 	translations: many(folioTranslations),
 	themes: many(folioThemes),
 	prompts: many(folioPrompts),
 	runs: many(folioRuns)
+}));
+
+export const folioTranslationsRelations = relations(folioTranslations, ({ one }) => ({
+	folio: one(folios, { fields: [folioTranslations.folioId], references: [folios.id] })
+}));
+
+export const themesRelations = relations(themes, ({ many }) => ({
+	translations: many(themeTranslations),
+	folios: many(folioThemes)
+}));
+
+export const themeTranslationsRelations = relations(themeTranslations, ({ one }) => ({
+	theme: one(themes, { fields: [themeTranslations.themeId], references: [themes.id] })
+}));
+
+export const folioThemesRelations = relations(folioThemes, ({ one }) => ({
+	folio: one(folios, { fields: [folioThemes.folioId], references: [folios.id] }),
+	theme: one(themes, { fields: [folioThemes.themeId], references: [themes.id] })
+}));
+
+export const folioPromptsRelations = relations(folioPrompts, ({ one }) => ({
+	folio: one(folios, { fields: [folioPrompts.folioId], references: [folios.id] })
 }));
 
 export const folioRunsRelations = relations(folioRuns, ({ one, many }) => ({

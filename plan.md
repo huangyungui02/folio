@@ -22,13 +22,14 @@ Workers；不保留 Supabase Auth、PostgREST、Storage 或外部 Agent 转发�
 
 ## 实施状态（2026-07-12）
 
-- 阶段 1 的仓库代码已开始落地：以 Drizzle schema 为唯一数据库定义，并通过 `pnpm db:push`
-  同步空白 Neon 数据库；已加入
-  `MEDIA_BUCKET` binding、server-only R2 上传/删除服务，以及 Better Auth
-  `admin`/`user` plugin。
-- 尚未对 Neon 或 Cloudflare 生产环境执行写操作：需要在部署前由账号所有者配置 `DATABASE_URL`、
-  `ORIGIN`、`BETTER_AUTH_SECRET`，执行 `pnpm db:push`，并把
-  `media.echoversa.com` 作为 R2 custom domain 绑定到 `echoversa-folio-media`。这些完成并验收后进入阶段 2。
+- 阶段 1 已验收：空白 Neon schema 已通过 `pnpm db:push` 同步；Better Auth 邮箱密码登录和
+  `admin`/`user` 角色有效；R2 custom domain 与本地环境变量已配置。
+- 阶段 2 已验收：`/admin` 可管理 Themes、Soulers 和 Folios 的现有字段，包含双语翻译、别名、主题
+  关联、活跃 prompt 和 R2 原图上传/替换/删除。所有后台读取与写入均校验 Better Auth `admin` 角色，
+  发布状态会校验中英内容完整性。
+- 本地 `MEDIA_BUCKET` 已设为 `remote: true`：本地开发的图片写入、替换和删除会直接作用于真实的
+  `echoversa-folio-media` bucket；不再写入 `.wrangler/state` 的模拟 R2。
+- 下一步：进入阶段 3，迁移公开页面和中英文本地化；不复用旧站数据或静态图片。
 
 ### 阶段 1：基础与权限
 

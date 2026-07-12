@@ -1,0 +1,54 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { APIError } from 'better-auth/api';
+import type { Actions, PageServerLoad } from './$types';
+import { auth } from '$lib/server/auth';
+
+function safeRedirectTo(value: string | null) {
+	if (value?.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) return value;
+	return '/';
+}
+
+export const load: PageServerLoad = ({ locals, url }) => {
+	const redirectTo = safeRedirectTo(url.searchParams.get('redirectTo'));
+	if (locals.user) redirect(303, redirectTo);
+	return { redirectTo };
+};
+
+export const actions: Actions = {
+	signIn: async (event) => {
+		const data = await event.request.formData();
+		const email = String(data.get('email') ?? '').trim();
+		const password = String(data.get('password') ?? '');
+		const redirectTo = safeRedirectTo(String(data.get('redirectTo') ?? ''));
+		try {
+			await auth.api.signInEmail({ body: { email, password, callbackURL: redirectTo } });
+		} catch (error) {
+			return fail(error instanceof APIError ? 400 : 500, {
+				action: 'signIn',
+				message:
+					error instanceof APIError ? error.message || 'Unable to sign in.' : 'Unable to sign in.'
+			});
+		}
+		redirect(303, redirectTo);
+	},
+
+	signUp: async (event) => {
+		const data = await event.request.formData();
+		const name = String(data.get('name') ?? '').trim();
+		const email = String(data.get('email') ?? '').trim();
+		const password = String(data.get('password') ?? '');
+		const redirectTo = safeRedirectTo(String(data.get('redirectTo') ?? ''));
+		try {
+			await auth.api.signUpEmail({ body: { name, email, password, callbackURL: redirectTo } });
+		} catch (error) {
+			return fail(error instanceof APIError ? 400 : 500, {
+				action: 'signUp',
+				message:
+					error instanceof APIError
+						? error.message || 'Unable to create the account.'
+						: 'Unable to create the account.'
+			});
+		}
+		redirect(303, redirectTo);
+	}
+};

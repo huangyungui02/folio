@@ -11,7 +11,8 @@
 	"r2_buckets": [
 		{
 			"binding": "MEDIA_BUCKET",
-			"bucket_name": "echoversa-folio-media"
+			"bucket_name": "echoversa-folio-media",
+			"remote": true
 		}
 	],
 	"workers_dev": true,
