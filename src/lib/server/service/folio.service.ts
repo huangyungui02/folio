@@ -15,32 +15,30 @@ function initials(name: string) {
 }
 
 export async function getPublicHome(language: PublicContentLanguage) {
-	const [themeRows, folioRows, soulerRows] = await Promise.all([
-		db.query.themes.findMany({
-			with: { translations: true },
-			orderBy: [asc(themes.key)],
-			limit: 12
-		}),
-		db.query.folios.findMany({
-			where: eq(folios.isPublic, true),
-			with: {
-				translations: true,
-				themes: {
-					with: { theme: { with: { translations: true } } },
-					orderBy: (item, { asc }) => [asc(item.sortOrder)]
-				},
-				souler: { with: { translations: true } }
+	const themeRows = await db.query.themes.findMany({
+		with: { translations: true },
+		orderBy: [asc(themes.key)],
+		limit: 12
+	});
+	const folioRows = await db.query.folios.findMany({
+		where: eq(folios.isPublic, true),
+		with: {
+			translations: true,
+			themes: {
+				with: { theme: { with: { translations: true } } },
+				orderBy: (item, { asc }) => [asc(item.sortOrder)]
 			},
-			orderBy: [desc(folios.featured), desc(folios.createdAt)],
-			limit: 12
-		}),
-		db.query.soulers.findMany({
-			where: eq(soulers.checked, true),
-			with: { translations: true },
-			orderBy: [desc(soulers.updatedAt)],
-			limit: 12
-		})
-	]);
+			souler: { with: { translations: true } }
+		},
+		orderBy: [desc(folios.featured), desc(folios.createdAt)],
+		limit: 12
+	});
+	const soulerRows = await db.query.soulers.findMany({
+		where: eq(soulers.checked, true),
+		with: { translations: true },
+		orderBy: [desc(soulers.updatedAt)],
+		limit: 12
+	});
 
 	return {
 		themes: themeRows.flatMap((theme) => {

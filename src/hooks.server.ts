@@ -1,6 +1,5 @@
 import { sequence } from '@sveltejs/kit/hooks';
-import { building } from '$app/environment';
-import { env } from '$env/dynamic/private';
+import { building, dev } from '$app/environment';
 import { getAuth } from '$lib/server/auth';
 import { createDb } from '$lib/server/db';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
@@ -33,17 +32,14 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 };
 
 const handleDatabase: Handle = async ({ event, resolve }) => {
-	const hyperdrive = event.platform?.env.HYPERDRIVE;
-	const connectionString = hyperdrive?.connectionString ?? env.DATABASE_URL;
-	if (!connectionString) throw new Error('HYPERDRIVE is not configured and DATABASE_URL is not set.');
-
-	const database = await createDb(connectionString);
+	const hyperdrive = event.platform!.env.HYPERDRIVE;
+	const database = await createDb(hyperdrive.connectionString);
 	event.locals.db = database.db;
 
 	try {
 		return await resolve(event);
 	} finally {
-		if (!hyperdrive) await database.close();
+		if (dev || !hyperdrive) await database.close();
 	}
 };
 

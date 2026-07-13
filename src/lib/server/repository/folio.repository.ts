@@ -16,20 +16,18 @@ export { CONTENT_LANGUAGES, isContentLanguage } from '$lib/content-language';
 export type { ContentLanguage } from '$lib/content-language';
 
 export async function getAdminContent() {
-	const [themeRows, soulerRows, folioRows] = await Promise.all([
-		db.query.themes.findMany({
-			with: { translations: true },
-			orderBy: [asc(themes.key)]
-		}),
-		db.query.soulers.findMany({
-			with: { aliases: true, translations: true },
-			orderBy: [desc(soulers.updatedAt)]
-		}),
-		db.query.folios.findMany({
-			with: { translations: true, themes: true, prompts: true },
-			orderBy: [desc(folios.updatedAt)]
-		})
-	]);
+	const themeRows = await db.query.themes.findMany({
+		with: { translations: true },
+		orderBy: [asc(themes.key)]
+	});
+	const soulerRows = await db.query.soulers.findMany({
+		with: { aliases: true, translations: true },
+		orderBy: [desc(soulers.updatedAt)]
+	});
+	const folioRows = await db.query.folios.findMany({
+		with: { translations: true, themes: true, prompts: true },
+		orderBy: [desc(folios.updatedAt)]
+	});
 
 	return { themes: themeRows, soulers: soulerRows, folios: folioRows };
 }
@@ -54,11 +52,13 @@ export async function validateFolioPublication(folioId: string) {
 	});
 	if (!folio) return 'The Folio does not exist.';
 
-	const [folioTranslated, souler, themeIds] = await Promise.all([
-		hasAllTranslations(folioTranslations, folioTranslations.folioId, folioId),
-		db.query.soulers.findFirst({ where: eq(soulers.id, folio.soulerId) }),
-		Promise.resolve(folio.themes.map((theme) => theme.themeId))
-	]);
+	const folioTranslated = await hasAllTranslations(
+		folioTranslations,
+		folioTranslations.folioId,
+		folioId
+	);
+	const souler = await db.query.soulers.findFirst({ where: eq(soulers.id, folio.soulerId) });
+	const themeIds = folio.themes.map((theme) => theme.themeId);
 
 	if (!folioTranslated)
 		return 'Save both Chinese and English Folio translations before publishing.';

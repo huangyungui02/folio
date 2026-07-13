@@ -201,10 +201,8 @@ export async function continueFolioExperience({
 	language: PublicContentLanguage;
 	signal: AbortSignal;
 }) {
-	const [folio, run] = await Promise.all([
-		getExperienceFolio(folioId, language),
-		getFolioRun(userId, runId, folioId)
-	]);
+	const folio = await getExperienceFolio(folioId, language);
+	const run = await getFolioRun(userId, runId, folioId);
 	if (!folio || !run) return null;
 	return streamReply({
 		userId,
