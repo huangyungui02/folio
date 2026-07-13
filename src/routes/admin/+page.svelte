@@ -1,8 +1,18 @@
 <script lang="ts">
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import type { ActionData, PageData } from './$types';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import UserRound from '@lucide/svelte/icons/user-round';
+	import { m } from '$lib/paraglide/messages.js';
+	import { Button } from '$lib/components/ui/button';
+	import LanguageToggle from '$lib/components/language-toggle.svelte';
+	import ThemeToggle from '$lib/components/theme-toggle.svelte';
+	import { toast } from 'svelte-sonner';
+	import type { PageData } from './$types';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let { data }: { data: PageData } = $props();
 
 	const translation = <T extends { lang: string }>(items: T[], lang: 'zh' | 'en') =>
 		items.find((item) => item.lang === lang);
@@ -23,103 +33,128 @@
 	let selectedTheme = $derived(data.themes.find((theme) => theme.id === data.selectedId));
 	let selectedSouler = $derived(data.soulers.find((souler) => souler.id === data.selectedId));
 	let selectedFolio = $derived(data.folios.find((folio) => folio.id === data.selectedId));
+
+	const saveWithoutNavigation: SubmitFunction = () => {
+		return async ({ result, update }) => {
+			await update({ reset: false, invalidateAll: false });
+			if (result.type === 'success') {
+				toast.success(result.data?.message ?? 'Saved.');
+			} else if (result.type === 'failure') {
+				toast.error(result.data?.message ?? 'Unable to save changes.');
+			}
+		};
+	};
 </script>
 
-<svelte:head><title>Folio admin</title></svelte:head>
+<svelte:head><title>{m.admin_title()} · Folio</title></svelte:head>
 
-<main class="min-h-screen bg-stone-50 text-stone-900">
-	<header class="border-b border-stone-200 bg-white">
-		<div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
-			<div>
-				<p class="text-xs font-semibold tracking-[0.18em] text-stone-500 uppercase">Echoversa</p>
-				<h1 class="mt-1 text-2xl font-semibold tracking-tight">Folio content</h1>
+<main class="min-h-screen bg-background text-foreground">
+	<div class="mx-auto flex min-h-screen max-w-[1720px]">
+		<aside class="hidden w-64 shrink-0 border-r bg-sidebar/90 px-6 py-10 lg:flex lg:flex-col">
+			<a class="folio-serif text-4xl font-semibold" href={resolve('/')}>Folio</a>
+			<p class="mt-7 max-w-40 text-sm leading-7 text-muted-foreground">{m.admin_subtitle()}</p>
+			<nav class="mt-10 flex flex-col gap-2" aria-label="Content sections">
+				<a
+					class:active={data.section === 'themes'}
+					class="nav-link"
+					href={resolve('/admin?section=themes')}
+					><LayoutGrid />{m.admin_themes()} <span>{data.themes.length}</span></a
+				>
+				<a
+					class:active={data.section === 'soulers'}
+					class="nav-link"
+					href={resolve('/admin?section=soulers')}
+					><UserRound />{m.admin_soulers()} <span>{data.soulers.length}</span></a
+				>
+				<a
+					class:active={data.section === 'folios'}
+					class="nav-link"
+					href={resolve('/admin?section=folios')}
+					><BookOpen />{m.admin_folios()} <span>{data.folios.length}</span></a
+				>
+			</nav>
+			<div class="mt-auto flex items-center justify-between border-t pt-5">
+				<Button variant="ghost" size="sm" href={resolve('/')}
+					><ArrowLeft data-icon="inline-start" />{m.admin_view_site()}</Button
+				><LanguageToggle /><ThemeToggle />
 			</div>
-			<a class="text-sm text-stone-600 underline underline-offset-4" href={resolve('/')}
-				>View site</a
-			>
-		</div>
-	</header>
-
-	<nav class="mx-auto flex max-w-7xl gap-2 px-5 pt-6" aria-label="Content sections">
-		<a
-			class:active={data.section === 'themes'}
-			class="nav-link"
-			href={resolve('/admin?section=themes')}>Themes <span>{data.themes.length}</span></a
-		>
-		<a
-			class:active={data.section === 'soulers'}
-			class="nav-link"
-			href={resolve('/admin?section=soulers')}>Soulers <span>{data.soulers.length}</span></a
-		>
-		<a
-			class:active={data.section === 'folios'}
-			class="nav-link"
-			href={resolve('/admin?section=folios')}>Folios <span>{data.folios.length}</span></a
-		>
-	</nav>
-
-	{#if form?.message}
-		<p class:error={!form.success} class="notice mx-auto mt-5 max-w-7xl px-5" role="status">
-			{form.message}
-		</p>
-	{/if}
-
-	<section class="mx-auto grid max-w-7xl gap-6 px-5 py-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-		<aside class="rounded-2xl border border-stone-200 bg-white p-3 shadow-sm">
-			{#if data.section === 'themes'}
-				<a class="new-link" href={resolve('/admin?section=themes')}>+ New Theme</a>
-				<div class="list">
-					{#each data.themes as theme (theme.id)}
-						<a
-							class:selected={selectedTheme?.id === theme.id}
-							href={resolve(`/admin?section=themes&id=${theme.id}`)}
-						>
-							<strong>{themeName(theme)}</strong><small>{theme.key}</small>
-						</a>
-					{/each}
-					{#if data.themes.length === 0}<p class="empty">Create your first Theme.</p>{/if}
-				</div>
-			{:else if data.section === 'soulers'}
-				<a class="new-link" href={resolve('/admin?section=soulers')}>+ New Souler</a>
-				<div class="list">
-					{#each data.soulers as souler (souler.id)}
-						<a
-							class:selected={selectedSouler?.id === souler.id}
-							href={resolve(`/admin?section=soulers&id=${souler.id}`)}
-						>
-							<strong>{soulerName(souler)}</strong>
-							<small>{souler.checked ? 'Approved' : 'Draft'}</small>
-						</a>
-					{/each}
-					{#if data.soulers.length === 0}<p class="empty">Create your first Souler.</p>{/if}
-				</div>
-			{:else}
-				<a class="new-link" href={resolve('/admin?section=folios')}>+ New Folio</a>
-				<div class="list">
-					{#each data.folios as folio (folio.id)}
-						<a
-							class:selected={selectedFolio?.id === folio.id}
-							href={resolve(`/admin?section=folios&id=${folio.id}`)}
-						>
-							<strong>{folioTitle(folio)}</strong>
-							<small>{folio.isPublic ? 'Published' : 'Draft'}</small>
-						</a>
-					{/each}
-					{#if data.folios.length === 0}<p class="empty">Create your first Folio.</p>{/if}
-				</div>
-			{/if}
 		</aside>
 
-		<div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-			{#if data.section === 'themes'}
-				{@render ThemeEditor(selectedTheme)}
-			{:else if data.section === 'soulers'}
-				{@render SoulerEditor(selectedSouler)}
-			{:else}
-				{@render FolioEditor(selectedFolio)}
-			{/if}
+		<div class="min-w-0 flex-1 px-4 py-4 sm:px-6 lg:px-8 lg:py-8">
+			<header
+				class="mb-6 flex items-center justify-between rounded-2xl border bg-card/70 px-5 py-4 backdrop-blur"
+			>
+				<div>
+					<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+						Echoversa
+					</p>
+					<h1 class="folio-serif mt-1 text-3xl font-semibold">{m.admin_title()}</h1>
+				</div>
+				<div class="flex gap-2 lg:hidden">
+					<Button variant="ghost" size="sm" href={resolve('/')}>{m.admin_view_site()}</Button
+					><LanguageToggle /><ThemeToggle />
+				</div>
+			</header>
+
+			<section class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+				<aside class="rounded-2xl border bg-card/70 p-3 shadow-sm backdrop-blur">
+					{#if data.section === 'themes'}
+						<a class="new-link" href={resolve('/admin?section=themes')}>+ {m.admin_new_theme()}</a>
+						<div class="list">
+							{#each data.themes as theme (theme.id)}
+								<a
+									class:selected={selectedTheme?.id === theme.id}
+									href={resolve(`/admin?section=themes&id=${theme.id}`)}
+								>
+									<strong>{themeName(theme)}</strong><small>{theme.key}</small>
+								</a>
+							{/each}
+							{#if data.themes.length === 0}<p class="empty">{m.admin_empty()}</p>{/if}
+						</div>
+					{:else if data.section === 'soulers'}
+						<a class="new-link" href={resolve('/admin?section=soulers')}>+ {m.admin_new_souler()}</a
+						>
+						<div class="list">
+							{#each data.soulers as souler (souler.id)}
+								<a
+									class:selected={selectedSouler?.id === souler.id}
+									href={resolve(`/admin?section=soulers&id=${souler.id}`)}
+								>
+									<strong>{soulerName(souler)}</strong>
+									<small>{souler.checked ? m.admin_approved() : m.admin_draft()}</small>
+								</a>
+							{/each}
+							{#if data.soulers.length === 0}<p class="empty">{m.admin_empty()}</p>{/if}
+						</div>
+					{:else}
+						<a class="new-link" href={resolve('/admin?section=folios')}>+ {m.admin_new_folio()}</a>
+						<div class="list">
+							{#each data.folios as folio (folio.id)}
+								<a
+									class:selected={selectedFolio?.id === folio.id}
+									href={resolve(`/admin?section=folios&id=${folio.id}`)}
+								>
+									<strong>{folioTitle(folio)}</strong>
+									<small>{folio.isPublic ? m.admin_published() : m.admin_draft()}</small>
+								</a>
+							{/each}
+							{#if data.folios.length === 0}<p class="empty">{m.admin_empty()}</p>{/if}
+						</div>
+					{/if}
+				</aside>
+
+				<div class="editor rounded-2xl border bg-card/70 p-6 shadow-sm backdrop-blur">
+					{#if data.section === 'themes'}
+						{@render ThemeEditor(selectedTheme)}
+					{:else if data.section === 'soulers'}
+						{@render SoulerEditor(selectedSouler)}
+					{:else}
+						{@render FolioEditor(selectedFolio)}
+					{/if}
+				</div>
+			</section>
 		</div>
-	</section>
+	</div>
 </main>
 
 {#snippet ThemeEditor(theme: PageData['themes'][number] | undefined)}
@@ -127,7 +162,12 @@
 	{@const en = theme ? translation(theme.translations, 'en') : undefined}
 	<h2>{theme ? `Edit ${themeName(theme)}` : 'New Theme'}</h2>
 	<p class="lead">A Theme needs both translations before it can be used on a public Folio.</p>
-	<form method="POST" action="?/saveThemeBase" class="form-grid">
+	<form
+		method="POST"
+		action="?/saveThemeBase"
+		class="form-grid"
+		use:enhance={saveWithoutNavigation}
+	>
 		<input type="hidden" name="id" value={theme?.id ?? ''} />
 		<label
 			>Key <input
@@ -143,7 +183,12 @@
 		<div class="two-columns">
 			{#each ['zh', 'en'] as lang (lang)}
 				{@const current = lang === 'zh' ? zh : en}
-				<form method="POST" action="?/saveThemeTranslation" class="panel">
+				<form
+					method="POST"
+					action="?/saveThemeTranslation"
+					class="panel"
+					use:enhance={saveWithoutNavigation}
+				>
 					<input type="hidden" name="id" value={theme.id} />
 					<input type="hidden" name="lang" value={lang} />
 					<h3>{lang === 'zh' ? '中文' : 'English'}</h3>
@@ -168,7 +213,13 @@
 	{@const en = souler ? translation(souler.translations, 'en') : undefined}
 	<h2>{souler ? `Edit ${soulerName(souler)}` : 'New Souler'}</h2>
 	<p class="lead">Create the record first, then save both translations before approving it.</p>
-	<form method="POST" action="?/saveSoulerBase" enctype="multipart/form-data" class="form-grid">
+	<form
+		method="POST"
+		action="?/saveSoulerBase"
+		enctype="multipart/form-data"
+		class="form-grid"
+		use:enhance={saveWithoutNavigation}
+	>
 		<input type="hidden" name="id" value={souler?.id ?? ''} />
 		<label>Wiki ID <input name="wiki_id" value={souler?.wikiId ?? ''} maxlength="32" /></label>
 		<label
@@ -189,7 +240,12 @@
 		<button type="submit">{souler ? 'Save Souler' : 'Create Souler'}</button>
 	</form>
 	{#if souler}
-		<form method="POST" action="?/saveSoulerAliases" class="panel">
+		<form
+			method="POST"
+			action="?/saveSoulerAliases"
+			class="panel"
+			use:enhance={saveWithoutNavigation}
+		>
 			<input type="hidden" name="id" value={souler.id} />
 			<label
 				>Aliases (one per line)<textarea name="aliases" rows="4"
@@ -201,7 +257,12 @@
 		<div class="two-columns">
 			{#each ['zh', 'en'] as lang (lang)}
 				{@const current = lang === 'zh' ? zh : en}
-				<form method="POST" action="?/saveSoulerTranslation" class="panel">
+				<form
+					method="POST"
+					action="?/saveSoulerTranslation"
+					class="panel"
+					use:enhance={saveWithoutNavigation}
+				>
 					<input type="hidden" name="id" value={souler.id} />
 					<input type="hidden" name="lang" value={lang} />
 					<h3>{lang === 'zh' ? '中文' : 'English'}</h3>
@@ -235,7 +296,13 @@
 	{@const prompt = folio?.prompts.find((item) => item.isActive)}
 	<h2>{folio ? `Edit ${folioTitle(folio)}` : 'New Folio'}</h2>
 	<p class="lead">A public Folio requires bilingual Folio, Souler, and Theme content.</p>
-	<form method="POST" action="?/saveFolioBase" enctype="multipart/form-data" class="form-grid">
+	<form
+		method="POST"
+		action="?/saveFolioBase"
+		enctype="multipart/form-data"
+		class="form-grid"
+		use:enhance={saveWithoutNavigation}
+	>
 		<input type="hidden" name="id" value={folio?.id ?? ''} />
 		<label
 			>Souler
@@ -272,7 +339,12 @@
 		<div class="two-columns">
 			{#each ['zh', 'en'] as lang (lang)}
 				{@const current = lang === 'zh' ? zh : en}
-				<form method="POST" action="?/saveFolioTranslation" class="panel">
+				<form
+					method="POST"
+					action="?/saveFolioTranslation"
+					class="panel"
+					use:enhance={saveWithoutNavigation}
+				>
 					<input type="hidden" name="id" value={folio.id} /><input
 						type="hidden"
 						name="lang"
@@ -290,7 +362,12 @@
 				</form>
 			{/each}
 		</div>
-		<form method="POST" action="?/saveFolioThemes" class="panel">
+		<form
+			method="POST"
+			action="?/saveFolioThemes"
+			class="panel"
+			use:enhance={saveWithoutNavigation}
+		>
 			<input type="hidden" name="id" value={folio.id} />
 			<h3>Themes</h3>
 			<div class="theme-checks">
@@ -306,7 +383,12 @@
 			</div>
 			<button type="submit">Save Themes</button>
 		</form>
-		<form method="POST" action="?/saveFolioPrompt" class="panel">
+		<form
+			method="POST"
+			action="?/saveFolioPrompt"
+			class="panel"
+			use:enhance={saveWithoutNavigation}
+		>
 			<input type="hidden" name="id" value={folio.id} /><label
 				>Active system prompt <textarea name="content" rows="8">{prompt?.content ?? ''}</textarea
 				></label
@@ -324,13 +406,14 @@
 {/snippet}
 
 <style>
-	:global(*) {
-		box-sizing: border-box;
+	.folio-serif {
+		font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
 	}
 	h2 {
-		font-size: 1.5rem;
-		font-weight: 650;
-		letter-spacing: -0.025em;
+		font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
+		font-size: 1.7rem;
+		font-weight: 600;
+		letter-spacing: -0.02em;
 	}
 	h3 {
 		font-size: 0.95rem;
@@ -338,30 +421,34 @@
 	}
 	.lead {
 		margin: 0.5rem 0 1.5rem;
-		color: #78716c;
+		color: var(--muted-foreground);
 		font-size: 0.9rem;
 	}
 	.nav-link {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
 		border-radius: 999px;
-		padding: 0.55rem 0.9rem;
-		color: #57534e;
+		padding: 0.72rem 0.9rem;
+		color: var(--muted-foreground);
 		font-size: 0.9rem;
 	}
 	.nav-link span {
-		margin-left: 0.35rem;
-		color: #a8a29e;
+		margin-left: auto;
+		color: var(--muted-foreground);
 		font-size: 0.75rem;
 	}
 	.nav-link.active {
-		background: #292524;
-		color: white;
+		background: var(--sidebar-accent);
+		color: var(--sidebar-accent-foreground);
 	}
 	.new-link {
 		display: block;
 		border-radius: 0.75rem;
 		padding: 0.7rem 0.8rem;
-		background: #f5f5f4;
+		background: var(--secondary);
 		font-size: 0.9rem;
+		font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
 		font-weight: 600;
 	}
 	.list {
@@ -377,28 +464,20 @@
 	}
 	.list a:hover,
 	.list a.selected {
-		background: #f5f5f4;
+		background: var(--accent);
 	}
 	.list strong {
 		font-size: 0.9rem;
 		font-weight: 600;
 	}
 	.list small {
-		color: #78716c;
+		color: var(--muted-foreground);
 		font-size: 0.75rem;
 	}
 	.empty {
 		padding: 1rem 0.75rem;
 		color: #78716c;
 		font-size: 0.85rem;
-	}
-	.notice {
-		border-radius: 0.75rem;
-		color: #166534;
-		font-size: 0.9rem;
-	}
-	.notice.error {
-		color: #b91c1c;
 	}
 	.form-grid,
 	.panel {
@@ -407,13 +486,14 @@
 	}
 	.form-grid {
 		padding-bottom: 1.5rem;
-		border-bottom: 1px solid #e7e5e4;
+		border-bottom: 1px solid var(--border);
 	}
 	.panel {
 		margin-top: 1.5rem;
 		padding: 1.25rem;
-		border: 1px solid #e7e5e4;
+		border: 1px solid var(--border);
 		border-radius: 0.9rem;
+		background: color-mix(in oklab, var(--card) 72%, transparent);
 	}
 	.two-columns {
 		display: grid;
@@ -428,7 +508,7 @@
 	label {
 		display: grid;
 		gap: 0.4rem;
-		color: #44403c;
+		color: var(--foreground);
 		font-size: 0.85rem;
 		font-weight: 550;
 	}
@@ -436,11 +516,11 @@
 	select,
 	textarea {
 		width: 100%;
-		border: 1px solid #d6d3d1;
+		border: 1px solid var(--input);
 		border-radius: 0.55rem;
 		padding: 0.65rem 0.7rem;
-		background: white;
-		color: #1c1917;
+		background: var(--background);
+		color: var(--foreground);
 		font: inherit;
 		font-weight: 400;
 	}
@@ -462,7 +542,7 @@
 	button {
 		width: fit-content;
 		border-radius: 0.55rem;
-		background: #292524;
+		background: var(--primary);
 		padding: 0.6rem 0.85rem;
 		color: white;
 		font-size: 0.85rem;
@@ -481,6 +561,6 @@
 		margin-top: 2rem;
 	}
 	.danger button {
-		background: #b91c1c;
+		background: var(--destructive);
 	}
 </style>

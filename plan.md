@@ -29,7 +29,11 @@ Workers；不保留 Supabase Auth、PostgREST、Storage 或外部 Agent 转发�
   发布状态会校验中英内容完整性。
 - 本地 `MEDIA_BUCKET` 已设为 `remote: true`：本地开发的图片写入、替换和删除会直接作用于真实的
   `echoversa-folio-media` bucket；不再写入 `.wrangler/state` 的模拟 R2。
-- 下一步：进入阶段 3，迁移公开页面和中英文本地化；不复用旧站数据或静态图片。
+- 阶段 3 已实现，待手动验收：首页、`/folio/[id]` 与 `/login` 已改为 Drizzle/R2 驱动的中英文页面，
+  并迁入旧站的暖纸色、衬线阅读风格、响应式结构与深浅色切换；`/admin` 也已统一为 Folio 工作室风格。
+  首页 Hero 已按后续确认迁入旧站 `static/folio/hero.jpg`；其余内容数据、媒体及静态图片仍不迁移。
+- 下一步：手动验收阶段 3 的中英页面、空状态、图片变体与窄屏布局；验收后进入阶段 4 的 DeepSeek
+  Folio Agent 体验。
 
 ### 阶段 1：基础与权限
 

@@ -139,6 +139,7 @@ export const actions: Actions = {
 			? await db.update(themes).set({ key }).where(eq(themes.id, id)).returning({ id: themes.id })
 			: await db.insert(themes).values({ key }).returning({ id: themes.id });
 		if (!theme[0]) return failure('saveThemeBase', 'Theme not found.');
+		if (id) return { action: 'saveThemeBase', success: true, message: 'Theme saved.' };
 		return redirect(303, `/admin?section=themes&id=${theme[0].id}`);
 	},
 
@@ -211,6 +212,7 @@ export const actions: Actions = {
 			await db.update(soulers).set({ checked: true }).where(eq(soulers.id, soulerId));
 		}
 
+		if (id) return { action: 'saveSoulerBase', success: true, message: 'Souler saved.' };
 		return redirect(303, `/admin?section=soulers&id=${soulerId}`);
 	},
 
@@ -291,6 +293,7 @@ export const actions: Actions = {
 			if (message) return failure('saveFolioBase', message);
 			await db.update(folios).set({ isPublic: true }).where(eq(folios.id, folioId));
 		}
+		if (id) return { action: 'saveFolioBase', success: true, message: 'Folio saved.' };
 		return redirect(303, `/admin?section=folios&id=${folioId}`);
 	},
 

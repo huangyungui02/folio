@@ -11,7 +11,7 @@ function safeRedirectTo(value: string | null) {
 export const load: PageServerLoad = ({ locals, url }) => {
 	const redirectTo = safeRedirectTo(url.searchParams.get('redirectTo'));
 	if (locals.user) redirect(303, redirectTo);
-	return { redirectTo };
+	return { redirectTo, mode: url.searchParams.get('mode') === 'register' ? 'register' : 'sign-in' };
 };
 
 export const actions: Actions = {
