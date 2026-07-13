@@ -2,12 +2,9 @@ import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { folios, soulers, themes } from '$lib/server/schema/folio.schema';
 import { originalMediaUrl } from '$lib/server/service/media.service';
+import type { ContentLanguage } from '$lib/content-language';
 
-export type PublicContentLanguage = 'zh' | 'en';
-
-export function contentLanguageForLocale(locale: string): PublicContentLanguage {
-	return locale === 'zh-hans' ? 'zh' : 'en';
-}
+export type PublicContentLanguage = ContentLanguage;
 
 function byLanguage<T extends { lang: string }>(rows: T[], language: PublicContentLanguage) {
 	return rows.find((row) => row.lang === language) ?? null;

@@ -9,24 +9,26 @@
 	import { Button } from '$lib/components/ui/button';
 	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
+	import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
 	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	const translation = <T extends { lang: string }>(items: T[], lang: 'zh' | 'en') =>
+	const languageLabels: Record<ContentLanguage, string> = { 'zh-Hans': '中文', en: 'English' };
+	const translation = <T extends { lang: ContentLanguage }>(items: T[], lang: ContentLanguage) =>
 		items.find((item) => item.lang === lang);
 	const themeName = (theme: PageData['themes'][number]) =>
-		translation(theme.translations, 'zh')?.name ??
+		translation(theme.translations, 'zh-Hans')?.name ??
 		translation(theme.translations, 'en')?.name ??
 		theme.key;
 	const soulerName = (souler: PageData['soulers'][number]) =>
-		translation(souler.translations, 'zh')?.name ??
+		translation(souler.translations, 'zh-Hans')?.name ??
 		translation(souler.translations, 'en')?.name ??
 		souler.wikiId ??
 		'Untitled Souler';
 	const folioTitle = (folio: PageData['folios'][number]) =>
-		translation(folio.translations, 'zh')?.title ??
+		translation(folio.translations, 'zh-Hans')?.title ??
 		translation(folio.translations, 'en')?.title ??
 		'Untitled Folio';
 
@@ -158,8 +160,6 @@
 </main>
 
 {#snippet ThemeEditor(theme: PageData['themes'][number] | undefined)}
-	{@const zh = theme ? translation(theme.translations, 'zh') : undefined}
-	{@const en = theme ? translation(theme.translations, 'en') : undefined}
 	<h2>{theme ? `Edit ${themeName(theme)}` : 'New Theme'}</h2>
 	<p class="lead">A Theme needs both translations before it can be used on a public Folio.</p>
 	<form
@@ -181,8 +181,8 @@
 	</form>
 	{#if theme}
 		<div class="two-columns">
-			{#each ['zh', 'en'] as lang (lang)}
-				{@const current = lang === 'zh' ? zh : en}
+			{#each CONTENT_LANGUAGES as lang (lang)}
+				{@const current = translation(theme.translations, lang)}
 				<form
 					method="POST"
 					action="?/saveThemeTranslation"
@@ -191,7 +191,7 @@
 				>
 					<input type="hidden" name="id" value={theme.id} />
 					<input type="hidden" name="lang" value={lang} />
-					<h3>{lang === 'zh' ? '中文' : 'English'}</h3>
+					<h3>{languageLabels[lang]}</h3>
 					<label>Name <input name="name" value={current?.name ?? ''} required /></label>
 					<button type="submit">Save {lang}</button>
 				</form>
@@ -209,8 +209,6 @@
 {/snippet}
 
 {#snippet SoulerEditor(souler: PageData['soulers'][number] | undefined)}
-	{@const zh = souler ? translation(souler.translations, 'zh') : undefined}
-	{@const en = souler ? translation(souler.translations, 'en') : undefined}
 	<h2>{souler ? `Edit ${soulerName(souler)}` : 'New Souler'}</h2>
 	<p class="lead">Create the record first, then save both translations before approving it.</p>
 	<form
@@ -255,8 +253,8 @@
 			<button type="submit">Save aliases</button>
 		</form>
 		<div class="two-columns">
-			{#each ['zh', 'en'] as lang (lang)}
-				{@const current = lang === 'zh' ? zh : en}
+			{#each CONTENT_LANGUAGES as lang (lang)}
+				{@const current = translation(souler.translations, lang)}
 				<form
 					method="POST"
 					action="?/saveSoulerTranslation"
@@ -265,7 +263,7 @@
 				>
 					<input type="hidden" name="id" value={souler.id} />
 					<input type="hidden" name="lang" value={lang} />
-					<h3>{lang === 'zh' ? '中文' : 'English'}</h3>
+					<h3>{languageLabels[lang]}</h3>
 					<label>Name <input name="name" value={current?.name ?? ''} required /></label>
 					<label
 						>Introduction <textarea name="introduction" rows="8"
@@ -290,8 +288,6 @@
 {/snippet}
 
 {#snippet FolioEditor(folio: PageData['folios'][number] | undefined)}
-	{@const zh = folio ? translation(folio.translations, 'zh') : undefined}
-	{@const en = folio ? translation(folio.translations, 'en') : undefined}
 	{@const selectedThemeIds = new Set(folio?.themes.map((theme) => theme.themeId) ?? [])}
 	{@const prompt = folio?.prompts.find((item) => item.isActive)}
 	<h2>{folio ? `Edit ${folioTitle(folio)}` : 'New Folio'}</h2>
@@ -337,8 +333,8 @@
 	</form>
 	{#if folio}
 		<div class="two-columns">
-			{#each ['zh', 'en'] as lang (lang)}
-				{@const current = lang === 'zh' ? zh : en}
+			{#each CONTENT_LANGUAGES as lang (lang)}
+				{@const current = translation(folio.translations, lang)}
 				<form
 					method="POST"
 					action="?/saveFolioTranslation"
@@ -350,7 +346,7 @@
 						name="lang"
 						value={lang}
 					/>
-					<h3>{lang === 'zh' ? '中文' : 'English'}</h3>
+					<h3>{languageLabels[lang]}</h3>
 					<label>Title <input name="title" value={current?.title ?? ''} required /></label>
 					<label>Subtitle <input name="subtitle" value={current?.subtitle ?? ''} /></label>
 					<label

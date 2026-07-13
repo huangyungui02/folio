@@ -10,13 +10,10 @@ import {
 	themes,
 	themeTranslations
 } from '$lib/server/schema/folio.schema';
+import { CONTENT_LANGUAGES } from '$lib/content-language';
 
-export const CONTENT_LANGUAGES = ['zh', 'en'] as const;
-export type ContentLanguage = (typeof CONTENT_LANGUAGES)[number];
-
-export function isContentLanguage(value: string): value is ContentLanguage {
-	return (CONTENT_LANGUAGES as readonly string[]).includes(value);
-}
+export { CONTENT_LANGUAGES, isContentLanguage } from '$lib/content-language';
+export type { ContentLanguage } from '$lib/content-language';
 
 export async function getAdminContent() {
 	const [themeRows, soulerRows, folioRows] = await Promise.all([

@@ -49,8 +49,8 @@ const outputFormat = `# 输出
 \`\`\``;
 
 function systemPrompt(prompt: string, language: PublicContentLanguage) {
-	const languageName = language === 'zh' ? '简体中文' : 'English';
-	return `${prompt.trim()}\n\n${outputFormat}\n\n# 语言\n请全程输出 ${languageName}. `;
+	const languageName = language === 'zh-Hans' ? '简体中文' : 'English';
+	return `${prompt.trim()}\n\n${outputFormat}\n\n# 语言\n请全程使用${languageName}进行交互`;
 }
 
 function sse(event: StreamEvent) {
@@ -58,7 +58,7 @@ function sse(event: StreamEvent) {
 }
 
 function publicError(language: PublicContentLanguage) {
-	return language === 'zh'
+	return language === 'zh-Hans'
 		? '体验暂时无法继续，请稍后再试。'
 		: 'The experience cannot continue right now. Please try again shortly.';
 }
@@ -179,7 +179,7 @@ export async function startFolioExperience({
 		runId: run.id,
 		folio,
 		language,
-		userContent: language === 'zh' ? '开始' : 'Start',
+		userContent: language === 'zh-Hans' ? '开始' : 'Start',
 		persistUserMessage: false,
 		deleteRunOnFailure: true,
 		signal

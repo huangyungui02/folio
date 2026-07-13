@@ -13,6 +13,7 @@ import {
 	varchar
 } from 'drizzle-orm/pg-core';
 import { users } from '$lib/server/schema/auth.schema';
+import type { ContentLanguage } from '$lib/content-language';
 
 const createdAt = timestamp('created_at', { withTimezone: true }).defaultNow().notNull();
 const updatedAt = timestamp('updated_at', { withTimezone: true })
@@ -63,7 +64,7 @@ export const soulerTranslations = pgTable(
 		soulerId: uuid('souler_id')
 			.notNull()
 			.references(() => soulers.id, { onDelete: 'cascade' }),
-		lang: varchar('lang', { length: 16 }).notNull(),
+		lang: varchar('lang', { length: 16 }).$type<ContentLanguage>().notNull(),
 		name: varchar('name', { length: 64 }).notNull(),
 		introduction: text('introduction'),
 		createdAt,
@@ -104,7 +105,7 @@ export const folioTranslations = pgTable(
 		folioId: uuid('folio_id')
 			.notNull()
 			.references(() => folios.id, { onDelete: 'cascade' }),
-		lang: varchar('lang', { length: 16 }).notNull(),
+		lang: varchar('lang', { length: 16 }).$type<ContentLanguage>().notNull(),
 		title: varchar('title', { length: 128 }).notNull(),
 		subtitle: text('subtitle'),
 		description: text('description'),
@@ -136,7 +137,7 @@ export const themeTranslations = pgTable(
 		themeId: uuid('theme_id')
 			.notNull()
 			.references(() => themes.id, { onDelete: 'cascade' }),
-		lang: varchar('lang', { length: 16 }).notNull(),
+		lang: varchar('lang', { length: 16 }).$type<ContentLanguage>().notNull(),
 		name: varchar('name', { length: 128 }).notNull(),
 		createdAt,
 		updatedAt

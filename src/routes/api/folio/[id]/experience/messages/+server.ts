@@ -1,7 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getLocale } from '$lib/paraglide/runtime';
 import { continueFolioExperience } from '$lib/server/service/folio-experience.service';
-import { contentLanguageForLocale } from '$lib/server/service/folio.service';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ locals, params, request }) => {
@@ -19,7 +18,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		folioId: params.id,
 		runId,
 		content,
-		language: contentLanguageForLocale(getLocale()),
+		language: getLocale(),
 		signal: request.signal
 	});
 	if (!stream) error(404, 'Folio run not found.');

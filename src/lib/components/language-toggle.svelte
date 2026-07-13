@@ -6,7 +6,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
 
-	const targetLocale = $derived(getLocale() === 'zh-hans' ? 'en' : 'zh-hans');
+	const targetLocale = $derived(getLocale() === 'zh-Hans' ? 'en' : 'zh-Hans');
 	const localizedPath = $derived(
 		localizeHref(page.url.pathname, { locale: targetLocale }) as Pathname
 	);
@@ -26,5 +26,5 @@
 	onclick={switchLocale}
 	aria-label={m.language_switch()}
 >
-	{getLocale() === 'zh-hans' ? 'EN' : '中'}
+	{getLocale() === 'zh-Hans' ? 'EN' : '中'}
 </Button>

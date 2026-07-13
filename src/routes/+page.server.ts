@@ -1,10 +1,10 @@
 import { getLocale } from '$lib/paraglide/runtime';
-import { contentLanguageForLocale, getPublicHome } from '$lib/server/service/folio.service';
+import { getPublicHome } from '$lib/server/service/folio.service';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
 	const locale = getLocale();
 	return {
-		content: await getPublicHome(contentLanguageForLocale(locale))
+		content: await getPublicHome(locale)
 	};
 };

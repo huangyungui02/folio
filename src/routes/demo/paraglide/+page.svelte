@@ -7,7 +7,7 @@
 
 <div>
 	<button onclick={() => setLocale('en')}>en</button>
-	<button onclick={() => setLocale('zh-hans')}>zh-hans</button>
+	<button onclick={() => setLocale('zh-Hans')}>zh-Hans</button>
 </div>
 
 <p>
