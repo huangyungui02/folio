@@ -54,17 +54,17 @@
 		activeRequest = controller;
 
 		try {
-			const response = await fetch(
+			const endpoint = localizedHref(
 				action === 'start'
 					? `/api/folio/${folio.id}/experience/start`
-					: `/api/folio/${folio.id}/experience/messages`,
-				{
-					method: 'POST',
-					signal: controller.signal,
-					headers: action === 'messages' ? { 'content-type': 'application/json' } : undefined,
-					body: action === 'messages' ? JSON.stringify({ runId, content }) : undefined
-				}
+					: `/api/folio/${folio.id}/experience/messages`
 			);
+			const response = await fetch(endpoint, {
+				method: 'POST',
+				signal: controller.signal,
+				headers: action === 'messages' ? { 'content-type': 'application/json' } : undefined,
+				body: action === 'messages' ? JSON.stringify({ runId, content }) : undefined
+			});
 			if (!response.ok || !response.body) throw new Error(await responseError(response));
 
 			await consumeStream(response.body, (event) => {
