@@ -1,10 +1,27 @@
-import { drizzle } from 'drizzle-orm/neon-http';
-import { neon } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Client } from 'pg';
 import * as schema from './schema';
-import { env } from '$env/dynamic/private';
+import { getRequestEvent } from '$app/server';
 
-if (!env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+export async function createDb(connectionString: string) {
+	const client = new Client({ connectionString });
+	await client.connect();
+	return {
+		db: drizzle(client, { schema }),
+		close: () => client.end()
+	};
+}
 
-const client = neon(env.DATABASE_URL);
+export type Database = Awaited<ReturnType<typeof createDb>>['db'];
 
-export const db = drizzle(client, { schema });
+function getDb(): Database {
+	const { db } = getRequestEvent().locals;
+	if (!db) throw new Error('Database is not initialized for this request.');
+	return db;
+}
+
+export const db = new Proxy({} as Database, {
+	get(_, property, receiver) {
+		return Reflect.get(getDb(), property, receiver);
+	}
+});

@@ -6,15 +6,17 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
 
-export const auth = betterAuth({
-	baseURL: env.ORIGIN,
-	secret: env.BETTER_AUTH_SECRET,
-	database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
-	emailAndPassword: { enabled: true },
-	plugins: [
-		admin({
-			defaultRole: 'user'
-		}),
-		sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
-	]
-});
+export function getAuth() {
+	return betterAuth({
+		baseURL: env.ORIGIN,
+		secret: env.BETTER_AUTH_SECRET,
+		database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
+		emailAndPassword: { enabled: true },
+		plugins: [
+			admin({
+				defaultRole: 'user'
+			}),
+			sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
+		]
+	});
+}

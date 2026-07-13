@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import type { Actions, PageServerLoad } from './$types';
-import { auth } from '$lib/server/auth';
+import { getAuth } from '$lib/server/auth';
 
 function safeRedirectTo(value: string | null) {
 	if (value?.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) return value;
@@ -21,7 +21,7 @@ export const actions: Actions = {
 		const password = String(data.get('password') ?? '');
 		const redirectTo = safeRedirectTo(String(data.get('redirectTo') ?? ''));
 		try {
-			await auth.api.signInEmail({ body: { email, password, callbackURL: redirectTo } });
+			await getAuth().api.signInEmail({ body: { email, password, callbackURL: redirectTo } });
 		} catch (error) {
 			return fail(error instanceof APIError ? 400 : 500, {
 				action: 'signIn',
@@ -39,7 +39,7 @@ export const actions: Actions = {
 		const password = String(data.get('password') ?? '');
 		const redirectTo = safeRedirectTo(String(data.get('redirectTo') ?? ''));
 		try {
-			await auth.api.signUpEmail({ body: { name, email, password, callbackURL: redirectTo } });
+			await getAuth().api.signUpEmail({ body: { name, email, password, callbackURL: redirectTo } });
 		} catch (error) {
 			return fail(error instanceof APIError ? 400 : 500, {
 				action: 'signUp',

@@ -1,4 +1,5 @@
-import type { auth } from '$lib/server/auth';
+import type { getAuth } from '$lib/server/auth';
+import type { Database } from '$lib/server/db';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
@@ -12,8 +13,9 @@ declare global {
 		}
 
 		interface Locals {
-			user?: typeof auth.$Infer.Session.user;
-			session?: typeof auth.$Infer.Session.session;
+			db?: Database;
+			user?: ReturnType<typeof getAuth>.$Infer.Session.user;
+			session?: ReturnType<typeof getAuth>.$Infer.Session.session;
 		}
 
 		// interface Error {}

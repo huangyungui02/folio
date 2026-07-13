@@ -8,11 +8,21 @@
 		"binding": "ASSETS",
 		"directory": ".svelte-kit/cloudflare"
 	},
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1
+	},
 	"r2_buckets": [
 		{
 			"binding": "MEDIA_BUCKET",
 			"bucket_name": "echoversa-folio-media",
 			"remote": true
+		}
+	],
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "363e70e59a3e49639c4b9b07cf387171"
 		}
 	],
 	"routes": [
