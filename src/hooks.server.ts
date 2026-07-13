@@ -35,11 +35,24 @@ const handleDatabase: Handle = async ({ event, resolve }) => {
 	const hyperdrive = event.platform!.env.HYPERDRIVE;
 	const database = await createDb(hyperdrive.connectionString);
 	event.locals.db = database.db;
+	const shouldClose = dev || !hyperdrive;
+	const close = () =>
+		database.close().catch((error) => console.error('Failed to close database connection', error));
 
 	try {
-		return await resolve(event);
-	} finally {
-		if (dev || !hyperdrive) await database.close();
+		const response = await resolve(event);
+		if (!shouldClose) return response;
+		if (!response.body) {
+			await close();
+			return response;
+		}
+
+		const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+		void response.body.pipeTo(writable).then(close, close);
+		return new Response(readable, response);
+	} catch (error) {
+		if (shouldClose) await close();
+		throw error;
 	}
 };
 
