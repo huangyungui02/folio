@@ -25,28 +25,32 @@ type StreamEvent =
 	| { type: 'done'; runId: string; ended: boolean }
 	| { type: 'error'; message: string };
 
-const outputFormat = `# Output
-Apart from the main response, end with exactly three possible user responses or choices:
+const outputFormat = `# 输出
+## 输出格式
+除了输出正文，在末尾还要给出 3 个用户可能做出的回应或选择，用于进一步交互。
+
+格式为：
 \`\`\`
-Main response.
+这是一段正文的输出示例。
 
 <options>
-<opt>First choice</opt>
-<opt>Second choice</opt>
-<opt>Third choice</opt>
+<opt>这是第一个选项</opt>
+<opt>这是第二个选项</opt>
+<opt>这是第三个选项</opt>
 </options>
 \`\`\`
 
-When the experience should end, do not output options. End instead with:
+## 结束输出
+当你觉得可以结束时，则不再输出options，而是：
 \`\`\`
-Main response.
+这是一段正文。
 
 <end>
 \`\`\``;
 
 function systemPrompt(prompt: string, language: PublicContentLanguage) {
-	const languageName = language === 'zh' ? 'Simplified Chinese' : 'English';
-	return `${prompt.trim()}\n\n${outputFormat}\n\n# Language\nThe user's system language is ${languageName}. Prefer the user's input language; otherwise use the system language.`;
+	const languageName = language === 'zh' ? '简体中文' : 'English';
+	return `${prompt.trim()}\n\n${outputFormat}\n\n# 语言\n请全程输出 ${languageName}. `;
 }
 
 function sse(event: StreamEvent) {
