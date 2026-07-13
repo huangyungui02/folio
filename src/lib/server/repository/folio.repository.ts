@@ -12,7 +12,7 @@ import {
 } from '$lib/server/schema/folio.schema';
 import { CONTENT_LANGUAGES } from '$lib/content-language';
 
-export { CONTENT_LANGUAGES, isContentLanguage } from '$lib/content-language';
+export { CONTENT_LANGUAGES } from '$lib/content-language';
 export type { ContentLanguage } from '$lib/content-language';
 
 export async function getAdminContent() {

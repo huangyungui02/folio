@@ -1,7 +1,19 @@
+import { z } from 'zod';
+
 const OPTIONS_OPEN = '<options>';
 const OPTIONS_CLOSE = '</options>';
 const END_MARKER = '<end>';
 const optionPattern = /<opt>(.*?)<\/opt>/gis;
+const endedResponseSchema = z.object({
+	body: z.string().min(1),
+	options: z.array(z.string()).length(0),
+	ended: z.literal(true)
+});
+const continuedResponseSchema = z.object({
+	body: z.string().min(1),
+	options: z.array(z.string().min(1)).length(3),
+	ended: z.literal(false)
+});
 
 export type FolioResponse = {
 	body: string;
@@ -59,10 +71,10 @@ export function parseFolioResponse(rawContent: string): FolioResponse {
 	const endIndex = content.toLowerCase().lastIndexOf(END_MARKER);
 	if (endIndex >= 0) {
 		const body = content.slice(0, endIndex).trim();
-		if (!body || content.slice(endIndex + END_MARKER.length).trim()) {
+		if (content.slice(endIndex + END_MARKER.length).trim()) {
 			throw new Error('Invalid Folio end marker');
 		}
-		return { body, options: [], ended: true };
+		return endedResponseSchema.parse({ body, options: [], ended: true });
 	}
 
 	const lower = content.toLowerCase();
@@ -76,9 +88,5 @@ export function parseFolioResponse(rawContent: string): FolioResponse {
 	const options = [
 		...content.slice(openIndex, closeIndex + OPTIONS_CLOSE.length).matchAll(optionPattern)
 	].map((match) => match[1].trim());
-	if (!body || options.length !== 3 || options.some((option) => !option)) {
-		throw new Error('Folio options must contain exactly three choices');
-	}
-
-	return { body, options, ended: false };
+	return continuedResponseSchema.parse({ body, options, ended: false });
 }

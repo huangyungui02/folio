@@ -5,7 +5,6 @@ import { requireAdmin } from '$lib/server/admin';
 import {
 	getAdminContent,
 	hasAllTranslations,
-	isContentLanguage,
 	replaceFolioThemes,
 	replaceSoulerAliases,
 	validateFolioPublication
@@ -21,43 +20,19 @@ import {
 	themeTranslations
 } from '$lib/server/schema/folio.schema';
 import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/service/media.service';
+import { contentLanguageSchema } from '$lib/content-language';
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function value(data: FormData, name: string) {
-	return String(data.get(name) ?? '').trim();
+function text(data: FormData, name: string) {
+	return data.get(name)?.toString().trim() ?? '';
 }
 
-function optional(data: FormData, name: string) {
-	return value(data, name) || null;
-}
-
-function checked(data: FormData, name: string) {
-	return data.get(name) === 'on';
-}
-
-function file(data: FormData, name: string) {
-	const candidate = data.get(name);
-	return candidate instanceof File && candidate.size > 0 ? candidate : null;
-}
-
-function validId(id: string) {
-	return uuidPattern.test(id);
+function uploadedFile(data: FormData, name: string) {
+	const file = data.get(name);
+	return file instanceof File && file.size ? file : null;
 }
 
 function failure(action: string, message: string) {
 	return fail(400, { action, message });
-}
-
-function uniqueLines(data: FormData, name: string) {
-	return [
-		...new Set(
-			value(data, name)
-				.split('\n')
-				.map((line) => line.trim())
-				.filter(Boolean)
-		)
-	];
 }
 
 function bucket(event: Parameters<Actions[keyof Actions]>[0]) {
@@ -128,12 +103,8 @@ export const actions: Actions = {
 	saveThemeBase: async (event) => {
 		requireAdmin(event.locals.user);
 		const data = await event.request.formData();
-		const id = value(data, 'id');
-		const key = value(data, 'key');
-		if (!key) return failure('saveThemeBase', 'Theme key is required.');
-		if (!/^[a-z0-9][a-z0-9-]*$/i.test(key)) {
-			return failure('saveThemeBase', 'Theme key may only contain letters, numbers, and hyphens.');
-		}
+		const id = text(data, 'id');
+		const key = text(data, 'key');
 
 		const theme = id
 			? await db.update(themes).set({ key }).where(eq(themes.id, id)).returning({ id: themes.id })
@@ -146,26 +117,29 @@ export const actions: Actions = {
 	saveThemeTranslation: async (event) => {
 		requireAdmin(event.locals.user);
 		const data = await event.request.formData();
-		const themeId = value(data, 'id');
-		const lang = value(data, 'lang');
-		const name = value(data, 'name');
-		if (!validId(themeId) || !isContentLanguage(lang) || !name) {
+		const lang = contentLanguageSchema.safeParse(text(data, 'lang'));
+		const name = text(data, 'name');
+		if (!lang.success || !name) {
 			return failure('saveThemeTranslation', 'Theme, language, and name are required.');
 		}
+		const themeId = text(data, 'id');
 		await db
 			.insert(themeTranslations)
-			.values({ themeId, lang, name })
+			.values({ themeId, lang: lang.data, name })
 			.onConflictDoUpdate({
 				target: [themeTranslations.themeId, themeTranslations.lang],
 				set: { name }
 			});
-		return { action: 'saveThemeTranslation', success: true, message: `${lang} translation saved.` };
+		return {
+			action: 'saveThemeTranslation',
+			success: true,
+			message: `${lang.data} translation saved.`
+		};
 	},
 
 	deleteTheme: async (event) => {
 		requireAdmin(event.locals.user);
-		const id = value(await event.request.formData(), 'id');
-		if (!validId(id)) return failure('deleteTheme', 'Invalid Theme ID.');
+		const id = text(await event.request.formData(), 'id');
 		await db.delete(themes).where(eq(themes.id, id));
 		return redirect(303, '/admin?section=themes');
 	},
@@ -173,28 +147,25 @@ export const actions: Actions = {
 	saveSoulerBase: async (event) => {
 		requireAdmin(event.locals.user);
 		const data = await event.request.formData();
-		const id = value(data, 'id');
-		const wikiId = optional(data, 'wiki_id');
-		const avatar = file(data, 'avatar_file');
-		const shouldApprove = checked(data, 'checked');
+		const id = text(data, 'id');
+		const wikiId = text(data, 'wiki_id') || null;
+		const avatar = uploadedFile(data, 'avatar_file');
+		const shouldApprove = data.get('checked') === 'on';
 		let soulerId = id;
 		let previousAvatar: string | null = null;
 
 		if (id) {
-			if (!validId(id)) return failure('saveSoulerBase', 'Invalid Souler ID.');
 			const existing = await db.query.soulers.findFirst({ where: eq(soulers.id, id) });
 			if (!existing) return failure('saveSoulerBase', 'Souler not found.');
 			previousAvatar = existing.avatar;
 			await db.update(soulers).set({ wikiId, checked: false }).where(eq(soulers.id, id));
 		} else {
-			const created = await db
+			const [{ id: createdId }] = await db
 				.insert(soulers)
 				.values({ wikiId, checked: false })
 				.returning({ id: soulers.id });
-			soulerId = created[0]?.id ?? '';
+			soulerId = createdId;
 		}
-
-		if (!soulerId) return failure('saveSoulerBase', 'Unable to create Souler.');
 		try {
 			await saveSoulerImage(event, soulerId, previousAvatar, avatar);
 		} catch (error) {
@@ -219,39 +190,45 @@ export const actions: Actions = {
 	saveSoulerAliases: async (event) => {
 		requireAdmin(event.locals.user);
 		const data = await event.request.formData();
-		const soulerId = value(data, 'id');
-		if (!validId(soulerId)) return failure('saveSoulerAliases', 'Invalid Souler ID.');
-		await replaceSoulerAliases(soulerId, uniqueLines(data, 'aliases'));
+		const aliases = [
+			...new Set(
+				text(data, 'aliases')
+					.split('\n')
+					.map((alias) => alias.trim())
+					.filter(Boolean)
+			)
+		];
+		await replaceSoulerAliases(text(data, 'id'), aliases);
 		return { action: 'saveSoulerAliases', success: true, message: 'Aliases saved.' };
 	},
 
 	saveSoulerTranslation: async (event) => {
 		requireAdmin(event.locals.user);
 		const data = await event.request.formData();
-		const soulerId = value(data, 'id');
-		const lang = value(data, 'lang');
-		const name = value(data, 'name');
-		if (!validId(soulerId) || !isContentLanguage(lang) || !name) {
+		const lang = contentLanguageSchema.safeParse(text(data, 'lang'));
+		const name = text(data, 'name');
+		if (!lang.success || !name) {
 			return failure('saveSoulerTranslation', 'Souler, language, and name are required.');
 		}
+		const soulerId = text(data, 'id');
+		const introduction = text(data, 'introduction') || null;
 		await db
 			.insert(soulerTranslations)
-			.values({ soulerId, lang, name, introduction: optional(data, 'introduction') })
+			.values({ soulerId, lang: lang.data, name, introduction })
 			.onConflictDoUpdate({
 				target: [soulerTranslations.soulerId, soulerTranslations.lang],
-				set: { name, introduction: optional(data, 'introduction') }
+				set: { name, introduction }
 			});
 		return {
 			action: 'saveSoulerTranslation',
 			success: true,
-			message: `${lang} translation saved.`
+			message: `${lang.data} translation saved.`
 		};
 	},
 
 	deleteSouler: async (event) => {
 		requireAdmin(event.locals.user);
-		const id = value(await event.request.formData(), 'id');
-		if (!validId(id)) return failure('deleteSouler', 'Invalid Souler ID.');
+		const id = text(await event.request.formData(), 'id');
 		const souler = await db.query.soulers.findFirst({ where: eq(soulers.id, id) });
 		if (!souler) return failure('deleteSouler', 'Souler not found.');
 		await db.delete(soulers).where(eq(soulers.id, id));
@@ -262,27 +239,28 @@ export const actions: Actions = {
 	saveFolioBase: async (event) => {
 		requireAdmin(event.locals.user);
 		const data = await event.request.formData();
-		const id = value(data, 'id');
-		const soulerId = value(data, 'souler_id');
-		const shouldPublish = checked(data, 'is_public');
-		if (!validId(soulerId)) return failure('saveFolioBase', 'Choose a valid Souler.');
-		const values = { soulerId, featured: checked(data, 'featured'), isPublic: false };
+		const id = text(data, 'id');
+		const soulerId = text(data, 'souler_id');
+		const shouldPublish = data.get('is_public') === 'on';
+		if (!soulerId) return failure('saveFolioBase', 'Choose a Souler.');
+		const folioValues = { soulerId, featured: data.get('featured') === 'on', isPublic: false };
 		let folioId = id;
 		let previousCover: string | null = null;
 		if (id) {
-			if (!validId(id)) return failure('saveFolioBase', 'Invalid Folio ID.');
 			const existing = await db.query.folios.findFirst({ where: eq(folios.id, id) });
 			if (!existing) return failure('saveFolioBase', 'Folio not found.');
 			previousCover = existing.coverImage;
-			await db.update(folios).set(values).where(eq(folios.id, id));
+			await db.update(folios).set(folioValues).where(eq(folios.id, id));
 		} else {
-			const created = await db.insert(folios).values(values).returning({ id: folios.id });
-			folioId = created[0]?.id ?? '';
+			const [{ id: createdId }] = await db
+				.insert(folios)
+				.values(folioValues)
+				.returning({ id: folios.id });
+			folioId = createdId;
 		}
-		if (!folioId) return failure('saveFolioBase', 'Unable to create Folio.');
 
 		try {
-			await saveFolioImage(event, folioId, previousCover, file(data, 'cover_file'));
+			await saveFolioImage(event, folioId, previousCover, uploadedFile(data, 'cover_file'));
 		} catch (error) {
 			if (!id) await db.delete(folios).where(eq(folios.id, folioId));
 			throw error;
@@ -300,38 +278,43 @@ export const actions: Actions = {
 	saveFolioTranslation: async (event) => {
 		requireAdmin(event.locals.user);
 		const data = await event.request.formData();
-		const folioId = value(data, 'id');
-		const lang = value(data, 'lang');
-		const title = value(data, 'title');
-		if (!validId(folioId) || !isContentLanguage(lang) || !title) {
+		const lang = contentLanguageSchema.safeParse(text(data, 'lang'));
+		const title = text(data, 'title');
+		if (!lang.success || !title) {
 			return failure('saveFolioTranslation', 'Folio, language, and title are required.');
 		}
+		const folioId = text(data, 'id');
+		const subtitle = text(data, 'subtitle') || null;
+		const description = text(data, 'description') || null;
 		await db
 			.insert(folioTranslations)
 			.values({
 				folioId,
-				lang,
+				lang: lang.data,
 				title,
-				subtitle: optional(data, 'subtitle'),
-				description: optional(data, 'description')
+				subtitle,
+				description
 			})
 			.onConflictDoUpdate({
 				target: [folioTranslations.folioId, folioTranslations.lang],
 				set: {
 					title,
-					subtitle: optional(data, 'subtitle'),
-					description: optional(data, 'description')
+					subtitle,
+					description
 				}
 			});
-		return { action: 'saveFolioTranslation', success: true, message: `${lang} translation saved.` };
+		return {
+			action: 'saveFolioTranslation',
+			success: true,
+			message: `${lang.data} translation saved.`
+		};
 	},
 
 	saveFolioThemes: async (event) => {
 		requireAdmin(event.locals.user);
 		const data = await event.request.formData();
-		const folioId = value(data, 'id');
-		const themeIds = [...new Set(data.getAll('theme_ids').map(String).filter(validId))];
-		if (!validId(folioId)) return failure('saveFolioThemes', 'Invalid Folio ID.');
+		const folioId = text(data, 'id');
+		const themeIds = [...new Set(data.getAll('theme_ids').map(String).filter(Boolean))];
 		await replaceFolioThemes(folioId, themeIds);
 		const folio = await db.query.folios.findFirst({ where: eq(folios.id, folioId) });
 		if (folio?.isPublic) {
@@ -347,9 +330,8 @@ export const actions: Actions = {
 	saveFolioPrompt: async (event) => {
 		requireAdmin(event.locals.user);
 		const data = await event.request.formData();
-		const folioId = value(data, 'id');
-		const content = value(data, 'content');
-		if (!validId(folioId)) return failure('saveFolioPrompt', 'Invalid Folio ID.');
+		const folioId = text(data, 'id');
+		const content = text(data, 'content');
 		const prompts = await db.query.folioPrompts.findMany({
 			where: eq(folioPrompts.folioId, folioId),
 			orderBy: [desc(folioPrompts.version)]
@@ -374,8 +356,7 @@ export const actions: Actions = {
 
 	deleteFolio: async (event) => {
 		requireAdmin(event.locals.user);
-		const id = value(await event.request.formData(), 'id');
-		if (!validId(id)) return failure('deleteFolio', 'Invalid Folio ID.');
+		const id = text(await event.request.formData(), 'id');
 		const folio = await db.query.folios.findFirst({ where: eq(folios.id, id) });
 		if (!folio) return failure('deleteFolio', 'Folio not found.');
 		await db.delete(folios).where(eq(folios.id, id));
