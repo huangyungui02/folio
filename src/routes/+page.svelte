@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { Pathname } from '$app/types';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -10,6 +11,7 @@
 	import Menu from '@lucide/svelte/icons/menu';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import { m } from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
@@ -23,6 +25,7 @@
 
 	const accountLabel = $derived(data.user?.email ?? m.account_sign_in());
 	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
+	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 	const navItems = [
 		{ label: m.nav_wander(), icon: House, active: true },
 		{ label: m.nav_soulers(), icon: UserRound },
@@ -42,7 +45,9 @@
 		<aside
 			class="hidden w-64 shrink-0 border-r bg-sidebar/90 px-8 py-10 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden"
 		>
-			<a class="folio-serif text-4xl font-semibold tracking-normal" href={resolve('/')}>Folio</a>
+			<a class="folio-serif text-4xl font-semibold tracking-normal" href={localizedHref('/')}
+				>Folio</a
+			>
 			<p class="mt-8 max-w-36 text-base leading-8 text-muted-foreground">{m.site_tagline()}</p>
 
 			<nav class="mt-12 flex flex-col gap-2" aria-label="Folio">
@@ -55,7 +60,7 @@
 								? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
 								: 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
 						]}
-						href={resolve('/')}
+						href={localizedHref('/')}
 					>
 						<Icon strokeWidth={1.7} />
 						<span>{item.label}</span>
@@ -68,7 +73,7 @@
 				<Button
 					class="min-w-0 flex-1 justify-start px-1"
 					variant="ghost"
-					href={data.user ? undefined : resolve('/login')}
+					href={data.user ? undefined : localizedHref('/login')}
 				>
 					<Avatar.Root class="size-10">
 						<Avatar.Fallback>{accountInitial}</Avatar.Fallback>
@@ -93,18 +98,17 @@
 			<header
 				class="mb-4 flex h-14 items-center justify-between rounded-xl border bg-card/80 px-4 backdrop-blur lg:hidden"
 			>
-				<a class="folio-serif text-3xl font-semibold" href={resolve('/')}>Folio</a>
+				<a class="folio-serif text-3xl font-semibold" href={localizedHref('/')}>Folio</a>
 				<div class="flex items-center gap-2">
 					{#if data.user}
 						<Avatar.Root class="size-8"
 							><Avatar.Fallback>{accountInitial}</Avatar.Fallback></Avatar.Root
 						>
 					{:else}
-						<Button variant="ghost" size="sm" href={resolve('/login')}>{m.account_sign_in()}</Button
+						<Button variant="ghost" size="sm" href={localizedHref('/login')}
+							>{m.account_sign_in()}</Button
 						>
 					{/if}
-					<LanguageToggle />
-					<ThemeToggle />
 					<Button variant="ghost" size="icon-sm" aria-label={m.nav_themes()}><Menu /></Button>
 				</div>
 			</header>
@@ -180,7 +184,10 @@
 						<Card.Root
 							class="group overflow-hidden rounded-xl border border-border/40 bg-card/60 py-0 backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-border/70 hover:shadow-md"
 						>
-							<a class="block focus-visible:outline-none" href={resolve(`/folio/${folio.id}`)}>
+							<a
+								class="block focus-visible:outline-none"
+								href={localizedHref(`/folio/${folio.id}`)}
+							>
 								<div class="relative aspect-square w-full overflow-hidden bg-muted">
 									{#if folio.coverUrl}<img
 											src={folio.coverUrl}

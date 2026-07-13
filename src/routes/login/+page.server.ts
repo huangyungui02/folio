@@ -1,15 +1,16 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import type { Actions, PageServerLoad } from './$types';
+import { localizeHref } from '$lib/paraglide/runtime';
 import { getAuth } from '$lib/server/auth';
 
-function safeRedirectTo(value: string | null) {
+function safeRedirectTo(value: string | null, fallback: string) {
 	if (value?.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) return value;
-	return '/';
+	return fallback;
 }
 
 export const load: PageServerLoad = ({ locals, url }) => {
-	const redirectTo = safeRedirectTo(url.searchParams.get('redirectTo'));
+	const redirectTo = safeRedirectTo(url.searchParams.get('redirectTo'), localizeHref('/'));
 	if (locals.user) redirect(303, redirectTo);
 	return { redirectTo, mode: url.searchParams.get('mode') === 'register' ? 'register' : 'sign-in' };
 };
@@ -19,7 +20,7 @@ export const actions: Actions = {
 		const data = await event.request.formData();
 		const email = String(data.get('email') ?? '').trim();
 		const password = String(data.get('password') ?? '');
-		const redirectTo = safeRedirectTo(String(data.get('redirectTo') ?? ''));
+		const redirectTo = safeRedirectTo(String(data.get('redirectTo') ?? ''), localizeHref('/'));
 		try {
 			await getAuth().api.signInEmail({ body: { email, password, callbackURL: redirectTo } });
 		} catch (error) {
@@ -37,7 +38,7 @@ export const actions: Actions = {
 		const name = String(data.get('name') ?? '').trim();
 		const email = String(data.get('email') ?? '').trim();
 		const password = String(data.get('password') ?? '');
-		const redirectTo = safeRedirectTo(String(data.get('redirectTo') ?? ''));
+		const redirectTo = safeRedirectTo(String(data.get('redirectTo') ?? ''), localizeHref('/'));
 		try {
 			await getAuth().api.signUpEmail({ body: { name, email, password, callbackURL: redirectTo } });
 		} catch (error) {

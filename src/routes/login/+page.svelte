@@ -1,22 +1,23 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import type { Pathname } from '$app/types';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import CircleX from '@lucide/svelte/icons/circle-x';
 	import Feather from '@lucide/svelte/icons/feather';
 	import { m } from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
 	import { Spinner } from '$lib/components/ui/spinner';
-	import LanguageToggle from '$lib/components/language-toggle.svelte';
-	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	let submitting = $state(false);
 	const isRegister = $derived(data.mode === 'register');
+	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 
 	function handleSubmit() {
 		submitting = true;
@@ -40,14 +41,13 @@
 	<section
 		class="relative z-10 col-span-1 flex flex-col justify-between border-border/40 bg-background p-6 sm:p-10 md:p-12 lg:col-span-5 lg:border-r lg:p-16"
 	>
-		<header class="flex h-12 items-center justify-between">
+		<header class="flex h-12 items-center">
 			<Button
 				variant="ghost"
-				href={resolve('/')}
+				href={localizedHref('/')}
 				class="rounded-full px-4 transition-colors hover:bg-muted/60"
 				><ArrowLeft data-icon="inline-start" />{m.login_back()}</Button
 			>
-			<div class="flex items-center gap-1"><LanguageToggle /><ThemeToggle /></div>
 		</header>
 		<div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8 sm:py-12">
 			<div class="animate-fade-in mb-8 flex flex-col items-start">
@@ -65,7 +65,7 @@
 			</div>
 			<div class="mb-6 grid grid-cols-2 rounded-lg border border-border/30 bg-muted/50 p-1">
 				<Button
-					href={resolve('/login')}
+					href={localizedHref('/login')}
 					variant="ghost"
 					class={[
 						'h-9 rounded-md text-xs transition-all sm:text-sm',
@@ -75,7 +75,7 @@
 					]}
 					aria-current={!isRegister ? 'page' : undefined}>{m.login_sign_in()}</Button
 				><Button
-					href={resolve('/login?mode=register')}
+					href={localizedHref('/login?mode=register')}
 					variant="ghost"
 					class={[
 						'h-9 rounded-md text-xs transition-all sm:text-sm',

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { Pathname } from '$app/types';
 	import { Button } from '$lib/components/ui/button';
 	import { Textarea } from '$lib/components/ui/textarea';
-	import LanguageToggle from '$lib/components/language-toggle.svelte';
-	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import { m } from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import Square from '@lucide/svelte/icons/square';
@@ -21,6 +21,7 @@
 
 	let { data }: PageProps = $props();
 	const folio = $derived(data.folio);
+	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 	let messages = $state<Message[]>([]);
 	let options = $state<string[]>([]);
 	let runId = $state<string | null>(null);
@@ -133,12 +134,12 @@
 
 <main class="min-h-screen bg-background pb-40 text-foreground">
 	<header class="sticky top-0 z-20 border-b border-border/30 bg-background/85 backdrop-blur-md">
-		<div class="mx-auto flex h-16 max-w-3xl items-center justify-between px-5 sm:px-8">
+		<div class="mx-auto flex h-16 max-w-3xl items-center px-5 sm:px-8">
 			<div class="flex min-w-0 items-center gap-4">
 				<Button
 					variant="ghost"
 					size="icon"
-					href={resolve(`/folio/${folio.id}`)}
+					href={localizedHref(`/folio/${folio.id}`)}
 					class="rounded-full"
 					aria-label={m.experience_back()}
 				>
@@ -146,7 +147,6 @@
 				</Button>
 				<span class="folio-serif truncate text-lg font-semibold tracking-wide">{folio.title}</span>
 			</div>
-			<div class="flex gap-2"><LanguageToggle /><ThemeToggle /></div>
 		</div>
 	</header>
 
@@ -232,7 +232,7 @@
 				<Button
 					variant="outline"
 					class="mt-2 rounded-full px-6 font-serif"
-					href={resolve(`/folio/${folio.id}`)}>{m.experience_return()}</Button
+					href={localizedHref(`/folio/${folio.id}`)}>{m.experience_return()}</Button
 				>
 			</div>{/if}
 	</div>

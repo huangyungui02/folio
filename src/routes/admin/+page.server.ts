@@ -21,6 +21,7 @@ import {
 } from '$lib/server/schema/folio.schema';
 import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/service/media.service';
 import { contentLanguageSchema } from '$lib/content-language';
+import { localizeHref } from '$lib/paraglide/runtime';
 
 function text(data: FormData, name: string) {
 	return data.get(name)?.toString().trim() ?? '';
@@ -111,7 +112,7 @@ export const actions: Actions = {
 			: await db.insert(themes).values({ key }).returning({ id: themes.id });
 		if (!theme[0]) return failure('saveThemeBase', 'Theme not found.');
 		if (id) return { action: 'saveThemeBase', success: true, message: 'Theme saved.' };
-		return redirect(303, `/admin?section=themes&id=${theme[0].id}`);
+		return redirect(303, localizeHref(`/admin?section=themes&id=${theme[0].id}`));
 	},
 
 	saveThemeTranslation: async (event) => {
@@ -141,7 +142,7 @@ export const actions: Actions = {
 		requireAdmin(event.locals.user);
 		const id = text(await event.request.formData(), 'id');
 		await db.delete(themes).where(eq(themes.id, id));
-		return redirect(303, '/admin?section=themes');
+		return redirect(303, localizeHref('/admin?section=themes'));
 	},
 
 	saveSoulerBase: async (event) => {
@@ -184,7 +185,7 @@ export const actions: Actions = {
 		}
 
 		if (id) return { action: 'saveSoulerBase', success: true, message: 'Souler saved.' };
-		return redirect(303, `/admin?section=soulers&id=${soulerId}`);
+		return redirect(303, localizeHref(`/admin?section=soulers&id=${soulerId}`));
 	},
 
 	saveSoulerAliases: async (event) => {
@@ -233,7 +234,7 @@ export const actions: Actions = {
 		if (!souler) return failure('deleteSouler', 'Souler not found.');
 		await db.delete(soulers).where(eq(soulers.id, id));
 		await deleteMedia(bucket(event), souler.avatar);
-		return redirect(303, '/admin?section=soulers');
+		return redirect(303, localizeHref('/admin?section=soulers'));
 	},
 
 	saveFolioBase: async (event) => {
@@ -272,7 +273,7 @@ export const actions: Actions = {
 			await db.update(folios).set({ isPublic: true }).where(eq(folios.id, folioId));
 		}
 		if (id) return { action: 'saveFolioBase', success: true, message: 'Folio saved.' };
-		return redirect(303, `/admin?section=folios&id=${folioId}`);
+		return redirect(303, localizeHref(`/admin?section=folios&id=${folioId}`));
 	},
 
 	saveFolioTranslation: async (event) => {
@@ -361,6 +362,6 @@ export const actions: Actions = {
 		if (!folio) return failure('deleteFolio', 'Folio not found.');
 		await db.delete(folios).where(eq(folios.id, id));
 		await deleteMedia(bucket(event), folio.coverImage);
-		return redirect(303, '/admin?section=folios');
+		return redirect(303, localizeHref('/admin?section=folios'));
 	}
 };

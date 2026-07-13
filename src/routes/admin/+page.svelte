@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import type { Pathname } from '$app/types';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import { m } from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Button } from '$lib/components/ui/button';
 	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
@@ -14,6 +16,7 @@
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 
 	const languageLabels: Record<ContentLanguage, string> = { 'zh-Hans': '中文', en: 'English' };
 	const translation = <T extends { lang: ContentLanguage }>(items: T[], lang: ContentLanguage) =>
@@ -53,30 +56,30 @@
 <main class="min-h-screen bg-background text-foreground">
 	<div class="mx-auto flex min-h-screen max-w-[1720px]">
 		<aside class="hidden w-64 shrink-0 border-r bg-sidebar/90 px-6 py-10 lg:flex lg:flex-col">
-			<a class="folio-serif text-4xl font-semibold" href={resolve('/')}>Folio</a>
+			<a class="folio-serif text-4xl font-semibold" href={localizedHref('/')}>Folio</a>
 			<p class="mt-7 max-w-40 text-sm leading-7 text-muted-foreground">{m.admin_subtitle()}</p>
 			<nav class="mt-10 flex flex-col gap-2" aria-label="Content sections">
 				<a
 					class:active={data.section === 'themes'}
 					class="nav-link"
-					href={resolve('/admin?section=themes')}
+					href={localizedHref('/admin?section=themes')}
 					><LayoutGrid />{m.admin_themes()} <span>{data.themes.length}</span></a
 				>
 				<a
 					class:active={data.section === 'soulers'}
 					class="nav-link"
-					href={resolve('/admin?section=soulers')}
+					href={localizedHref('/admin?section=soulers')}
 					><UserRound />{m.admin_soulers()} <span>{data.soulers.length}</span></a
 				>
 				<a
 					class:active={data.section === 'folios'}
 					class="nav-link"
-					href={resolve('/admin?section=folios')}
+					href={localizedHref('/admin?section=folios')}
 					><BookOpen />{m.admin_folios()} <span>{data.folios.length}</span></a
 				>
 			</nav>
 			<div class="mt-auto flex items-center justify-between border-t pt-5">
-				<Button variant="ghost" size="sm" href={resolve('/')}
+				<Button variant="ghost" size="sm" href={localizedHref('/')}
 					><ArrowLeft data-icon="inline-start" />{m.admin_view_site()}</Button
 				><LanguageToggle /><ThemeToggle />
 			</div>
@@ -92,21 +95,22 @@
 					</p>
 					<h1 class="folio-serif mt-1 text-3xl font-semibold">{m.admin_title()}</h1>
 				</div>
-				<div class="flex gap-2 lg:hidden">
-					<Button variant="ghost" size="sm" href={resolve('/')}>{m.admin_view_site()}</Button
-					><LanguageToggle /><ThemeToggle />
-				</div>
+				<Button variant="ghost" size="sm" class="lg:hidden" href={localizedHref('/')}
+					>{m.admin_view_site()}</Button
+				>
 			</header>
 
 			<section class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
 				<aside class="rounded-2xl border bg-card/70 p-3 shadow-sm backdrop-blur">
 					{#if data.section === 'themes'}
-						<a class="new-link" href={resolve('/admin?section=themes')}>+ {m.admin_new_theme()}</a>
+						<a class="new-link" href={localizedHref('/admin?section=themes')}
+							>+ {m.admin_new_theme()}</a
+						>
 						<div class="list">
 							{#each data.themes as theme (theme.id)}
 								<a
 									class:selected={selectedTheme?.id === theme.id}
-									href={resolve(`/admin?section=themes&id=${theme.id}`)}
+									href={localizedHref(`/admin?section=themes&id=${theme.id}`)}
 								>
 									<strong>{themeName(theme)}</strong><small>{theme.key}</small>
 								</a>
@@ -114,13 +118,14 @@
 							{#if data.themes.length === 0}<p class="empty">{m.admin_empty()}</p>{/if}
 						</div>
 					{:else if data.section === 'soulers'}
-						<a class="new-link" href={resolve('/admin?section=soulers')}>+ {m.admin_new_souler()}</a
+						<a class="new-link" href={localizedHref('/admin?section=soulers')}
+							>+ {m.admin_new_souler()}</a
 						>
 						<div class="list">
 							{#each data.soulers as souler (souler.id)}
 								<a
 									class:selected={selectedSouler?.id === souler.id}
-									href={resolve(`/admin?section=soulers&id=${souler.id}`)}
+									href={localizedHref(`/admin?section=soulers&id=${souler.id}`)}
 								>
 									<strong>{soulerName(souler)}</strong>
 									<small>{souler.checked ? m.admin_approved() : m.admin_draft()}</small>
@@ -129,12 +134,14 @@
 							{#if data.soulers.length === 0}<p class="empty">{m.admin_empty()}</p>{/if}
 						</div>
 					{:else}
-						<a class="new-link" href={resolve('/admin?section=folios')}>+ {m.admin_new_folio()}</a>
+						<a class="new-link" href={localizedHref('/admin?section=folios')}
+							>+ {m.admin_new_folio()}</a
+						>
 						<div class="list">
 							{#each data.folios as folio (folio.id)}
 								<a
 									class:selected={selectedFolio?.id === folio.id}
-									href={resolve(`/admin?section=folios&id=${folio.id}`)}
+									href={localizedHref(`/admin?section=folios&id=${folio.id}`)}
 								>
 									<strong>{folioTitle(folio)}</strong>
 									<small>{folio.isPublic ? m.admin_published() : m.admin_draft()}</small>

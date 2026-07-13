@@ -1,27 +1,20 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { Pathname } from '$app/types';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import BarChart3 from '@lucide/svelte/icons/bar-chart-3';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
-	import Feather from '@lucide/svelte/icons/feather';
-	import Sun from '@lucide/svelte/icons/sun';
-	import Waves from '@lucide/svelte/icons/waves';
 	import { m } from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Button } from '$lib/components/ui/button';
-	import LanguageToggle from '$lib/components/language-toggle.svelte';
-	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 	const difficulty = $derived(
 		data.folio.themes.length > 2 ? m.folio_difficulty_intermediate() : m.folio_difficulty_intro()
 	);
-	const experienceItems = [
-		{ label: m.folio_step_1(), icon: Waves },
-		{ label: m.folio_step_2(), icon: Sun },
-		{ label: m.folio_step_3(), icon: Feather }
-	];
 </script>
 
 <svelte:head
@@ -53,18 +46,16 @@
 			<Button
 				variant="ghost"
 				size="icon"
-				href={resolve('/')}
+				href={localizedHref('/')}
 				class="rounded-full border border-border/20 bg-background/40 shadow-sm backdrop-blur-md transition-all hover:scale-105 hover:bg-background/60"
 				aria-label={m.folio_back()}><ArrowLeft /></Button
 			>
-			<div class="flex gap-3">
-				<Button
-					variant="ghost"
-					size="icon"
-					class="rounded-full border border-border/20 bg-background/40 shadow-sm backdrop-blur-md"
-					aria-label={m.folio_bookmark()}><Bookmark /></Button
-				><LanguageToggle /><ThemeToggle />
-			</div>
+			<Button
+				variant="ghost"
+				size="icon"
+				class="rounded-full border border-border/20 bg-background/40 shadow-sm backdrop-blur-md"
+				aria-label={m.folio_bookmark()}><Bookmark /></Button
+			>
 		</header>
 	</div>
 
@@ -110,27 +101,8 @@
 				</p>
 			</section>{/if}
 
-		<section class="animate-fade-in-up delay-400 mt-16 border-t border-border/20 pt-12">
-			<h2 class="folio-serif border-l-2 border-primary/50 pl-3 text-xl font-bold">
-				{m.folio_you_will()}
-			</h2>
-			<div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-3">
-				{#each experienceItems as item (item.label)}{@const Icon = item.icon}
-					<div
-						class="flex flex-col items-center gap-4 rounded-2xl border border-border/30 bg-card/20 p-6 text-center transition-all duration-300 hover:border-border/60 hover:bg-card/40"
-					>
-						<div class="rounded-full bg-accent/45 p-3 text-muted-foreground/75">
-							<Icon strokeWidth={1.5} />
-						</div>
-						<span class="folio-serif text-sm font-medium text-muted-foreground/90"
-							>{item.label}</span
-						>
-					</div>{/each}
-			</div>
-		</section>
-
 		{#if data.folio.soulers.length > 0}<section
-				class="animate-fade-in-up delay-500 mt-20 border-t border-border/20 pt-12"
+				class="animate-fade-in-up delay-400 mt-20 border-t border-border/20 pt-12"
 			>
 				<h2 class="folio-serif border-l-2 border-primary/50 pl-3 text-xl font-bold">
 					{m.folio_related()}
@@ -169,7 +141,7 @@
 
 	<div class="animate-fade-in fixed inset-x-0 bottom-6 z-20 flex justify-center px-4">
 		<Button
-			href={resolve(`/folio/${data.folio.id}/experience`)}
+			href={localizedHref(`/folio/${data.folio.id}/experience`)}
 			size="lg"
 			class="group h-12 w-full max-w-xs rounded-full font-serif text-sm tracking-widest shadow-lg transition-all hover:scale-[1.02]"
 			>{m.folio_start()}<ArrowRight
@@ -225,8 +197,5 @@
 	}
 	.delay-400 {
 		animation-delay: 400ms;
-	}
-	.delay-500 {
-		animation-delay: 500ms;
 	}
 </style>
