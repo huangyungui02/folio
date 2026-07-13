@@ -1,5 +1,5 @@
 import { getLocale } from '$lib/paraglide/runtime';
-import { contentLanguageForLocale, getPublicHome } from '$lib/server/folio-public-repository';
+import { contentLanguageForLocale, getPublicHome } from '$lib/server/service/folio.service';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {

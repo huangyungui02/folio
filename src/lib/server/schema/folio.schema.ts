@@ -12,7 +12,7 @@ import {
 	uuid,
 	varchar
 } from 'drizzle-orm/pg-core';
-import { users } from './auth.schema';
+import { users } from '$lib/server/schema/auth.schema';
 
 const createdAt = timestamp('created_at', { withTimezone: true }).defaultNow().notNull();
 const updatedAt = timestamp('updated_at', { withTimezone: true })

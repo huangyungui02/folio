@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getLocale } from '$lib/paraglide/runtime';
-import { contentLanguageForLocale, getPublicFolio } from '$lib/server/folio-public-repository';
+import { contentLanguageForLocale, getPublicFolio } from '$lib/server/service/folio.service';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {

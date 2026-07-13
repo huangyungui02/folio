@@ -66,5 +66,17 @@
 	"admin_draft": "草稿",
 	"admin_published": "已发布",
 	"admin_approved": "已确认",
-	"admin_empty": "这里暂时没有内容，创建第一项内容来开始吧。"
+	"admin_empty": "这里暂时没有内容，创建第一项内容来开始吧。",
+	"experience_title": "Folio 体验",
+	"experience_back": "返回 Folio",
+	"experience_you": "你",
+	"experience_generating": "正在引导思绪…",
+	"experience_choose": "选择你的回应",
+	"experience_ended": "本次思想漫步已结束",
+	"experience_ended_copy": "思绪在文字间流转，化作心底的余音。你可以随时返回，或在准备好时开启新的旅程。",
+	"experience_return": "返回 Folio 页面",
+	"experience_placeholder": "倾听内心的声音，写下你的回应…",
+	"experience_send": "发送",
+	"experience_stop": "停止生成",
+	"experience_error": "体验暂时无法继续，请稍后再试。"
 }

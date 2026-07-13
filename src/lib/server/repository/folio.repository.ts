@@ -9,7 +9,7 @@ import {
 	soulers,
 	themes,
 	themeTranslations
-} from '$lib/server/db/schema';
+} from '$lib/server/schema/folio.schema';
 
 export const CONTENT_LANGUAGES = ['zh', 'en'] as const;
 export type ContentLanguage = (typeof CONTENT_LANGUAGES)[number];

@@ -1,2 +1,2 @@
-export * from './auth.schema';
-export * from './folio.schema';
+export * from '../schema/auth.schema';
+export * from '../schema/folio.schema';

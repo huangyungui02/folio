@@ -1,7 +1,7 @@
 import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { folios, soulers, themes } from '$lib/server/db/schema';
-import { originalMediaUrl } from '$lib/server/media';
+import { folios, soulers, themes } from '$lib/server/schema/folio.schema';
+import { originalMediaUrl } from '$lib/server/service/media.service';
 
 export type PublicContentLanguage = 'zh' | 'en';
 

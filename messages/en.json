@@ -66,5 +66,17 @@
 	"admin_draft": "Draft",
 	"admin_published": "Published",
 	"admin_approved": "Approved",
-	"admin_empty": "Nothing here yet. Create the first entry to begin."
+	"admin_empty": "Nothing here yet. Create the first entry to begin.",
+	"experience_title": "Folio experience",
+	"experience_back": "Back to Folio",
+	"experience_you": "You",
+	"experience_generating": "Guiding your thoughts…",
+	"experience_choose": "Choose your response",
+	"experience_ended": "This walk through ideas has ended",
+	"experience_ended_copy": "The words can settle into an echo within you. You can return whenever you are ready for another journey.",
+	"experience_return": "Return to Folio",
+	"experience_placeholder": "Listen inward and write your response…",
+	"experience_send": "Send",
+	"experience_stop": "Stop generating",
+	"experience_error": "The experience cannot continue right now. Please try again shortly."
 }

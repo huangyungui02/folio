@@ -9,7 +9,7 @@ import {
 	replaceFolioThemes,
 	replaceSoulerAliases,
 	validateFolioPublication
-} from '$lib/server/folio-admin-repository';
+} from '$lib/server/repository/folio.repository';
 import { db } from '$lib/server/db';
 import {
 	folioPrompts,
@@ -19,8 +19,8 @@ import {
 	soulerTranslations,
 	themes,
 	themeTranslations
-} from '$lib/server/db/schema';
-import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/media';
+} from '$lib/server/schema/folio.schema';
+import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/service/media.service';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
