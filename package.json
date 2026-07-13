@@ -6,7 +6,7 @@
 	"trustedDependencies": ["@tailwindcss/oxide", "esbuild", "sharp", "workerd"],
 	"type": "module",
 	"scripts": {
-		"dev": "vite dev",
+		"dev": "bun --env-file=.env.local vite dev",
 		"build": "wrangler types && vite build",
 		"deploy": "bun run build && wrangler deploy --secrets-file .env",
 		"preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
