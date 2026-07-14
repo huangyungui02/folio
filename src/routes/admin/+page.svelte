@@ -1,24 +1,23 @@
 <script lang="ts">
-	import { enhance, type SubmitFunction } from '$app/forms';
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
+	import type { SubmitFunction } from '@sveltejs/kit';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import UserRound from '@lucide/svelte/icons/user-round';
-	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Button } from '$lib/components/ui/button';
-	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
 	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
-	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
+	const publicSiteHref = resolve(localizeHref('/', { locale: 'zh-Hans' }) as Pathname);
 
-	const languageLabels: Record<ContentLanguage, string> = { 'zh-Hans': '中文', en: 'English' };
+	const languageLabels: Record<ContentLanguage, string> = { 'zh-Hans': '简体中文', en: '英文' };
 	const translation = <T extends { lang: ContentLanguage }>(items: T[], lang: ContentLanguage) =>
 		items.find((item) => item.lang === lang);
 	const themeName = (theme: PageData['themes'][number]) =>
@@ -29,11 +28,11 @@
 		translation(souler.translations, 'zh-Hans')?.name ??
 		translation(souler.translations, 'en')?.name ??
 		souler.wikiId ??
-		'Untitled Souler';
+		'未命名思想家';
 	const folioTitle = (folio: PageData['folios'][number]) =>
 		translation(folio.translations, 'zh-Hans')?.title ??
 		translation(folio.translations, 'en')?.title ??
-		'Untitled Folio';
+		'未命名 Folio';
 
 	let selectedTheme = $derived(data.themes.find((theme) => theme.id === data.selectedId));
 	let selectedSouler = $derived(data.soulers.find((souler) => souler.id === data.selectedId));
@@ -43,45 +42,47 @@
 		return async ({ result, update }) => {
 			await update({ reset: false, invalidateAll: false });
 			if (result.type === 'success') {
-				toast.success(result.data?.message ?? 'Saved.');
+				toast.success(result.data?.message ?? '已保存。');
 			} else if (result.type === 'failure') {
-				toast.error(result.data?.message ?? 'Unable to save changes.');
+				toast.error(result.data?.message ?? '无法保存更改。');
 			}
 		};
 	};
 </script>
 
-<svelte:head><title>{m.admin_title()} · Folio</title></svelte:head>
+<svelte:head><title>Folio 工作室 · Folio</title></svelte:head>
 
 <main class="min-h-screen bg-background text-foreground">
 	<div class="mx-auto flex min-h-screen max-w-[1720px]">
 		<aside class="hidden w-64 shrink-0 border-r bg-sidebar/90 px-6 py-10 lg:flex lg:flex-col">
-			<a class="folio-serif text-4xl font-semibold" href={localizedHref('/')}>Folio</a>
-			<p class="mt-7 max-w-40 text-sm leading-7 text-muted-foreground">{m.admin_subtitle()}</p>
-			<nav class="mt-10 flex flex-col gap-2" aria-label="Content sections">
+			<a class="folio-serif text-4xl font-semibold" href={publicSiteHref}>Folio</a>
+			<p class="mt-7 max-w-40 text-sm leading-7 text-muted-foreground">
+				为思想构建一个安静的双语空间。
+			</p>
+			<nav class="mt-10 flex flex-col gap-2" aria-label="内容分区">
 				<a
 					class:active={data.section === 'themes'}
 					class="nav-link"
-					href={localizedHref('/admin?section=themes')}
-					><LayoutGrid />{m.admin_themes()} <span>{data.themes.length}</span></a
+					href={resolve('/admin?section=themes')}
+					><LayoutGrid />主题 <span>{data.themes.length}</span></a
 				>
 				<a
 					class:active={data.section === 'soulers'}
 					class="nav-link"
-					href={localizedHref('/admin?section=soulers')}
-					><UserRound />{m.admin_soulers()} <span>{data.soulers.length}</span></a
+					href={resolve('/admin?section=soulers')}
+					><UserRound />思想家 <span>{data.soulers.length}</span></a
 				>
 				<a
 					class:active={data.section === 'folios'}
 					class="nav-link"
-					href={localizedHref('/admin?section=folios')}
-					><BookOpen />{m.admin_folios()} <span>{data.folios.length}</span></a
+					href={resolve('/admin?section=folios')}
+					><BookOpen />Folios <span>{data.folios.length}</span></a
 				>
 			</nav>
 			<div class="mt-auto flex items-center justify-between border-t pt-5">
-				<Button variant="ghost" size="sm" href={localizedHref('/')}
-					><ArrowLeft data-icon="inline-start" />{m.admin_view_site()}</Button
-				><LanguageToggle /><ThemeToggle />
+				<Button variant="ghost" size="sm" href={publicSiteHref}
+					><ArrowLeft data-icon="inline-start" />查看网站</Button
+				><ThemeToggle toLightLabel="切换到日间模式" toDarkLabel="切换到夜间模式" />
 			</div>
 		</aside>
 
@@ -93,61 +94,59 @@
 					<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
 						Echoversa
 					</p>
-					<h1 class="folio-serif mt-1 text-3xl font-semibold">{m.admin_title()}</h1>
+					<h1 class="folio-serif mt-1 text-3xl font-semibold">Folio 工作室</h1>
 				</div>
-				<Button variant="ghost" size="sm" class="lg:hidden" href={localizedHref('/')}
-					>{m.admin_view_site()}</Button
-				>
+				<Button variant="ghost" size="sm" class="lg:hidden" href={publicSiteHref}>查看网站</Button>
 			</header>
 
 			<section class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
 				<aside class="rounded-2xl border bg-card/70 p-3 shadow-sm backdrop-blur">
 					{#if data.section === 'themes'}
-						<a class="new-link" href={localizedHref('/admin?section=themes')}
-							>+ {m.admin_new_theme()}</a
-						>
+						<a class="new-link" href={resolve('/admin?section=themes')}>+ 新建主题</a>
 						<div class="list">
 							{#each data.themes as theme (theme.id)}
 								<a
 									class:selected={selectedTheme?.id === theme.id}
-									href={localizedHref(`/admin?section=themes&id=${theme.id}`)}
+									href={resolve(`/admin?section=themes&id=${theme.id}` as Pathname)}
 								>
 									<strong>{themeName(theme)}</strong><small>{theme.key}</small>
 								</a>
 							{/each}
-							{#if data.themes.length === 0}<p class="empty">{m.admin_empty()}</p>{/if}
+							{#if data.themes.length === 0}<p class="empty">
+									这里暂时没有内容，创建第一项内容来开始吧。
+								</p>{/if}
 						</div>
 					{:else if data.section === 'soulers'}
-						<a class="new-link" href={localizedHref('/admin?section=soulers')}
-							>+ {m.admin_new_souler()}</a
-						>
+						<a class="new-link" href={resolve('/admin?section=soulers')}>+ 新建思想家</a>
 						<div class="list">
 							{#each data.soulers as souler (souler.id)}
 								<a
 									class:selected={selectedSouler?.id === souler.id}
-									href={localizedHref(`/admin?section=soulers&id=${souler.id}`)}
+									href={resolve(`/admin?section=soulers&id=${souler.id}` as Pathname)}
 								>
 									<strong>{soulerName(souler)}</strong>
-									<small>{souler.checked ? m.admin_approved() : m.admin_draft()}</small>
+									<small>{souler.checked ? '已确认' : '草稿'}</small>
 								</a>
 							{/each}
-							{#if data.soulers.length === 0}<p class="empty">{m.admin_empty()}</p>{/if}
+							{#if data.soulers.length === 0}<p class="empty">
+									这里暂时没有内容，创建第一项内容来开始吧。
+								</p>{/if}
 						</div>
 					{:else}
-						<a class="new-link" href={localizedHref('/admin?section=folios')}
-							>+ {m.admin_new_folio()}</a
-						>
+						<a class="new-link" href={resolve('/admin?section=folios')}>+ 新建 Folio</a>
 						<div class="list">
 							{#each data.folios as folio (folio.id)}
 								<a
 									class:selected={selectedFolio?.id === folio.id}
-									href={localizedHref(`/admin?section=folios&id=${folio.id}`)}
+									href={resolve(`/admin?section=folios&id=${folio.id}` as Pathname)}
 								>
 									<strong>{folioTitle(folio)}</strong>
-									<small>{folio.isPublic ? m.admin_published() : m.admin_draft()}</small>
+									<small>{folio.isPublic ? '已发布' : '草稿'}</small>
 								</a>
 							{/each}
-							{#if data.folios.length === 0}<p class="empty">{m.admin_empty()}</p>{/if}
+							{#if data.folios.length === 0}<p class="empty">
+									这里暂时没有内容，创建第一项内容来开始吧。
+								</p>{/if}
 						</div>
 					{/if}
 				</aside>
@@ -167,8 +166,8 @@
 </main>
 
 {#snippet ThemeEditor(theme: PageData['themes'][number] | undefined)}
-	<h2>{theme ? `Edit ${themeName(theme)}` : 'New Theme'}</h2>
-	<p class="lead">A Theme needs both translations before it can be used on a public Folio.</p>
+	<h2>{theme ? `编辑 ${themeName(theme)}` : '新建主题'}</h2>
+	<p class="lead">主题需要完整的中英文内容，才能用于公开的 Folio。</p>
 	<form
 		method="POST"
 		action="?/saveThemeBase"
@@ -177,14 +176,14 @@
 	>
 		<input type="hidden" name="id" value={theme?.id ?? ''} />
 		<label
-			>Key <input
+			>标识 <input
 				name="key"
 				value={theme?.key ?? ''}
 				placeholder="existentialism"
 				required
 			/></label
 		>
-		<button type="submit">{theme ? 'Save key' : 'Create Theme'}</button>
+		<button type="submit">{theme ? '保存标识' : '创建主题'}</button>
 	</form>
 	{#if theme}
 		<div class="two-columns">
@@ -199,8 +198,8 @@
 					<input type="hidden" name="id" value={theme.id} />
 					<input type="hidden" name="lang" value={lang} />
 					<h3>{languageLabels[lang]}</h3>
-					<label>Name <input name="name" value={current?.name ?? ''} required /></label>
-					<button type="submit">Save {lang}</button>
+					<label>名称 <input name="name" value={current?.name ?? ''} required /></label>
+					<button type="submit">保存{languageLabels[lang]}</button>
 				</form>
 			{/each}
 		</div>
@@ -208,16 +207,16 @@
 			method="POST"
 			action="?/deleteTheme"
 			class="danger"
-			onsubmit={(event) => !confirm('Delete this Theme?') && event.preventDefault()}
+			onsubmit={(event) => !confirm('确定删除这个主题吗？') && event.preventDefault()}
 		>
-			<input type="hidden" name="id" value={theme.id} /><button type="submit">Delete Theme</button>
+			<input type="hidden" name="id" value={theme.id} /><button type="submit">删除主题</button>
 		</form>
 	{/if}
 {/snippet}
 
 {#snippet SoulerEditor(souler: PageData['soulers'][number] | undefined)}
-	<h2>{souler ? `Edit ${soulerName(souler)}` : 'New Souler'}</h2>
-	<p class="lead">Create the record first, then save both translations before approving it.</p>
+	<h2>{souler ? `编辑 ${soulerName(souler)}` : '新建思想家'}</h2>
+	<p class="lead">请先创建记录，再补全中英文内容并确认发布。</p>
 	<form
 		method="POST"
 		action="?/saveSoulerBase"
@@ -228,21 +227,17 @@
 		<input type="hidden" name="id" value={souler?.id ?? ''} />
 		<label>Wiki ID <input name="wiki_id" value={souler?.wikiId ?? ''} maxlength="32" /></label>
 		<label
-			>Avatar <input
-				name="avatar_file"
-				type="file"
-				accept="image/png,image/jpeg,image/webp"
-			/></label
+			>头像 <input name="avatar_file" type="file" accept="image/png,image/jpeg,image/webp" /></label
 		>
 		{#if souler?.avatarUrl}<img
 				class="preview avatar"
 				src={souler.avatarUrl}
-				alt="Souler avatar"
+				alt="思想家头像"
 			/>{/if}
 		<label class="check"
-			><input name="checked" type="checkbox" checked={souler?.checked ?? false} /> Approved</label
+			><input name="checked" type="checkbox" checked={souler?.checked ?? false} /> 已确认</label
 		>
-		<button type="submit">{souler ? 'Save Souler' : 'Create Souler'}</button>
+		<button type="submit">{souler ? '保存思想家' : '创建思想家'}</button>
 	</form>
 	{#if souler}
 		<form
@@ -253,11 +248,11 @@
 		>
 			<input type="hidden" name="id" value={souler.id} />
 			<label
-				>Aliases (one per line)<textarea name="aliases" rows="4"
+				>别名（每行一个）<textarea name="aliases" rows="4"
 					>{souler.aliases.map((alias) => alias.alias).join('\n')}</textarea
 				></label
 			>
-			<button type="submit">Save aliases</button>
+			<button type="submit">保存别名</button>
 		</form>
 		<div class="two-columns">
 			{#each CONTENT_LANGUAGES as lang (lang)}
@@ -271,13 +266,12 @@
 					<input type="hidden" name="id" value={souler.id} />
 					<input type="hidden" name="lang" value={lang} />
 					<h3>{languageLabels[lang]}</h3>
-					<label>Name <input name="name" value={current?.name ?? ''} required /></label>
+					<label>名称 <input name="name" value={current?.name ?? ''} required /></label>
 					<label
-						>Introduction <textarea name="introduction" rows="8"
-							>{current?.introduction ?? ''}</textarea
+						>简介 <textarea name="introduction" rows="8">{current?.introduction ?? ''}</textarea
 						></label
 					>
-					<button type="submit">Save {lang}</button>
+					<button type="submit">保存{languageLabels[lang]}</button>
 				</form>
 			{/each}
 		</div>
@@ -286,10 +280,9 @@
 			action="?/deleteSouler"
 			class="danger"
 			onsubmit={(event) =>
-				!confirm('Delete this Souler and all its Folios?') && event.preventDefault()}
+				!confirm('确定删除这个思想家及其全部 Folio 吗？') && event.preventDefault()}
 		>
-			<input type="hidden" name="id" value={souler.id} /><button type="submit">Delete Souler</button
-			>
+			<input type="hidden" name="id" value={souler.id} /><button type="submit">删除思想家</button>
 		</form>
 	{/if}
 {/snippet}
@@ -297,8 +290,8 @@
 {#snippet FolioEditor(folio: PageData['folios'][number] | undefined)}
 	{@const selectedThemeIds = new Set(folio?.themes.map((theme) => theme.themeId) ?? [])}
 	{@const prompt = folio?.prompts.find((item) => item.isActive)}
-	<h2>{folio ? `Edit ${folioTitle(folio)}` : 'New Folio'}</h2>
-	<p class="lead">A public Folio requires bilingual Folio, Souler, and Theme content.</p>
+	<h2>{folio ? `编辑 ${folioTitle(folio)}` : '新建 Folio'}</h2>
+	<p class="lead">公开 Folio 前，需要补全 Folio、思想家和主题的中英文内容。</p>
 	<form
 		method="POST"
 		action="?/saveFolioBase"
@@ -308,9 +301,9 @@
 	>
 		<input type="hidden" name="id" value={folio?.id ?? ''} />
 		<label
-			>Souler
+			>思想家
 			<select name="souler_id" required>
-				<option value="">Select a Souler</option>
+				<option value="">选择思想家</option>
 				{#each data.soulers as souler (souler.id)}<option
 						value={souler.id}
 						selected={souler.id === folio?.soulerId}>{soulerName(souler)}</option
@@ -318,7 +311,7 @@
 			</select>
 		</label>
 		<label
-			>Cover image <input
+			>封面图片 <input
 				name="cover_file"
 				type="file"
 				accept="image/png,image/jpeg,image/webp"
@@ -327,16 +320,16 @@
 		{#if folio?.coverImageUrl}<img
 				class="preview"
 				src={folio.coverImageUrl}
-				alt="Folio cover"
+				alt="Folio 封面"
 			/>{/if}
 		<div class="checks">
 			<label class="check"
-				><input name="featured" type="checkbox" checked={folio?.featured ?? false} /> Featured</label
+				><input name="featured" type="checkbox" checked={folio?.featured ?? false} /> 精选</label
 			><label class="check"
-				><input name="is_public" type="checkbox" checked={folio?.isPublic ?? false} /> Published</label
+				><input name="is_public" type="checkbox" checked={folio?.isPublic ?? false} /> 已发布</label
 			>
 		</div>
-		<button type="submit">{folio ? 'Save Folio' : 'Create Folio'}</button>
+		<button type="submit">{folio ? '保存 Folio' : '创建 Folio'}</button>
 	</form>
 	{#if folio}
 		<div class="two-columns">
@@ -354,14 +347,13 @@
 						value={lang}
 					/>
 					<h3>{languageLabels[lang]}</h3>
-					<label>Title <input name="title" value={current?.title ?? ''} required /></label>
-					<label>Subtitle <input name="subtitle" value={current?.subtitle ?? ''} /></label>
+					<label>标题 <input name="title" value={current?.title ?? ''} required /></label>
+					<label>副标题 <input name="subtitle" value={current?.subtitle ?? ''} /></label>
 					<label
-						>Description <textarea name="description" rows="7"
-							>{current?.description ?? ''}</textarea
+						>描述 <textarea name="description" rows="7">{current?.description ?? ''}</textarea
 						></label
 					>
-					<button type="submit">Save {lang}</button>
+					<button type="submit">保存{languageLabels[lang]}</button>
 				</form>
 			{/each}
 		</div>
@@ -372,7 +364,7 @@
 			use:enhance={saveWithoutNavigation}
 		>
 			<input type="hidden" name="id" value={folio.id} />
-			<h3>Themes</h3>
+			<h3>主题</h3>
 			<div class="theme-checks">
 				{#each data.themes as theme (theme.id)}<label class="check"
 						><input
@@ -384,7 +376,7 @@
 						{themeName(theme)}</label
 					>{/each}
 			</div>
-			<button type="submit">Save Themes</button>
+			<button type="submit">保存主题</button>
 		</form>
 		<form
 			method="POST"
@@ -393,17 +385,17 @@
 			use:enhance={saveWithoutNavigation}
 		>
 			<input type="hidden" name="id" value={folio.id} /><label
-				>Active system prompt <textarea name="content" rows="8">{prompt?.content ?? ''}</textarea
-				></label
-			><button type="submit">Save prompt</button>
+				>当前系统提示词 <textarea name="content" rows="8">{prompt?.content ?? ''}</textarea></label
+			><button type="submit">保存提示词</button>
 		</form>
 		<form
 			method="POST"
 			action="?/deleteFolio"
 			class="danger"
-			onsubmit={(event) => !confirm('Delete this Folio and its runs?') && event.preventDefault()}
+			onsubmit={(event) =>
+				!confirm('确定删除这个 Folio 及其全部体验记录吗？') && event.preventDefault()}
 		>
-			<input type="hidden" name="id" value={folio.id} /><button type="submit">Delete Folio</button>
+			<input type="hidden" name="id" value={folio.id} /><button type="submit">删除 Folio</button>
 		</form>
 	{/if}
 {/snippet}

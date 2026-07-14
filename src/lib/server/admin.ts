@@ -7,7 +7,7 @@ export function requireAdmin(user: typeof auth.$Infer.Session.user | undefined) 
 	}
 
 	if (user.role !== 'admin') {
-		error(403, 'You do not have permission to manage Folio content.');
+		error(403, '你没有管理 Folio 内容的权限。');
 	}
 
 	return user;

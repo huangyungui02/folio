@@ -50,7 +50,7 @@ export async function validateFolioPublication(folioId: string) {
 		where: eq(folios.id, folioId),
 		with: { themes: true }
 	});
-	if (!folio) return 'The Folio does not exist.';
+	if (!folio) return 'Folio 不存在。';
 
 	const folioTranslated = await hasAllTranslations(
 		folioTranslations,
@@ -60,14 +60,12 @@ export async function validateFolioPublication(folioId: string) {
 	const souler = await db.query.soulers.findFirst({ where: eq(soulers.id, folio.soulerId) });
 	const themeIds = folio.themes.map((theme) => theme.themeId);
 
-	if (!folioTranslated)
-		return 'Save both Chinese and English Folio translations before publishing.';
-	if (!souler?.checked)
-		return 'The assigned Souler must be approved before this Folio can be published.';
+	if (!folioTranslated) return '发布前请先保存 Folio 的中文和英文内容。';
+	if (!souler?.checked) return '发布 Folio 前，需要先确认所选思想家。';
 	if (
 		!(await hasAllTranslations(soulerTranslations, soulerTranslations.soulerId, folio.soulerId))
 	) {
-		return 'The assigned Souler needs both Chinese and English translations before publishing.';
+		return '发布前请先保存所选思想家的中文和英文内容。';
 	}
 
 	if (themeIds.length) {
@@ -86,7 +84,7 @@ export async function validateFolioPublication(folioId: string) {
 				(themeId) => !CONTENT_LANGUAGES.every((lang) => languagesByTheme.get(themeId)?.has(lang))
 			)
 		) {
-			return 'Every selected Theme needs both Chinese and English translations before publishing.';
+			return '发布前请先保存全部所选主题的中文和英文内容。';
 		}
 	}
 

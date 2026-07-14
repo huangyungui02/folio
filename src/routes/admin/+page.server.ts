@@ -21,7 +21,6 @@ import {
 } from '$lib/server/schema/folio.schema';
 import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/service/media.service';
 import { contentLanguageSchema } from '$lib/content-language';
-import { localizeHref } from '$lib/paraglide/runtime';
 
 function text(data: FormData, name: string) {
 	return data.get(name)?.toString().trim() ?? '';
@@ -38,7 +37,7 @@ function failure(action: string, message: string) {
 
 function bucket(event: Parameters<Actions[keyof Actions]>[0]) {
 	const mediaBucket = event.platform?.env.MEDIA_BUCKET;
-	if (!mediaBucket) throw new Error('MEDIA_BUCKET is not configured for this environment.');
+	if (!mediaBucket) throw new Error('当前环境未配置 MEDIA_BUCKET。');
 	return mediaBucket;
 }
 
@@ -110,9 +109,9 @@ export const actions: Actions = {
 		const theme = id
 			? await db.update(themes).set({ key }).where(eq(themes.id, id)).returning({ id: themes.id })
 			: await db.insert(themes).values({ key }).returning({ id: themes.id });
-		if (!theme[0]) return failure('saveThemeBase', 'Theme not found.');
-		if (id) return { action: 'saveThemeBase', success: true, message: 'Theme saved.' };
-		return redirect(303, localizeHref(`/admin?section=themes&id=${theme[0].id}`));
+		if (!theme[0]) return failure('saveThemeBase', '未找到主题。');
+		if (id) return { action: 'saveThemeBase', success: true, message: '主题已保存。' };
+		return redirect(303, `/admin?section=themes&id=${theme[0].id}`);
 	},
 
 	saveThemeTranslation: async (event) => {
@@ -121,7 +120,7 @@ export const actions: Actions = {
 		const lang = contentLanguageSchema.safeParse(text(data, 'lang'));
 		const name = text(data, 'name');
 		if (!lang.success || !name) {
-			return failure('saveThemeTranslation', 'Theme, language, and name are required.');
+			return failure('saveThemeTranslation', '主题、语言和名称均为必填项。');
 		}
 		const themeId = text(data, 'id');
 		await db
@@ -134,7 +133,7 @@ export const actions: Actions = {
 		return {
 			action: 'saveThemeTranslation',
 			success: true,
-			message: `${lang.data} translation saved.`
+			message: `${lang.data === 'zh-Hans' ? '简体中文' : '英文'}内容已保存。`
 		};
 	},
 
@@ -142,7 +141,7 @@ export const actions: Actions = {
 		requireAdmin(event.locals.user);
 		const id = text(await event.request.formData(), 'id');
 		await db.delete(themes).where(eq(themes.id, id));
-		return redirect(303, localizeHref('/admin?section=themes'));
+		return redirect(303, '/admin?section=themes');
 	},
 
 	saveSoulerBase: async (event) => {
@@ -157,7 +156,7 @@ export const actions: Actions = {
 
 		if (id) {
 			const existing = await db.query.soulers.findFirst({ where: eq(soulers.id, id) });
-			if (!existing) return failure('saveSoulerBase', 'Souler not found.');
+			if (!existing) return failure('saveSoulerBase', '未找到思想家。');
 			previousAvatar = existing.avatar;
 			await db.update(soulers).set({ wikiId, checked: false }).where(eq(soulers.id, id));
 		} else {
@@ -176,16 +175,13 @@ export const actions: Actions = {
 
 		if (shouldApprove) {
 			if (!(await hasAllTranslations(soulerTranslations, soulerTranslations.soulerId, soulerId))) {
-				return failure(
-					'saveSoulerBase',
-					'Save both Chinese and English Souler translations before approving.'
-				);
+				return failure('saveSoulerBase', '确认前请先保存思想家的中文和英文内容。');
 			}
 			await db.update(soulers).set({ checked: true }).where(eq(soulers.id, soulerId));
 		}
 
-		if (id) return { action: 'saveSoulerBase', success: true, message: 'Souler saved.' };
-		return redirect(303, localizeHref(`/admin?section=soulers&id=${soulerId}`));
+		if (id) return { action: 'saveSoulerBase', success: true, message: '思想家已保存。' };
+		return redirect(303, `/admin?section=soulers&id=${soulerId}`);
 	},
 
 	saveSoulerAliases: async (event) => {
@@ -200,7 +196,7 @@ export const actions: Actions = {
 			)
 		];
 		await replaceSoulerAliases(text(data, 'id'), aliases);
-		return { action: 'saveSoulerAliases', success: true, message: 'Aliases saved.' };
+		return { action: 'saveSoulerAliases', success: true, message: '别名已保存。' };
 	},
 
 	saveSoulerTranslation: async (event) => {
@@ -209,7 +205,7 @@ export const actions: Actions = {
 		const lang = contentLanguageSchema.safeParse(text(data, 'lang'));
 		const name = text(data, 'name');
 		if (!lang.success || !name) {
-			return failure('saveSoulerTranslation', 'Souler, language, and name are required.');
+			return failure('saveSoulerTranslation', '思想家、语言和名称均为必填项。');
 		}
 		const soulerId = text(data, 'id');
 		const introduction = text(data, 'introduction') || null;
@@ -223,7 +219,7 @@ export const actions: Actions = {
 		return {
 			action: 'saveSoulerTranslation',
 			success: true,
-			message: `${lang.data} translation saved.`
+			message: `${lang.data === 'zh-Hans' ? '简体中文' : '英文'}内容已保存。`
 		};
 	},
 
@@ -231,10 +227,10 @@ export const actions: Actions = {
 		requireAdmin(event.locals.user);
 		const id = text(await event.request.formData(), 'id');
 		const souler = await db.query.soulers.findFirst({ where: eq(soulers.id, id) });
-		if (!souler) return failure('deleteSouler', 'Souler not found.');
+		if (!souler) return failure('deleteSouler', '未找到思想家。');
 		await db.delete(soulers).where(eq(soulers.id, id));
 		await deleteMedia(bucket(event), souler.avatar);
-		return redirect(303, localizeHref('/admin?section=soulers'));
+		return redirect(303, '/admin?section=soulers');
 	},
 
 	saveFolioBase: async (event) => {
@@ -243,13 +239,13 @@ export const actions: Actions = {
 		const id = text(data, 'id');
 		const soulerId = text(data, 'souler_id');
 		const shouldPublish = data.get('is_public') === 'on';
-		if (!soulerId) return failure('saveFolioBase', 'Choose a Souler.');
+		if (!soulerId) return failure('saveFolioBase', '请选择思想家。');
 		const folioValues = { soulerId, featured: data.get('featured') === 'on', isPublic: false };
 		let folioId = id;
 		let previousCover: string | null = null;
 		if (id) {
 			const existing = await db.query.folios.findFirst({ where: eq(folios.id, id) });
-			if (!existing) return failure('saveFolioBase', 'Folio not found.');
+			if (!existing) return failure('saveFolioBase', '未找到 Folio。');
 			previousCover = existing.coverImage;
 			await db.update(folios).set(folioValues).where(eq(folios.id, id));
 		} else {
@@ -272,8 +268,8 @@ export const actions: Actions = {
 			if (message) return failure('saveFolioBase', message);
 			await db.update(folios).set({ isPublic: true }).where(eq(folios.id, folioId));
 		}
-		if (id) return { action: 'saveFolioBase', success: true, message: 'Folio saved.' };
-		return redirect(303, localizeHref(`/admin?section=folios&id=${folioId}`));
+		if (id) return { action: 'saveFolioBase', success: true, message: 'Folio 已保存。' };
+		return redirect(303, `/admin?section=folios&id=${folioId}`);
 	},
 
 	saveFolioTranslation: async (event) => {
@@ -282,7 +278,7 @@ export const actions: Actions = {
 		const lang = contentLanguageSchema.safeParse(text(data, 'lang'));
 		const title = text(data, 'title');
 		if (!lang.success || !title) {
-			return failure('saveFolioTranslation', 'Folio, language, and title are required.');
+			return failure('saveFolioTranslation', 'Folio、语言和标题均为必填项。');
 		}
 		const folioId = text(data, 'id');
 		const subtitle = text(data, 'subtitle') || null;
@@ -307,7 +303,7 @@ export const actions: Actions = {
 		return {
 			action: 'saveFolioTranslation',
 			success: true,
-			message: `${lang.data} translation saved.`
+			message: `${lang.data === 'zh-Hans' ? '简体中文' : '英文'}内容已保存。`
 		};
 	},
 
@@ -322,10 +318,10 @@ export const actions: Actions = {
 			const message = await validateFolioPublication(folioId);
 			if (message) {
 				await db.update(folios).set({ isPublic: false }).where(eq(folios.id, folioId));
-				return failure('saveFolioThemes', `${message} The Folio was returned to draft.`);
+				return failure('saveFolioThemes', `${message} Folio 已恢复为草稿。`);
 			}
 		}
-		return { action: 'saveFolioThemes', success: true, message: 'Theme associations saved.' };
+		return { action: 'saveFolioThemes', success: true, message: '关联主题已保存。' };
 	},
 
 	saveFolioPrompt: async (event) => {
@@ -340,7 +336,7 @@ export const actions: Actions = {
 		const current = prompts.find((prompt) => prompt.isActive);
 		if (!content) {
 			if (current) await db.delete(folioPrompts).where(eq(folioPrompts.id, current.id));
-			return { action: 'saveFolioPrompt', success: true, message: 'Active prompt removed.' };
+			return { action: 'saveFolioPrompt', success: true, message: '当前提示词已移除。' };
 		}
 		if (current) {
 			await db.update(folioPrompts).set({ content }).where(eq(folioPrompts.id, current.id));
@@ -352,16 +348,16 @@ export const actions: Actions = {
 				isActive: true
 			});
 		}
-		return { action: 'saveFolioPrompt', success: true, message: 'Active prompt saved.' };
+		return { action: 'saveFolioPrompt', success: true, message: '当前提示词已保存。' };
 	},
 
 	deleteFolio: async (event) => {
 		requireAdmin(event.locals.user);
 		const id = text(await event.request.formData(), 'id');
 		const folio = await db.query.folios.findFirst({ where: eq(folios.id, id) });
-		if (!folio) return failure('deleteFolio', 'Folio not found.');
+		if (!folio) return failure('deleteFolio', '未找到 Folio。');
 		await db.delete(folios).where(eq(folios.id, id));
 		await deleteMedia(bucket(event), folio.coverImage);
-		return redirect(303, localizeHref('/admin?section=folios'));
+		return redirect(303, '/admin?section=folios');
 	}
 };
