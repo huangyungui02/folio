@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
+	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
+	import { Separator } from '$lib/components/ui/separator';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -143,18 +146,20 @@
 					class="rounded-full"
 					aria-label={m.experience_back()}
 				>
-					<ArrowLeft class="size-5" />
+					<ArrowLeft />
 				</Button>
-				<span class="folio-serif truncate text-lg font-semibold tracking-wide">{folio.title}</span>
+				<span class="truncate font-serif text-lg font-semibold tracking-wide">{folio.title}</span>
 			</div>
 		</div>
 	</header>
 
 	<div class="mx-auto flex min-h-[calc(100vh-4rem)] max-w-2xl flex-col px-5 pt-10 sm:px-8">
-		<section class="flex-1 space-y-9" aria-live="polite">
+		<section class="flex flex-1 flex-col gap-9" aria-live="polite">
 			{#each messages as message (message.id)}
 				{#if message.role === 'user'}
-					<div class="flex flex-col items-end gap-1 animate-fade-in-up">
+					<div
+						class="animate-in fade-in slide-in-from-bottom-4 flex flex-col items-end gap-1 duration-500"
+					>
 						<span class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/60"
 							>{m.experience_you()}</span
 						>
@@ -166,45 +171,40 @@
 					</div>
 				{:else if message.content}
 					<article
-						class="folio-serif animate-fade-in-up whitespace-pre-wrap text-[17px] leading-[1.85] text-foreground/90 sm:text-lg sm:leading-[1.95]"
+						class="animate-in fade-in slide-in-from-bottom-4 whitespace-pre-wrap font-serif text-[17px] leading-[1.85] text-foreground/90 duration-500 sm:text-lg sm:leading-[1.95]"
 					>
 						{message.content}
 					</article>
 				{:else if isStreaming}
 					<div
-						class="flex items-center gap-2.5 py-4 text-muted-foreground/50 animate-fade-in"
+						class="animate-in fade-in flex items-center gap-2.5 py-4 text-muted-foreground/50 duration-500"
 						aria-label={m.experience_generating()}
 					>
-						<div class="flex gap-1.5">
-							<span class="size-1.5 animate-pulse rounded-full bg-muted-foreground/40"></span><span
-								class="size-1.5 animate-pulse rounded-full bg-muted-foreground/40 [animation-delay:200ms]"
-							></span><span
-								class="size-1.5 animate-pulse rounded-full bg-muted-foreground/40 [animation-delay:400ms]"
-							></span>
-						</div>
-						<span class="folio-serif text-xs italic tracking-wider"
-							>{m.experience_generating()}</span
+						<Spinner />
+						<span class="font-serif text-xs italic tracking-wider">{m.experience_generating()}</span
 						>
 					</div>
 				{/if}
 			{/each}
 
-			{#if requestError}<div
-					class="animate-fade-in-up rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+			{#if requestError}<Alert.Root
+					variant="destructive"
+					class="animate-in fade-in slide-in-from-bottom-4 duration-500"
 				>
-					{requestError}
-				</div>{/if}
+					<Alert.Title>{m.experience_error()}</Alert.Title>
+					<Alert.Description>{requestError}</Alert.Description>
+				</Alert.Root>{/if}
 			<div bind:this={chatEnd} class="h-2"></div>
 		</section>
 
 		{#if options.length && !isStreaming}
-			<div class="mt-12 grid gap-3.5 animate-fade-in-up">
+			<div class="animate-in fade-in slide-in-from-bottom-4 mt-12 grid gap-3.5 duration-500">
 				<div class="flex items-center gap-2">
-					<div class="h-px flex-1 bg-border/20"></div>
-					<span class="folio-serif text-[11px] italic tracking-wider text-muted-foreground/50"
+					<Separator class="flex-1" />
+					<span class="font-serif text-[11px] italic tracking-wider text-muted-foreground/50"
 						>{m.experience_choose()}</span
 					>
-					<div class="h-px flex-1 bg-border/20"></div>
+					<Separator class="flex-1" />
 				</div>
 				<div class="grid gap-3">
 					{#each options as option, index (option)}
@@ -223,9 +223,11 @@
 			</div>
 		{/if}
 
-		{#if isEnded}<div class="mt-16 flex flex-col items-center gap-4 text-center animate-fade-in-up">
-				<div class="h-px w-24 bg-border/40"></div>
-				<p class="folio-serif text-base italic text-muted-foreground/80">{m.experience_ended()}</p>
+		{#if isEnded}<div
+				class="animate-in fade-in slide-in-from-bottom-4 mt-16 flex flex-col items-center gap-4 text-center duration-500"
+			>
+				<Separator class="w-24" />
+				<p class="font-serif text-base italic text-muted-foreground/80">{m.experience_ended()}</p>
 				<p class="max-w-xs text-xs leading-normal text-muted-foreground/50">
 					{m.experience_ended_copy()}
 				</p>
@@ -261,45 +263,15 @@
 							variant="outline"
 							class="size-10 shrink-0 rounded-full"
 							onclick={stop}
-							aria-label={m.experience_stop()}><Square class="size-4" /></Button
+							aria-label={m.experience_stop()}><Square /></Button
 						>{:else}<Button
 							type="submit"
 							size="icon"
 							disabled={!runId || !draft.trim()}
 							class="size-10 shrink-0 rounded-full"
-							aria-label={m.experience_send()}><ArrowUp class="size-5" /></Button
+							aria-label={m.experience_send()}><ArrowUp /></Button
 						>{/if}
 				</div>
 			</form>
 		</div>{/if}
 </main>
-
-<style>
-	.folio-serif {
-		font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
-	}
-	@keyframes fadeInUp {
-		from {
-			opacity: 0;
-			transform: translateY(16px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-	@keyframes fadeIn {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 1;
-		}
-	}
-	.animate-fade-in-up {
-		animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-	}
-	.animate-fade-in {
-		animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-	}
-</style>

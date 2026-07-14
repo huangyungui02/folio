@@ -7,6 +7,7 @@
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import type { PageData } from './$types';
 
@@ -29,11 +30,11 @@
 		{#if data.folio.coverUrl}<img
 				src={data.folio.coverUrl}
 				alt={data.folio.title}
-				class="size-full object-cover object-center brightness-[0.97] transition-all duration-1000 dark:brightness-75"
+				class="size-full object-cover object-center brightness-[0.92] transition-all duration-1000"
 			/>{:else}<div
 				class="flex size-full items-center justify-center bg-gradient-to-b from-accent/30 via-accent/15 to-background"
 			>
-				<span class="folio-serif text-3xl italic tracking-widest text-muted-foreground/30"
+				<span class="font-serif text-3xl italic tracking-widest text-muted-foreground/30"
 					>{data.folio.title}</span
 				>
 			</div>{/if}
@@ -61,28 +62,27 @@
 
 	<div class="relative z-10 mx-auto -mt-16 max-w-[800px] px-6 sm:px-8">
 		<h1
-			class="folio-serif animate-fade-in-up text-4xl font-bold leading-[1.15] tracking-tight sm:text-5xl md:text-6xl"
+			class="animate-in fade-in slide-in-from-bottom-6 font-serif text-4xl font-bold leading-[1.15] tracking-tight duration-700 sm:text-5xl md:text-6xl"
 		>
 			{data.folio.title}
 		</h1>
 		<div
-			class="animate-fade-in-up delay-100 mt-8 flex flex-wrap items-center gap-x-8 gap-y-4 border-y border-border/30 py-6 font-serif text-sm text-muted-foreground/90"
+			class="animate-in fade-in slide-in-from-bottom-6 mt-8 flex flex-wrap items-center gap-x-8 gap-y-4 border-y border-border/30 py-6 font-serif text-sm text-muted-foreground/90 duration-700 [animation-delay:100ms]"
 		>
 			<div class="flex items-center gap-2.5">
 				<BarChart3 strokeWidth={1.5} /><span>{m.folio_difficulty()}: {difficulty}</span>
 			</div>
 			<div class="flex flex-wrap items-center gap-2.5">
-				<span>{m.folio_themes()}:</span>{#each data.folio.themes as theme (theme.id)}<span
-						class="rounded-full border border-border/30 bg-accent/65 px-2.5 py-0.5 text-xs"
-						>{theme.name}</span
+				<span>{m.folio_themes()}:</span>{#each data.folio.themes as theme (theme.id)}<Badge
+						variant="secondary">{theme.name}</Badge
 					>{/each}
 			</div>
 		</div>
 
 		{#if data.folio.subtitle}<blockquote
-				class="animate-fade-in-up delay-200 relative my-12 overflow-hidden rounded-2xl border border-border/20 bg-secondary/35 p-6 sm:p-8"
+				class="animate-in fade-in slide-in-from-bottom-6 relative my-12 overflow-hidden rounded-2xl border border-border/20 bg-secondary/35 p-6 duration-700 [animation-delay:200ms] sm:p-8"
 			>
-				<span class="folio-serif absolute -left-1 -top-8 text-8xl text-muted-foreground/10">“</span>
+				<span class="absolute -left-1 -top-8 font-serif text-8xl text-muted-foreground/10">“</span>
 				<p
 					class="relative pl-6 font-serif text-lg italic leading-relaxed text-foreground/90 sm:text-xl"
 				>
@@ -90,8 +90,10 @@
 				</p>
 			</blockquote>{/if}
 
-		{#if data.folio.description}<section class="animate-fade-in-up delay-300 mt-12">
-				<h2 class="folio-serif border-l-2 border-primary/50 pl-3 text-xl font-bold">
+		{#if data.folio.description}<section
+				class="animate-in fade-in slide-in-from-bottom-6 mt-12 duration-700 [animation-delay:300ms]"
+			>
+				<h2 class="border-l-2 border-primary/50 pl-3 font-serif text-xl font-bold">
 					{m.folio_about()}
 				</h2>
 				<p
@@ -102,12 +104,14 @@
 			</section>{/if}
 
 		{#if data.folio.soulers.length > 0}<section
-				class="animate-fade-in-up delay-400 mt-20 border-t border-border/20 pt-12"
+				class="animate-in fade-in slide-in-from-bottom-6 mt-20 border-t border-border/20 pt-12 duration-700 [animation-delay:400ms]"
 			>
-				<h2 class="folio-serif border-l-2 border-primary/50 pl-3 text-xl font-bold">
+				<h2 class="border-l-2 border-primary/50 pl-3 font-serif text-xl font-bold">
 					{m.folio_related()}
 				</h2>
-				<div class="scrollbar-none mt-8 flex gap-5 overflow-x-auto pb-4">
+				<div
+					class="mt-8 flex gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+				>
 					{#each data.folio.soulers as souler (souler.id)}<article
 							class="group w-[160px] shrink-0 rounded-2xl border border-border/30 bg-card/15 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-border/60 hover:shadow-md"
 						>
@@ -130,7 +134,7 @@
 									>
 										{souler.englishName}
 									</p>{/if}
-								<h3 class="folio-serif mt-1 truncate text-sm font-semibold tracking-wide">
+								<h3 class="mt-1 truncate font-serif text-sm font-semibold tracking-wide">
 									{souler.name}
 								</h3>
 							</div>
@@ -139,7 +143,9 @@
 			</section>{/if}
 	</div>
 
-	<div class="animate-fade-in fixed inset-x-0 bottom-6 z-20 flex justify-center px-4">
+	<div
+		class="animate-in fade-in fixed inset-x-0 bottom-6 z-20 flex justify-center px-4 duration-1000"
+	>
 		<Button
 			href={localizedHref(`/folio/${data.folio.id}/experience`)}
 			size="lg"
@@ -151,51 +157,3 @@
 		>
 	</div>
 </main>
-
-<style>
-	.folio-serif {
-		font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
-	}
-	.scrollbar-none {
-		scrollbar-width: none;
-	}
-	.scrollbar-none::-webkit-scrollbar {
-		display: none;
-	}
-	@keyframes fadeInUp {
-		from {
-			opacity: 0;
-			transform: translateY(24px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-	@keyframes fadeIn {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 1;
-		}
-	}
-	.animate-fade-in-up {
-		animation: fadeInUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-	}
-	.animate-fade-in {
-		animation: fadeIn 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
-	}
-	.delay-100 {
-		animation-delay: 100ms;
-	}
-	.delay-200 {
-		animation-delay: 200ms;
-	}
-	.delay-300 {
-		animation-delay: 300ms;
-	}
-	.delay-400 {
-		animation-delay: 400ms;
-	}
-</style>

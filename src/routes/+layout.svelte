@@ -14,7 +14,7 @@
 <Toaster position="bottom-right" richColors />
 {@render children()}
 
-<div style="display:none">
+<div class="hidden">
 	{#each locales as locale (locale)}
 		<a href={resolve(localizeHref(page.url.pathname, { locale }) as Pathname)}>{locale}</a>
 	{/each}

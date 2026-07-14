@@ -45,8 +45,9 @@
 		<aside
 			class="hidden w-64 shrink-0 border-r bg-sidebar/90 px-8 py-10 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden"
 		>
-			<a class="folio-serif text-4xl font-semibold tracking-normal" href={localizedHref('/')}
-				>Folio</a
+			<a
+				class="font-serif text-4xl font-semibold tracking-normal"
+				href={resolve(localizeHref('/') as Pathname)}>Folio</a
 			>
 			<p class="mt-8 max-w-36 text-base leading-8 text-muted-foreground">{m.site_tagline()}</p>
 
@@ -60,7 +61,7 @@
 								? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
 								: 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
 						]}
-						href={localizedHref('/')}
+						href={resolve(localizeHref('/') as Pathname)}
 					>
 						<Icon strokeWidth={1.7} />
 						<span>{item.label}</span>
@@ -98,7 +99,9 @@
 			<header
 				class="mb-4 flex h-14 items-center justify-between rounded-xl border bg-card/80 px-4 backdrop-blur lg:hidden"
 			>
-				<a class="folio-serif text-3xl font-semibold" href={localizedHref('/')}>Folio</a>
+				<a class="font-serif text-3xl font-semibold" href={resolve(localizeHref('/') as Pathname)}
+					>Folio</a
+				>
 				<div class="flex items-center gap-2">
 					{#if data.user}
 						<Avatar.Root class="size-8"
@@ -114,7 +117,7 @@
 			</header>
 
 			<section
-				class="hero-panel relative overflow-hidden rounded-2xl border border-border/40 bg-card/30 backdrop-blur-xs"
+				class="relative h-[320px] overflow-hidden rounded-2xl border border-border/40 bg-card/30 backdrop-blur-xs sm:h-[380px] lg:h-[430px]"
 			>
 				<img
 					class="size-full object-cover object-center transition-transform duration-[10000ms] ease-out hover:scale-105"
@@ -126,7 +129,7 @@
 				></div>
 				<div class="absolute left-7 top-1/2 z-10 max-w-[440px] -translate-y-1/2 sm:left-14">
 					<h1
-						class="folio-serif text-6xl font-semibold leading-none tracking-normal sm:text-7xl lg:text-8xl"
+						class="font-serif text-6xl font-semibold leading-none tracking-normal sm:text-7xl lg:text-8xl"
 					>
 						{m.home_title()}
 					</h1>
@@ -146,7 +149,7 @@
 			</section>
 
 			<section class="mt-7" aria-labelledby="themes-heading">
-				<h2 id="themes-heading" class="folio-serif mb-4 text-2xl font-semibold">
+				<h2 id="themes-heading" class="mb-4 font-serif text-2xl font-semibold">
 					{m.home_topics()}
 				</h2>
 				<div class="flex gap-3 overflow-x-auto pb-2">
@@ -174,7 +177,7 @@
 
 			<section id="folios" class="mt-5" aria-labelledby="folios-heading">
 				<div class="mb-3 flex items-center justify-between">
-					<h2 id="folios-heading" class="folio-serif text-2xl font-semibold">{m.home_folios()}</h2>
+					<h2 id="folios-heading" class="font-serif text-2xl font-semibold">{m.home_folios()}</h2>
 					<Button variant="link" href="#folios" class="px-0"
 						>{m.home_view_all()}<ArrowRight data-icon="inline-end" strokeWidth={1.7} /></Button
 					>
@@ -186,7 +189,7 @@
 						>
 							<a
 								class="block focus-visible:outline-none"
-								href={localizedHref(`/folio/${folio.id}`)}
+								href={resolve(localizeHref(`/folio/${folio.id}`) as Pathname)}
 							>
 								<div class="relative aspect-square w-full overflow-hidden bg-muted">
 									{#if folio.coverUrl}<img
@@ -196,7 +199,7 @@
 										/>{:else}<div
 											class="flex size-full items-center justify-center bg-secondary/40 px-6 text-center"
 										>
-											<span class="folio-serif text-2xl text-muted-foreground">{folio.title}</span>
+											<span class="font-serif text-2xl text-muted-foreground">{folio.title}</span>
 										</div>{/if}
 									<span
 										class="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-full bg-background/75 text-foreground shadow-xs backdrop-blur"
@@ -204,7 +207,7 @@
 									>
 								</div>
 								<Card.Content class="pb-5 pt-4"
-									><h3 class="folio-serif text-xl font-semibold leading-7">{folio.title}</h3>
+									><h3 class="font-serif text-xl font-semibold leading-7">{folio.title}</h3>
 									{#if folio.subtitle}<p
 											class="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground"
 										>
@@ -229,7 +232,7 @@
 
 			<section class="mt-8 pb-8" aria-labelledby="thinkers-heading">
 				<div class="mb-5 flex items-center justify-between">
-					<h2 id="thinkers-heading" class="folio-serif text-2xl font-semibold">
+					<h2 id="thinkers-heading" class="font-serif text-2xl font-semibold">
 						{m.home_thinkers()}
 					</h2>
 					<Button variant="link" href="#thinkers-heading" class="px-0"
@@ -269,22 +272,3 @@
 		</section>
 	</div>
 </main>
-
-<style>
-	.folio-serif {
-		font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
-	}
-	.hero-panel {
-		height: 320px;
-	}
-	@media (min-width: 640px) {
-		.hero-panel {
-			height: 380px;
-		}
-	}
-	@media (min-width: 1024px) {
-		.hero-panel {
-			height: 430px;
-		}
-	}
-</style>

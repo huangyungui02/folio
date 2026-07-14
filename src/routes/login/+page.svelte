@@ -50,13 +50,15 @@
 			>
 		</header>
 		<div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8 sm:py-12">
-			<div class="animate-fade-in mb-8 flex flex-col items-start">
+			<div
+				class="animate-in fade-in slide-in-from-bottom-3 mb-8 flex flex-col items-start duration-700"
+			>
 				<div
 					class="mb-4 flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"
 				>
 					<Feather />
 				</div>
-				<h1 class="folio-serif text-3xl font-medium tracking-tight">
+				<h1 class="font-serif text-3xl font-medium tracking-tight">
 					{isRegister ? m.login_create_heading() : m.login_welcome()}
 				</h1>
 				<p class="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -148,7 +150,7 @@
 		<div
 			class="relative z-10 max-w-xl rounded-2xl border border-white/10 bg-black/20 p-8 text-white shadow-2xl backdrop-blur-md"
 		>
-			<p class="folio-serif text-2xl font-light leading-loose tracking-wide text-zinc-100">
+			<p class="font-serif text-2xl font-light leading-loose tracking-wide text-zinc-100">
 				{isRegister ? m.login_quote_sign_up() : m.login_quote_sign_in()}
 			</p>
 			<p class="mt-4 text-right font-serif text-sm italic text-zinc-300/80">— Folio</p>
@@ -157,9 +159,6 @@
 </main>
 
 <style>
-	.folio-serif {
-		font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
-	}
 	.login-art {
 		background:
 			radial-gradient(circle at 68% 20%, rgb(255 248 227 / 86%), transparent 26%),
@@ -179,18 +178,5 @@
 		border: 1px solid rgb(255 255 255 / 28%);
 		content: '';
 		transform: skew(-8deg);
-	}
-	.animate-fade-in {
-		animation: fadeIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-	}
-	@keyframes fadeIn {
-		from {
-			opacity: 0;
-			transform: translateY(10px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
 	}
 </style>
