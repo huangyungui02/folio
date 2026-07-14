@@ -25,6 +25,8 @@
 	"folio_themes": "Themes",
 	"folio_about": "About this experience",
 	"folio_related": "Related thinkers",
+	"folio_expand": "Show more",
+	"folio_collapse": "Show less",
 	"folio_start": "Start experience",
 	"folio_not_found": "This Folio is not available.",
 	"login_back": "Back to home",
@@ -53,7 +55,7 @@
 	"experience_ended": "This walk through ideas has ended",
 	"experience_ended_copy": "The words can settle into an echo within you. You can return whenever you are ready for another journey.",
 	"experience_return": "Return to Folio",
-	"experience_placeholder": "Listen inward and write your response…",
+	"experience_placeholder": "Write your response…",
 	"experience_send": "Send",
 	"experience_stop": "Stop generating",
 	"experience_error": "The experience cannot continue right now. Please try again shortly."

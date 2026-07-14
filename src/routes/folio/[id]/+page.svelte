@@ -4,6 +4,8 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Badge } from '$lib/components/ui/badge';
@@ -11,7 +13,14 @@
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+	let expandedSoulerIds = $state<string[]>([]);
 	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
+
+	function toggleSoulerIntroduction(id: string) {
+		expandedSoulerIds = expandedSoulerIds.includes(id)
+			? expandedSoulerIds.filter((soulerId) => soulerId !== id)
+			: [...expandedSoulerIds, id];
+	}
 </script>
 
 <svelte:head
@@ -92,19 +101,19 @@
 			</section>{/if}
 
 		{#if data.folio.soulers.length > 0}<section
-				class="animate-in fade-in slide-in-from-bottom-6 mt-20 border-t border-border/20 pt-12 duration-700 [animation-delay:400ms]"
+				class="animate-in fade-in slide-in-from-bottom-6 mt-12 border-t border-border/20 pt-8 duration-700 [animation-delay:400ms]"
 			>
 				<h2 class="border-l-2 border-primary/50 pl-3 font-serif text-xl font-bold">
 					{m.folio_related()}
 				</h2>
-				<div
-					class="mt-8 flex gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-				>
-					{#each data.folio.soulers as souler (souler.id)}<article
-							class="group flex w-[340px] shrink-0 gap-4 rounded-2xl border border-border/30 bg-card/15 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-border/60 hover:shadow-md sm:w-[380px]"
+				<div class="mt-8 flex flex-col gap-5">
+					{#each data.folio.soulers as souler (souler.id)}
+						{@const isExpanded = expandedSoulerIds.includes(souler.id)}
+						<article
+							class="group flex w-full gap-5 rounded-2xl border border-border/30 bg-card/15 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-border/60 hover:shadow-md sm:p-5"
 						>
 							<div
-								class="relative h-32 w-24 shrink-0 overflow-hidden rounded-xl border border-border/20 bg-muted/30"
+								class="relative h-36 w-28 shrink-0 overflow-hidden rounded-xl border border-border/20 bg-muted/30 sm:h-40 sm:w-32"
 							>
 								{#if souler.avatarUrl}<img
 										src={souler.avatarUrl}
@@ -116,17 +125,36 @@
 										{souler.initials}
 									</div>{/if}
 							</div>
-							<div class="min-w-0 flex-1 py-1">
-								<h3 class="truncate font-serif text-base font-semibold tracking-wide">
+							<div class="min-w-0 flex-1 py-2">
+								<h3 class="truncate font-serif text-lg font-semibold tracking-wide">
 									{souler.name}
 								</h3>
 								{#if souler.introduction}<p
-										class="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-muted-foreground"
+										id={`souler-introduction-${souler.id}`}
+										class={[
+											'mt-3 whitespace-pre-line text-sm leading-7 text-muted-foreground',
+							!isExpanded && 'line-clamp-3'
+										]}
 									>
 										{souler.introduction}
-									</p>{/if}
+									</p>
+									<Button
+										variant="link"
+										size="sm"
+										class="mt-2 h-auto px-0"
+										onclick={() => toggleSoulerIntroduction(souler.id)}
+										aria-expanded={isExpanded}
+										aria-controls={`souler-introduction-${souler.id}`}
+									>
+										{isExpanded ? m.folio_collapse() : m.folio_expand()}
+										{#if isExpanded}<ChevronUp data-icon="inline-end" />{:else}<ChevronDown
+												data-icon="inline-end"
+											/>{/if}
+									</Button>
+								{/if}
 							</div>
-						</article>{/each}
+						</article>
+					{/each}
 				</div>
 			</section>{/if}
 	</div>

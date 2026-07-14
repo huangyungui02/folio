@@ -154,7 +154,7 @@
 	</header>
 
 	<div class="mx-auto flex min-h-[calc(100vh-4rem)] max-w-2xl flex-col px-5 pt-10 sm:px-8">
-		<section class="flex flex-1 flex-col gap-9" aria-live="polite">
+		<section class="flex flex-col gap-9" aria-live="polite">
 			{#each messages as message (message.id)}
 				{#if message.role === 'user'}
 					<div
@@ -194,11 +194,11 @@
 					<Alert.Title>{m.experience_error()}</Alert.Title>
 					<Alert.Description>{requestError}</Alert.Description>
 				</Alert.Root>{/if}
-			<div bind:this={chatEnd} class="h-2"></div>
 		</section>
+		<div bind:this={chatEnd}></div>
 
 		{#if options.length && !isStreaming}
-			<div class="animate-in fade-in slide-in-from-bottom-4 mt-12 grid gap-3.5 duration-500">
+			<div class="animate-in fade-in slide-in-from-bottom-4 mt-4 grid gap-3.5 duration-500">
 				<div class="flex items-center gap-2">
 					<Separator class="flex-1" />
 					<span class="font-serif text-[11px] italic tracking-wider text-muted-foreground/50"
