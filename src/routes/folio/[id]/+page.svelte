@@ -3,7 +3,6 @@
 	import type { Pathname } from '$app/types';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import BarChart3 from '@lucide/svelte/icons/bar-chart-3';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -13,9 +12,6 @@
 
 	let { data }: { data: PageData } = $props();
 	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
-	const difficulty = $derived(
-		data.folio.themes.length > 2 ? m.folio_difficulty_intermediate() : m.folio_difficulty_intro()
-	);
 </script>
 
 <svelte:head
@@ -67,25 +63,17 @@
 			{data.folio.title}
 		</h1>
 		<div
-			class="animate-in fade-in slide-in-from-bottom-6 mt-8 flex flex-wrap items-center gap-x-8 gap-y-4 border-y border-border/30 py-6 font-serif text-sm text-muted-foreground/90 duration-700 [animation-delay:100ms]"
+			class="animate-in fade-in slide-in-from-bottom-6 mt-8 flex flex-wrap items-center gap-2.5 border-y border-border/30 py-6 font-serif text-sm text-muted-foreground/90 duration-700 [animation-delay:100ms]"
 		>
-			<div class="flex items-center gap-2.5">
-				<BarChart3 strokeWidth={1.5} /><span>{m.folio_difficulty()}: {difficulty}</span>
-			</div>
-			<div class="flex flex-wrap items-center gap-2.5">
-				<span>{m.folio_themes()}:</span>{#each data.folio.themes as theme (theme.id)}<Badge
-						variant="secondary">{theme.name}</Badge
-					>{/each}
-			</div>
+			<span>{m.folio_themes()}:</span>{#each data.folio.themes as theme (theme.id)}<Badge
+					variant="secondary">{theme.name}</Badge
+				>{/each}
 		</div>
 
 		{#if data.folio.subtitle}<blockquote
-				class="animate-in fade-in slide-in-from-bottom-6 relative my-12 overflow-hidden rounded-2xl border border-border/20 bg-secondary/35 p-6 duration-700 [animation-delay:200ms] sm:p-8"
+				class="animate-in fade-in slide-in-from-bottom-6 my-12 rounded-2xl border border-border/20 bg-secondary/35 p-6 duration-700 [animation-delay:200ms] sm:p-8"
 			>
-				<span class="absolute -left-1 -top-8 font-serif text-8xl text-muted-foreground/10">“</span>
-				<p
-					class="relative pl-6 font-serif text-lg italic leading-relaxed text-foreground/90 sm:text-xl"
-				>
+				<p class="font-serif text-lg italic leading-relaxed text-foreground/90 sm:text-xl">
 					{data.folio.subtitle}
 				</p>
 			</blockquote>{/if}
@@ -97,7 +85,7 @@
 					{m.folio_about()}
 				</h2>
 				<p
-					class="mt-6 text-justify font-serif text-base font-light leading-relaxed text-foreground/85 md:text-lg md:leading-loose"
+					class="mt-6 whitespace-pre-line text-justify font-serif text-base font-light leading-relaxed text-foreground/85 md:text-lg md:leading-loose"
 				>
 					{data.folio.description}
 				</p>
@@ -113,10 +101,10 @@
 					class="mt-8 flex gap-5 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 				>
 					{#each data.folio.soulers as souler (souler.id)}<article
-							class="group w-[160px] shrink-0 rounded-2xl border border-border/30 bg-card/15 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-border/60 hover:shadow-md"
+							class="group flex w-[340px] shrink-0 gap-4 rounded-2xl border border-border/30 bg-card/15 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-border/60 hover:shadow-md sm:w-[380px]"
 						>
 							<div
-								class="relative aspect-[3/4] overflow-hidden rounded-xl border border-border/20 bg-muted/30"
+								class="relative h-32 w-24 shrink-0 overflow-hidden rounded-xl border border-border/20 bg-muted/30"
 							>
 								{#if souler.avatarUrl}<img
 										src={souler.avatarUrl}
@@ -128,15 +116,15 @@
 										{souler.initials}
 									</div>{/if}
 							</div>
-							<div class="mt-4 text-center">
-								{#if souler.englishName}<p
-										class="truncate text-[11px] font-medium tracking-wider text-muted-foreground"
-									>
-										{souler.englishName}
-									</p>{/if}
-								<h3 class="mt-1 truncate font-serif text-sm font-semibold tracking-wide">
+							<div class="min-w-0 flex-1 py-1">
+								<h3 class="truncate font-serif text-base font-semibold tracking-wide">
 									{souler.name}
 								</h3>
+								{#if souler.introduction}<p
+										class="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-muted-foreground"
+									>
+										{souler.introduction}
+									</p>{/if}
 							</div>
 						</article>{/each}
 				</div>

@@ -33,13 +33,6 @@ export async function getPublicHome(language: PublicContentLanguage) {
 		orderBy: [desc(folios.featured), desc(folios.createdAt)],
 		limit: 12
 	});
-	const soulerRows = await db.query.soulers.findMany({
-		where: eq(soulers.checked, true),
-		with: { translations: true },
-		orderBy: [desc(soulers.updatedAt)],
-		limit: 12
-	});
-
 	return {
 		themes: themeRows.flatMap((theme) => {
 			const translation = byLanguage(theme.translations, language);
@@ -63,19 +56,6 @@ export async function getPublicHome(language: PublicContentLanguage) {
 							return themeTranslation ? [themeTranslation.name] : [];
 						})
 						.slice(0, 3)
-				}
-			];
-		}),
-		soulers: soulerRows.flatMap((souler) => {
-			const translation = byLanguage(souler.translations, language);
-			if (!translation) return [];
-			return [
-				{
-					id: souler.id,
-					name: translation.name,
-					introduction: translation.introduction ?? '',
-					initials: initials(translation.name),
-					avatarUrl: originalMediaUrl(souler.avatar)
 				}
 			];
 		})
@@ -132,7 +112,7 @@ export async function getPublicFolio(id: string, language: PublicContentLanguage
 				{
 					id: souler.id,
 					name: soulerTranslation.name,
-					englishName: byLanguage(souler.translations, 'en')?.name ?? '',
+					introduction: soulerTranslation.introduction ?? '',
 					initials: initials(soulerTranslation.name),
 					avatarUrl: originalMediaUrl(souler.avatar)
 				}

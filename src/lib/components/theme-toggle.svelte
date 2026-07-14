@@ -5,7 +5,11 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
 
-	let { toLightLabel, toDarkLabel }: { toLightLabel?: string; toDarkLabel?: string } = $props();
+	let {
+		toLightLabel,
+		toDarkLabel,
+		showLabel = false
+	}: { toLightLabel?: string; toDarkLabel?: string; showLabel?: boolean } = $props();
 	let lightLabel = $derived(toLightLabel ?? m.theme_to_light());
 	let darkLabel = $derived(toDarkLabel ?? m.theme_to_dark());
 	let isDark = $state(false);
@@ -22,12 +26,17 @@
 </script>
 
 <Button
-	variant="outline"
-	size="icon-sm"
-	class="rounded-full bg-background/70 backdrop-blur"
+	variant={showLabel ? 'ghost' : 'outline'}
+	size={showLabel ? 'sm' : 'icon-sm'}
+	class={showLabel
+		? 'w-full justify-start rounded-lg px-3'
+		: 'rounded-full bg-background/70 backdrop-blur'}
 	aria-label={isDark ? lightLabel : darkLabel}
 	title={isDark ? lightLabel : darkLabel}
 	onclick={toggleTheme}
 >
-	{#if isDark}<Sun />{:else}<Moon />{/if}
+	{#if isDark}<Sun data-icon={showLabel ? 'inline-start' : undefined} />{:else}<Moon
+			data-icon={showLabel ? 'inline-start' : undefined}
+		/>{/if}
+	{#if showLabel}{isDark ? m.theme_light() : m.theme_dark()}{/if}
 </Button>

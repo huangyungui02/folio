@@ -4,12 +4,10 @@
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import Clock from '@lucide/svelte/icons/clock';
-	import House from '@lucide/svelte/icons/house';
-	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import Compass from '@lucide/svelte/icons/compass';
+	import Footprints from '@lucide/svelte/icons/footprints';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
-	import UserRound from '@lucide/svelte/icons/user-round';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import * as Avatar from '$lib/components/ui/avatar';
@@ -27,11 +25,9 @@
 	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
 	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 	const navItems = [
-		{ label: m.nav_wander(), icon: House, active: true },
-		{ label: m.nav_soulers(), icon: UserRound },
-		{ label: m.nav_themes(), icon: LayoutGrid },
+		{ label: m.nav_explore(), icon: Compass, active: true },
 		{ label: m.nav_bookmarks(), icon: Bookmark },
-		{ label: m.nav_continue(), icon: Clock }
+		{ label: m.nav_footprints(), icon: Footprints }
 	];
 </script>
 
@@ -70,26 +66,31 @@
 			</nav>
 
 			<Separator class="mt-auto" />
-			<div class="mt-5 flex items-center gap-2">
-				<Button
-					class="min-w-0 flex-1 justify-start px-1"
-					variant="ghost"
-					href={data.user ? undefined : localizedHref('/login')}
-				>
-					<Avatar.Root class="size-10">
-						<Avatar.Fallback>{accountInitial}</Avatar.Fallback>
-					</Avatar.Root>
-					<span class="truncate text-sm font-medium">{accountLabel}</span>
-				</Button>
-				{#if data.user}
-					<form method="POST" action="/auth/signout">
-						<Button type="submit" variant="ghost" size="icon-sm" aria-label={m.account_sign_out()}
-							><LogOut /></Button
-						>
-					</form>
-				{/if}
-				<LanguageToggle />
-				<ThemeToggle />
+			<div class="mt-5 flex flex-col gap-3">
+				<div class="flex min-w-0 items-center gap-3 rounded-xl border bg-card/50 p-2.5 shadow-xs">
+					{#if data.user}
+						<Avatar.Root class="size-10">
+							<Avatar.Fallback>{accountInitial}</Avatar.Fallback>
+						</Avatar.Root>
+						<span class="min-w-0 flex-1 truncate text-sm font-medium">{accountLabel}</span>
+						<form method="POST" action="/auth/signout">
+							<Button type="submit" variant="ghost" size="icon-sm" aria-label={m.account_sign_out()}
+								><LogOut /></Button
+							>
+						</form>
+					{:else}
+						<Button class="w-full justify-start" variant="ghost" href={localizedHref('/login')}>
+							<Avatar.Root class="size-10">
+								<Avatar.Fallback>{accountInitial}</Avatar.Fallback>
+							</Avatar.Root>
+							<span class="text-sm font-medium">{accountLabel}</span>
+						</Button>
+					{/if}
+				</div>
+				<div class="grid grid-cols-2 gap-2">
+					<LanguageToggle showLabel />
+					<ThemeToggle showLabel />
+				</div>
 			</div>
 		</aside>
 
@@ -112,7 +113,7 @@
 							>{m.account_sign_in()}</Button
 						>
 					{/if}
-					<Button variant="ghost" size="icon-sm" aria-label={m.nav_themes()}><Menu /></Button>
+					<Button variant="ghost" size="icon-sm" aria-label={m.nav_menu()}><Menu /></Button>
 				</div>
 			</header>
 
@@ -127,24 +128,18 @@
 				<div
 					class="absolute inset-0 bg-gradient-to-r from-background/95 via-background/52 to-transparent"
 				></div>
-				<div class="absolute left-7 top-1/2 z-10 max-w-[440px] -translate-y-1/2 sm:left-14">
+				<div class="absolute left-7 top-1/2 z-10 max-w-[520px] -translate-y-1/2 sm:left-14">
 					<h1
 						class="font-serif text-6xl font-semibold leading-none tracking-normal sm:text-7xl lg:text-8xl"
 					>
 						{m.home_title()}
 					</h1>
 					<p
-						class="mt-6 whitespace-pre-line text-xl leading-9 tracking-normal text-muted-foreground sm:text-2xl"
+						class="mt-7 max-w-md whitespace-pre-line text-xl leading-9 tracking-normal text-muted-foreground sm:text-2xl"
 					>
 						{m.home_intro()}
 					</p>
-					<Button
-						class="mt-8 rounded-full px-7 shadow-sm transition-all hover:scale-[1.02]"
-						size="lg"
-						href="#folios"
-					>
-						{m.home_explore()}<ArrowRight data-icon="inline-end" />
-					</Button>
+					<Separator class="mt-9 w-20 bg-foreground/30" />
 				</div>
 			</section>
 
@@ -227,46 +222,6 @@
 						>
 							{m.home_empty_folios()}
 						</p>{/each}
-				</div>
-			</section>
-
-			<section class="mt-8 pb-8" aria-labelledby="thinkers-heading">
-				<div class="mb-5 flex items-center justify-between">
-					<h2 id="thinkers-heading" class="font-serif text-2xl font-semibold">
-						{m.home_thinkers()}
-					</h2>
-					<Button variant="link" href="#thinkers-heading" class="px-0"
-						>{m.home_view_all()}<ArrowRight data-icon="inline-end" strokeWidth={1.7} /></Button
-					>
-				</div>
-				<div class="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-					{#each data.content.soulers as souler (souler.id)}
-						<article
-							class="group block min-w-0 transition-transform duration-300 hover:-translate-y-1"
-						>
-							<div
-								class="relative aspect-[3/4] h-40 overflow-hidden rounded-2xl border border-border/50 bg-muted shadow-sm"
-							>
-								{#if souler.avatarUrl}<img
-										src={souler.avatarUrl}
-										alt={souler.name}
-										class="size-full object-cover grayscale transition-all duration-500 group-hover:scale-105 group-hover:grayscale-0"
-									/>{:else}<div
-										class="flex size-full items-center justify-center text-2xl text-muted-foreground"
-									>
-										{souler.initials}
-									</div>{/if}
-							</div>
-							<h3 class="mt-4 text-base font-medium transition-colors group-hover:text-primary">
-								{souler.name}
-							</h3>
-							{#if souler.introduction}<p
-									class="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground"
-								>
-									{souler.introduction}
-								</p>{/if}
-						</article>
-					{:else}<p class="text-sm text-muted-foreground">{m.home_empty_soulers()}</p>{/each}
 				</div>
 			</section>
 		</section>
