@@ -10,5 +10,14 @@ This is a SvelteKit 5 application deployed to Cloudflare Workers. Route pages an
 - **UI:** Tailwind CSS 4 and shadcn-svelte components.
 - **Internationalization:** Paraglide JS with English and Simplified Chinese messages in `messages/`.
 - **Authentication:** Better Auth, configured in `src/lib/server/auth.ts`.
-- **Database:** Neon serverless PostgreSQL, accessed with Drizzle ORM; schema lives in `src/lib/server/db/`.
+- **Database:** Neon serverless PostgreSQL, connected through Cloudflare Hyperdrive and accessed with Drizzle ORM; schema lives in `src/lib/server/db/`.
 - **Deployment:** Cloudflare Workers via `@sveltejs/adapter-cloudflare` and `wrangler.jsonc`.
+
+## UI Design & Implementation
+
+- Keep the overall visual language minimal, literary, elegant, and poetic. Favor calm compositions, generous whitespace, refined typography, subtle color palettes, and restrained decoration.
+- Preserve clear visual hierarchy and readability. Animation and interaction feedback should be subtle and purposeful rather than ornamental.
+- Prefer existing shadcn-svelte components before building custom UI primitives. Add shadcn-svelte components when an appropriate primitive is missing, and keep installed components in `src/lib/components/ui/`.
+- Use Tailwind CSS utilities for layout, spacing, typography, color, responsive behavior, and component variants.
+- Minimize custom `<style>` blocks in Svelte components. Add custom CSS only when Tailwind utilities or existing component APIs cannot express the intended result cleanly, or when custom styling produces a materially better UI effect.
+- Reuse shared components and established design tokens instead of introducing one-off patterns. Keep new UI consistent across light and dark themes and responsive screen sizes.
