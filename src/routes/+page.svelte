@@ -69,20 +69,22 @@
 				{/each}
 			</nav>
 
-			<Separator class="mt-auto bg-border/40" />
-			<div class="mt-6 flex flex-col gap-3">
-				<ThemeToggle variant="switch" />
-				<LanguageToggle />
+			<Separator class="mt-auto bg-border/25" />
+			<div class="mt-5 flex flex-col gap-4">
+				<div class="flex items-center justify-between">
+					<LanguageToggle class="bg-transparent border-none shadow-none hover:bg-sidebar-accent/60 text-muted-foreground/80 hover:text-foreground h-9 px-2 rounded-xl w-auto justify-start gap-1.5" />
+					<ThemeToggle variant="ghost" class="shrink-0" />
+				</div>
 
 				{#if data.user}
 					<div
-						class="flex items-center justify-between gap-3 rounded-xl bg-secondary/30 p-2 border border-border/15 backdrop-blur-xs"
+						class="flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-sidebar-accent/60 transition-all duration-300"
 					>
-						<div class="flex min-w-0 items-center gap-2.5 pl-1.5">
-							<Avatar.Root class="size-9 border border-border/20 shadow-2xs">
+						<div class="flex min-w-0 items-center gap-2.5 pl-0.5">
+							<Avatar.Root class="size-9 border border-border/20">
 								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">{accountInitial}</Avatar.Fallback>
 							</Avatar.Root>
-							<div class="flex flex-col min-w-0">
+							<div class="flex flex-col min-w-0 text-left">
 								<span class="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/80 leading-none mb-1">Active</span>
 								<span class="truncate text-xs font-semibold leading-none text-foreground/90">{accountLabel}</span>
 							</div>
@@ -95,7 +97,7 @@
 								class="size-7 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-250"
 								aria-label={m.account_sign_out()}
 							>
-								<LogOut class="size-3.5" strokeWidth={2} />
+								<LogOut class="size-3.5" strokeWidth={1.8} />
 							</Button>
 						</form>
 					</div>
@@ -103,20 +105,18 @@
 					<button
 						type="button"
 						onclick={() => (authOpen = true)}
-						class="group flex items-center justify-between gap-3 rounded-xl bg-secondary/30 p-2 border border-border/15 hover:border-border/30 hover:bg-secondary/50 transition-all duration-300 backdrop-blur-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						class="group flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-sidebar-accent/60 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
-						<div class="flex min-w-0 items-center gap-2.5 pl-1.5">
-							<Avatar.Root class="size-9 border border-border/20 shadow-2xs transition-transform duration-300 group-hover:scale-105">
+						<div class="flex min-w-0 items-center gap-2.5 pl-0.5">
+							<Avatar.Root class="size-9 border border-border/20 transition-transform duration-300 group-hover:scale-105">
 								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">{accountInitial}</Avatar.Fallback>
 							</Avatar.Root>
-							<div class="flex flex-col min-w-0">
+							<div class="flex flex-col min-w-0 text-left">
 								<span class="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/80 leading-none mb-1">Guest</span>
 								<span class="truncate text-xs font-semibold leading-none text-foreground/90">{accountLabel}</span>
 							</div>
 						</div>
-						<div class="flex size-7 items-center justify-center rounded-lg bg-background/60 border border-border/10 opacity-80 group-hover:opacity-100 group-hover:bg-background transition-all duration-300 shadow-2xs">
-							<ArrowRight class="size-3.5 text-muted-foreground group-hover:text-foreground transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={2} />
-						</div>
+						<ArrowRight class="size-4 text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground shrink-0" strokeWidth={1.8} />
 					</button>
 				{/if}
 			</div>
