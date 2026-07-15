@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -6,6 +7,7 @@
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
+	import AuthDialog from '$lib/components/auth-dialog.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Badge } from '$lib/components/ui/badge';
@@ -14,12 +16,18 @@
 
 	let { data }: { data: PageData } = $props();
 	let expandedSoulerIds = $state<string[]>([]);
+	let authOpen = $state(false);
 	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
+	const experienceHref = $derived(localizedHref(`/folio/${data.folio.id}/experience`));
 
 	function toggleSoulerIntroduction(id: string) {
 		expandedSoulerIds = expandedSoulerIds.includes(id)
 			? expandedSoulerIds.filter((soulerId) => soulerId !== id)
 			: [...expandedSoulerIds, id];
+	}
+
+	function enterExperience() {
+		void goto(experienceHref);
 	}
 </script>
 
@@ -133,7 +141,7 @@
 										id={`souler-introduction-${souler.id}`}
 										class={[
 											'mt-3 whitespace-pre-line text-sm leading-7 text-muted-foreground',
-							!isExpanded && 'line-clamp-3'
+											!isExpanded && 'line-clamp-3'
 										]}
 									>
 										{souler.introduction}
@@ -163,9 +171,12 @@
 		class="animate-in fade-in fixed inset-x-0 bottom-6 z-20 flex justify-center px-4 duration-1000"
 	>
 		<Button
-			href={localizedHref(`/folio/${data.folio.id}/experience`)}
+			href={data.user ? experienceHref : undefined}
 			size="lg"
 			class="group h-12 w-full max-w-xs rounded-full font-serif text-sm tracking-widest shadow-lg transition-all hover:scale-[1.02]"
+			onclick={() => {
+				if (!data.user) authOpen = true;
+			}}
 			>{m.folio_start()}<ArrowRight
 				data-icon="inline-end"
 				class="transition-transform group-hover:translate-x-1"
@@ -173,3 +184,5 @@
 		>
 	</div>
 </main>
+
+<AuthDialog bind:open={authOpen} onsuccess={enterExperience} />

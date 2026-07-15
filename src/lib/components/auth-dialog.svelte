@@ -1,11 +1,7 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
-	import type { SubmitFunction } from '@sveltejs/kit';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import type { Pathname } from '$app/types';
+	import { invalidateAll } from '$app/navigation';
 	import CircleX from '@lucide/svelte/icons/circle-x';
+	import { authClient } from '$lib/auth-client';
 	import { m } from '$lib/paraglide/messages.js';
 	import FolioMark from '$lib/components/folio-mark.svelte';
 	import * as Alert from '$lib/components/ui/alert';
@@ -16,46 +12,61 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 
 	type AuthMode = 'signIn' | 'signUp';
-	type AuthForm = { action?: AuthMode; message?: string } | null | undefined;
 
-	let { open = $bindable(false), form }: { open?: boolean; form?: AuthForm } = $props();
+	let { open = $bindable(false), onsuccess }: { open?: boolean; onsuccess?: () => void } = $props();
 	let mode = $state<AuthMode>('signIn');
 	let submitting = $state(false);
+	let errorMessage = $state<string | undefined>();
 	const isRegister = $derived(mode === 'signUp');
-	const errorMessage = $derived(form?.action === mode ? form.message : undefined);
-	const redirectTo = $derived(page.url.searchParams.get('redirectTo') ?? '');
 
-	const handleSubmit: SubmitFunction = () => {
+	async function handleSubmit(event: SubmitEvent) {
+		event.preventDefault();
 		submitting = true;
+		errorMessage = undefined;
+		const data = new FormData(event.currentTarget as HTMLFormElement);
+		const email = String(data.get('email') ?? '').trim();
+		const password = String(data.get('password') ?? '');
 
-		return async ({ result, update }) => {
-			submitting = false;
+		try {
+			const result = isRegister
+				? await authClient.signUp.email({
+						name: String(data.get('name') ?? '').trim(),
+						email,
+						password
+					})
+				: await authClient.signIn.email({ email, password });
 
-			if (result.type === 'success') {
-				const target = result.data?.redirectTo;
-				if (typeof target === 'string' && target) {
-					await goto(resolve(target as Pathname), { invalidateAll: true });
-				} else {
-					await update({ reset: false });
-					open = false;
-				}
+			if (result.error) {
+				errorMessage = result.error.message || m.login_error_title();
 				return;
 			}
 
-			await update({ reset: false });
-		};
-	};
+			await invalidateAll();
+			open = false;
+			onsuccess?.();
+		} catch (error) {
+			errorMessage = error instanceof Error ? error.message : m.login_error_title();
+		} finally {
+			submitting = false;
+		}
+	}
 
 	function switchMode() {
 		mode = isRegister ? 'signIn' : 'signUp';
+		errorMessage = undefined;
 	}
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-[420px] rounded-2xl border border-border/30 shadow-md p-6" closeLabel={m.dialog_close()}>
+	<Dialog.Content
+		class="sm:max-w-[420px] rounded-2xl border border-border/30 shadow-md p-6"
+		closeLabel={m.dialog_close()}
+	>
 		<Dialog.Header class="mb-1 gap-2.5 text-left">
 			<div class="flex items-center gap-3 pr-8">
-				<div class="size-9 shrink-0 p-0.5 text-foreground transition-transform duration-500 hover:-rotate-3">
+				<div
+					class="size-9 shrink-0 p-0.5 text-foreground transition-transform duration-500 hover:-rotate-3"
+				>
 					<FolioMark />
 				</div>
 				<Dialog.Title class="font-serif text-2xl font-semibold tracking-normal text-foreground/95">
@@ -68,30 +79,40 @@
 		</Dialog.Header>
 
 		{#if errorMessage}
-			<Alert.Root variant="destructive" class="rounded-xl border-destructive/20 bg-destructive/5 py-3">
+			<Alert.Root
+				variant="destructive"
+				class="rounded-xl border-destructive/20 bg-destructive/5 py-3"
+			>
 				<CircleX />
 				<Alert.Title class="text-sm font-semibold">{m.login_error_title()}</Alert.Title>
 				<Alert.Description class="text-xs text-destructive/90">{errorMessage}</Alert.Description>
 			</Alert.Root>
 		{/if}
 
-		<form method="POST" action={isRegister ? '?/signUp' : '?/signIn'} use:enhance={handleSubmit}>
-			<input type="hidden" name="redirectTo" value={redirectTo} />
+		<form onsubmit={handleSubmit}>
 			<div class="flex flex-col gap-4">
 				{#if isRegister}
 					<div class="flex flex-col gap-1.5">
-						<Field.FieldLabel for="auth-name" class="text-xs font-semibold text-foreground/80 tracking-wide">{m.login_name()}</Field.FieldLabel>
-						<Input 
-							id="auth-name" 
-							name="name" 
-							autocomplete="name" 
-							required 
-							class="h-10 rounded-xl bg-secondary/20 border-border/50 hover:border-border/80 transition-all duration-300 px-3.5 focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:border-primary/50 shadow-none" 
+						<Field.FieldLabel
+							for="auth-name"
+							class="text-xs font-semibold text-foreground/80 tracking-wide"
+							>{m.login_name()}</Field.FieldLabel
+						>
+						<Input
+							id="auth-name"
+							name="name"
+							autocomplete="name"
+							required
+							class="h-10 rounded-xl bg-secondary/20 border-border/50 hover:border-border/80 transition-all duration-300 px-3.5 focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:border-primary/50 shadow-none"
 						/>
 					</div>
 				{/if}
 				<div class="flex flex-col gap-1.5" data-invalid={errorMessage ? true : undefined}>
-					<Field.FieldLabel for="auth-email" class="text-xs font-semibold text-foreground/80 tracking-wide">{m.login_email()}</Field.FieldLabel>
+					<Field.FieldLabel
+						for="auth-email"
+						class="text-xs font-semibold text-foreground/80 tracking-wide"
+						>{m.login_email()}</Field.FieldLabel
+					>
 					<Input
 						id="auth-email"
 						name="email"
@@ -104,7 +125,11 @@
 					/>
 				</div>
 				<div class="flex flex-col gap-1.5" data-invalid={errorMessage ? true : undefined}>
-					<Field.FieldLabel for="auth-password" class="text-xs font-semibold text-foreground/80 tracking-wide">{m.login_password()}</Field.FieldLabel>
+					<Field.FieldLabel
+						for="auth-password"
+						class="text-xs font-semibold text-foreground/80 tracking-wide"
+						>{m.login_password()}</Field.FieldLabel
+					>
 					<Input
 						id="auth-password"
 						name="password"
@@ -119,10 +144,10 @@
 						<span class="text-xs text-muted-foreground/75 mt-0.5">{m.login_password_hint()}</span>
 					{/if}
 				</div>
-				<Button 
-					type="submit" 
-					size="lg" 
-					disabled={submitting} 
+				<Button
+					type="submit"
+					size="lg"
+					disabled={submitting}
 					class="mt-2 h-11 w-full rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/95 transition-all duration-300 shadow-sm active:scale-[0.985]"
 				>
 					{#if submitting}<Spinner class="mr-2" />{/if}
@@ -138,10 +163,10 @@
 		</form>
 
 		<Dialog.Footer class="flex justify-center pt-3 border-t border-border/10 mt-2 sm:flex-row">
-			<Button 
-				type="button" 
-				variant="ghost" 
-				class="text-xs text-muted-foreground/80 hover:text-foreground hover:bg-transparent hover:underline transition-all duration-200 px-0 h-auto font-normal shadow-none border-none cursor-pointer" 
+			<Button
+				type="button"
+				variant="ghost"
+				class="text-xs text-muted-foreground/80 hover:text-foreground hover:bg-transparent hover:underline transition-all duration-200 px-0 h-auto font-normal shadow-none border-none cursor-pointer"
 				onclick={switchMode}
 			>
 				{isRegister ? m.login_switch_sign_in() : m.login_switch_sign_up()}

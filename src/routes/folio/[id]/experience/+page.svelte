@@ -170,7 +170,10 @@
 						{message.content}
 					</article>
 				{:else if isStreaming}
-					<div class="animate-in fade-in flex h-10 items-center gap-1.5 duration-700" aria-hidden="true">
+					<div
+						class="animate-in fade-in flex h-10 items-center gap-1.5 duration-700"
+						aria-hidden="true"
+					>
 						<div class="dot-breath size-[5px] rounded-full bg-foreground/35"></div>
 						<div class="dot-breath delay-300 size-[5px] rounded-full bg-foreground/35"></div>
 						<div class="dot-breath delay-600 size-[5px] rounded-full bg-foreground/35"></div>
@@ -269,7 +272,8 @@
 
 <style>
 	@keyframes dot-breath {
-		0%, 100% {
+		0%,
+		100% {
 			opacity: 0.15;
 			transform: scale(0.92);
 		}

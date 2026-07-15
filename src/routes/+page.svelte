@@ -21,9 +21,9 @@
 	import FolioMark from '$lib/components/folio-mark.svelte';
 	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
-	import type { ActionData, PageData } from './$types';
+	import type { PageData } from './$types';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let { data }: { data: PageData } = $props();
 	let authOpen = $state(page.url.searchParams.get('auth') === 'sign-in');
 
 	const accountLabel = $derived(data.user?.email ?? m.account_sign_in());
@@ -276,5 +276,5 @@
 </main>
 
 {#if !data.user}
-	<AuthDialog bind:open={authOpen} {form} />
+	<AuthDialog bind:open={authOpen} />
 {/if}
