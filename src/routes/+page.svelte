@@ -18,6 +18,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Separator } from '$lib/components/ui/separator';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
+	import FolioMark from '$lib/components/folio-mark.svelte';
 	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import type { ActionData, PageData } from './$types';
@@ -46,8 +47,13 @@
 			class="hidden w-64 shrink-0 border-r bg-sidebar/90 px-8 py-10 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden"
 		>
 			<a
-				class="font-serif text-4xl font-semibold tracking-normal"
-				href={resolve(localizeHref('/') as Pathname)}>Folio</a
+				class="flex items-center gap-3 font-serif text-4xl font-semibold tracking-normal"
+				href={resolve(localizeHref('/') as Pathname)}
+			>
+				<span class="size-10 p-1 text-foreground">
+					<FolioMark />
+				</span>
+				<span>Folio</span></a
 			>
 			<p class="mt-8 max-w-44 text-base leading-8 text-muted-foreground">{m.site_tagline()}</p>
 
@@ -128,8 +134,14 @@
 			<header
 				class="mb-4 flex h-14 items-center justify-between rounded-xl border bg-card/80 px-4 backdrop-blur lg:hidden"
 			>
-				<a class="font-serif text-3xl font-semibold" href={resolve(localizeHref('/') as Pathname)}
-					>Folio</a
+				<a
+					class="flex items-center gap-2.5 font-serif text-3xl font-semibold"
+					href={resolve(localizeHref('/') as Pathname)}
+				>
+					<span class="size-8 p-0.5 text-foreground">
+						<FolioMark />
+					</span>
+					<span>Folio</span></a
 				>
 				<div class="flex items-center gap-2">
 					{#if data.user}

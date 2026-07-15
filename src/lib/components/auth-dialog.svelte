@@ -6,8 +6,8 @@
 	import { page } from '$app/state';
 	import type { Pathname } from '$app/types';
 	import CircleX from '@lucide/svelte/icons/circle-x';
-	import Feather from '@lucide/svelte/icons/feather';
 	import { m } from '$lib/paraglide/messages.js';
+	import FolioMark from '$lib/components/folio-mark.svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
@@ -54,10 +54,8 @@
 <Dialog.Root bind:open>
 	<Dialog.Content class="sm:max-w-[420px] rounded-2xl border border-border/30 shadow-md p-6" closeLabel={m.dialog_close()}>
 		<Dialog.Header class="items-start text-left gap-2 mb-2">
-			<div
-				class="flex size-11 items-center justify-center rounded-xl bg-primary/5 border border-primary/10 text-primary shadow-xs transition-transform duration-500 hover:rotate-12"
-			>
-				<Feather class="size-5" strokeWidth={1.8} />
+			<div class="size-11 p-1 text-foreground transition-transform duration-500 hover:-rotate-3">
+				<FolioMark />
 			</div>
 			<div class="flex flex-col gap-1">
 				<Dialog.Title class="font-serif text-2xl font-semibold tracking-normal text-foreground/95">
