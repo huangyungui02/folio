@@ -45,7 +45,7 @@
 				class="font-serif text-4xl font-semibold tracking-normal"
 				href={resolve(localizeHref('/') as Pathname)}>Folio</a
 			>
-			<p class="mt-8 max-w-36 text-base leading-8 text-muted-foreground">{m.site_tagline()}</p>
+			<p class="mt-8 max-w-44 text-base leading-8 text-muted-foreground">{m.site_tagline()}</p>
 
 			<nav class="mt-12 flex flex-col gap-2" aria-label="Folio">
 				{#each navItems as item (item.label)}
@@ -118,7 +118,7 @@
 			</header>
 
 			<section
-				class="relative h-[320px] overflow-hidden rounded-2xl border border-border/40 bg-card/30 backdrop-blur-xs sm:h-[380px] lg:h-[430px]"
+				class="relative h-[300px] overflow-hidden rounded-2xl border border-border/40 bg-card/30 backdrop-blur-xs sm:h-[340px] lg:h-[360px]"
 			>
 				<img
 					class="size-full object-cover object-center transition-transform duration-[10000ms] ease-out hover:scale-105"
@@ -126,20 +126,21 @@
 					alt="一道通向远方山海的门"
 				/>
 				<div
-					class="absolute inset-0 bg-gradient-to-r from-background/95 via-background/52 to-transparent"
+					class="absolute inset-0 bg-gradient-to-r from-background/95 via-background/65 to-transparent"
 				></div>
-				<div class="absolute left-7 top-1/2 z-10 max-w-[520px] -translate-y-1/2 sm:left-14">
+				<div
+					class="absolute left-7 top-1/2 z-10 max-w-[680px] -translate-y-1/2 sm:left-14"
+				>
 					<h1
-						class="font-serif text-6xl font-semibold leading-none tracking-normal sm:text-7xl lg:text-8xl"
+						class="max-w-2xl font-serif text-3xl font-semibold leading-tight tracking-normal sm:text-4xl lg:text-5xl"
 					>
 						{m.home_title()}
 					</h1>
 					<p
-						class="mt-7 max-w-md whitespace-pre-line text-xl leading-9 tracking-normal text-muted-foreground sm:text-2xl"
+						class="mt-6 max-w-xl whitespace-pre-line text-base leading-7 tracking-normal text-muted-foreground sm:text-lg sm:leading-8"
 					>
 						{m.home_intro()}
 					</p>
-					<Separator class="mt-9 w-20 bg-foreground/30" />
 				</div>
 			</section>
 
@@ -177,7 +178,9 @@
 						>{m.home_view_all()}<ArrowRight data-icon="inline-end" strokeWidth={1.7} /></Button
 					>
 				</div>
-				<div class="grid justify-center gap-5 grid-cols-[repeat(auto-fit,minmax(170px,220px))]">
+				<div
+					class="grid grid-cols-1 justify-center gap-6 sm:grid-cols-[repeat(auto-fit,minmax(280px,320px))]"
+				>
 					{#each data.content.folios as folio (folio.id)}
 						<Card.Root
 							class="group overflow-hidden rounded-xl border border-border/40 bg-card/60 py-0 backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-border/70 hover:shadow-md"
@@ -186,7 +189,7 @@
 								class="block focus-visible:outline-none"
 								href={resolve(localizeHref(`/folio/${folio.id}`) as Pathname)}
 							>
-								<div class="relative aspect-square w-full overflow-hidden bg-muted">
+								<div class="relative aspect-4/3 w-full overflow-hidden bg-muted">
 									{#if folio.coverUrl}<img
 											src={folio.coverUrl}
 											alt={folio.title}
@@ -202,15 +205,19 @@
 									>
 								</div>
 								<Card.Content class="pb-5 pt-4"
-									><h3 class="font-serif text-xl font-semibold leading-7">{folio.title}</h3>
+									><h3 class="truncate font-serif text-xl font-semibold leading-7">
+										{folio.title}
+									</h3>
 									{#if folio.subtitle}<p
 											class="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground"
 										>
 											{folio.subtitle}
-										</p>{/if}{#if folio.tags.length}<div class="mt-4 flex flex-wrap gap-2">
+										</p>{/if}{#if folio.tags.length}<div
+											class="mt-4 flex flex-nowrap gap-2 overflow-hidden"
+										>
 											{#each folio.tags as tag (tag)}<Badge
 													variant="secondary"
-													class="rounded-full border border-border/10 bg-secondary/50 px-2 py-0.5 text-[11px]"
+													class="shrink-0 rounded-full border border-border/10 bg-secondary/50 px-2 py-0.5 text-[11px]"
 													>{tag}</Badge
 												>{/each}
 										</div>{/if}</Card.Content

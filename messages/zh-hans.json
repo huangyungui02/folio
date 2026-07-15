@@ -1,6 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"site_tagline": "走进思想的世界，遇见另一种可能。",
+	"site_tagline": "看见另一个世界",
 	"nav_explore": "探索",
 	"nav_bookmarks": "书签",
 	"nav_footprints": "足迹",
@@ -12,8 +12,8 @@
 	"theme_light": "日间模式",
 	"theme_dark": "夜间模式",
 	"language_switch": "Switch to English",
-	"home_title": "Folio",
-	"home_intro": "走进思想的世界，\n遇见另一种可能。",
+	"home_title": "阅读，以另一种方式展开。",
+	"home_intro": "每一个 Folio 都邀请你进入一种思想、一段人生，或一种存在方式。\n不只是理解它，而是真正体验它。",
 	"home_topics": "主题",
 	"home_folios": "Folio",
 	"home_view_all": "查看全部",

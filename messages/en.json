@@ -1,6 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"site_tagline": "A place to wander among ideas.",
+	"site_tagline": "Another way of seeing the world.",
 	"nav_explore": "Explore",
 	"nav_bookmarks": "Bookmarks",
 	"nav_footprints": "Footprints",
@@ -12,8 +12,8 @@
 	"theme_light": "Light mode",
 	"theme_dark": "Dark mode",
 	"language_switch": "切换至中文",
-	"home_title": "Folio",
-	"home_intro": "Enter the world of ideas,\nand meet another possibility.",
+	"home_title": "Reading, reimagined.",
+	"home_intro": "Every Folio invites you to step into an idea, a life, or a way of being—\nnot just to understand it, but to experience it.",
 	"home_topics": "Themes",
 	"home_folios": "Folio",
 	"home_view_all": "View all",
