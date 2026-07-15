@@ -5,7 +5,7 @@
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Compass from '@lucide/svelte/icons/compass';
-	import Footprints from '@lucide/svelte/icons/footprints';
+	import History from '@lucide/svelte/icons/history';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
 	import { m } from '$lib/paraglide/messages.js';
@@ -27,7 +27,7 @@
 	const navItems = [
 		{ label: m.nav_explore(), icon: Compass, active: true },
 		{ label: m.nav_bookmarks(), icon: Bookmark },
-		{ label: m.nav_footprints(), icon: Footprints }
+		{ label: m.nav_history(), icon: History }
 	];
 </script>
 
@@ -137,7 +137,7 @@
 						{m.home_title()}
 					</h1>
 					<p
-						class="mt-6 max-w-xl whitespace-pre-line text-base leading-7 tracking-normal text-muted-foreground sm:text-lg sm:leading-8"
+						class="mt-6 max-w-xl text-pretty text-base leading-7 tracking-normal text-muted-foreground sm:text-lg sm:leading-8"
 					>
 						{m.home_intro()}
 					</p>

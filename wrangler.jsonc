@@ -21,7 +21,8 @@
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "363e70e59a3e49639c4b9b07cf387171"
+			"id": "363e70e59a3e49639c4b9b07cf387171",
+			"localConnectionString": "postgresql://folio:folio@127.0.0.1:5432/folio"
 		}
 	],
 	"routes": [
