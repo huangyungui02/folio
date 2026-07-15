@@ -81,9 +81,9 @@
 
 			<Separator class="mt-auto bg-border/25" />
 			<div class="mt-5 flex flex-col gap-4">
-				<div class="flex items-center justify-between">
-					<LanguageToggle class="bg-transparent border-none shadow-none hover:bg-sidebar-accent/60 text-muted-foreground/80 hover:text-foreground h-9 px-2 rounded-xl w-auto justify-start gap-1.5" />
-					<ThemeToggle variant="ghost" class="shrink-0" />
+				<div class="flex flex-col gap-2.5">
+					<LanguageToggle class="pl-2.5 pr-2" />
+					<ThemeToggle variant="tabs" />
 				</div>
 
 				{#if data.user}
@@ -100,11 +100,11 @@
 							<Button
 								type="submit"
 								variant="ghost"
-								size="icon-sm"
-								class="size-7 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-250"
+								size="icon"
+								class="size-9 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-250"
 								aria-label={m.account_sign_out()}
 							>
-								<LogOut class="size-3.5" strokeWidth={1.8} />
+								<LogOut class="size-[17px]" strokeWidth={1.8} />
 							</Button>
 						</form>
 					</div>
@@ -120,7 +120,9 @@
 							</Avatar.Root>
 							<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
 						</div>
-						<ArrowRight class="size-4 text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground shrink-0" strokeWidth={1.8} />
+						<div class="size-9 flex items-center justify-center shrink-0">
+							<ArrowRight class="size-4 text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground" strokeWidth={1.8} />
+						</div>
 					</button>
 				{/if}
 			</div>

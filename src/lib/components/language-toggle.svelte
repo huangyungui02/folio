@@ -46,20 +46,19 @@
 
 	<Button
 		variant="ghost"
-		size="sm"
 		class={cn(
-			'w-full justify-between gap-2 rounded-xl border border-border/15 bg-secondary/30 text-[13px] font-medium text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-all duration-300 h-9 px-3 shadow-2xs',
+			'w-full h-12 justify-between rounded-xl text-[15px] font-normal text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground transition-all duration-300 px-4 bg-transparent border-none shadow-none',
 			className
 		)}
 		onclick={() => (isOpen = !isOpen)}
 		aria-expanded={isOpen}
 		aria-label={m.language_switch()}
 	>
-		<div class="flex items-center gap-2 min-w-0">
-			<Languages class="size-3.5 shrink-0" />
+		<div class="flex items-center gap-4 min-w-0">
+			<Languages class="size-[18px] shrink-0" strokeWidth={1.7} />
 			<span class="truncate">{localeNames[currentLocale] || currentLocale.toUpperCase()}</span>
 		</div>
-		<ChevronDown class="size-3.5 text-muted-foreground/60 transition-transform duration-300 {isOpen ? 'rotate-180' : ''}" />
+		<ChevronDown class="size-4 text-muted-foreground/50 transition-transform duration-300 {isOpen ? 'rotate-180' : ''}" strokeWidth={1.7} />
 	</Button>
 
 	{#if isOpen}
