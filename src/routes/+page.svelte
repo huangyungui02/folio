@@ -90,10 +90,7 @@
 							<Avatar.Root class="size-9 border border-border/20">
 								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">{accountInitial}</Avatar.Fallback>
 							</Avatar.Root>
-							<div class="flex flex-col min-w-0 text-left">
-								<span class="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/80 leading-none mb-1">Active</span>
-								<span class="truncate text-xs font-semibold leading-none text-foreground/90">{accountLabel}</span>
-							</div>
+							<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
 						</div>
 						<form method="POST" action="?/signOut" use:enhance class="shrink-0">
 							<Button
@@ -117,10 +114,7 @@
 							<Avatar.Root class="size-9 border border-border/20 transition-transform duration-300 group-hover:scale-105">
 								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">{accountInitial}</Avatar.Fallback>
 							</Avatar.Root>
-							<div class="flex flex-col min-w-0 text-left">
-								<span class="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/80 leading-none mb-1">Guest</span>
-								<span class="truncate text-xs font-semibold leading-none text-foreground/90">{accountLabel}</span>
-							</div>
+							<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
 						</div>
 						<ArrowRight class="size-4 text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground shrink-0" strokeWidth={1.8} />
 					</button>
