@@ -52,40 +52,48 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-[430px]" closeLabel={m.dialog_close()}>
-		<Dialog.Header class="items-start text-left">
+	<Dialog.Content class="sm:max-w-[420px] rounded-2xl border border-border/30 shadow-md p-6" closeLabel={m.dialog_close()}>
+		<Dialog.Header class="items-start text-left gap-2 mb-2">
 			<div
-				class="mb-1 flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary"
+				class="flex size-11 items-center justify-center rounded-xl bg-primary/5 border border-primary/10 text-primary shadow-xs transition-transform duration-500 hover:rotate-12"
 			>
-				<Feather />
+				<Feather class="size-5" strokeWidth={1.8} />
 			</div>
-			<Dialog.Title class="font-serif text-2xl font-medium tracking-tight">
-				{isRegister ? m.login_create_heading() : m.login_welcome()}
-			</Dialog.Title>
-			<Dialog.Description class="leading-relaxed">
-				{isRegister ? m.login_create_copy() : m.login_welcome_copy()}
-			</Dialog.Description>
+			<div class="flex flex-col gap-1">
+				<Dialog.Title class="font-serif text-2xl font-semibold tracking-normal text-foreground/95">
+					{isRegister ? m.login_create_heading() : m.login_welcome()}
+				</Dialog.Title>
+				<Dialog.Description class="leading-relaxed text-muted-foreground/85 text-[13.5px]">
+					{isRegister ? m.login_create_copy() : m.login_welcome_copy()}
+				</Dialog.Description>
+			</div>
 		</Dialog.Header>
 
 		{#if errorMessage}
-			<Alert.Root variant="destructive" class="rounded-xl border-destructive/20 bg-destructive/5">
+			<Alert.Root variant="destructive" class="rounded-xl border-destructive/20 bg-destructive/5 py-3">
 				<CircleX />
-				<Alert.Title class="text-sm font-medium">{m.login_error_title()}</Alert.Title>
+				<Alert.Title class="text-sm font-semibold">{m.login_error_title()}</Alert.Title>
 				<Alert.Description class="text-xs text-destructive/90">{errorMessage}</Alert.Description>
 			</Alert.Root>
 		{/if}
 
 		<form method="POST" action={isRegister ? '?/signUp' : '?/signIn'} use:enhance={handleSubmit}>
 			<input type="hidden" name="redirectTo" value={redirectTo} />
-			<Field.FieldGroup>
+			<div class="flex flex-col gap-4">
 				{#if isRegister}
-					<Field.Field>
-						<Field.FieldLabel for="auth-name">{m.login_name()}</Field.FieldLabel>
-						<Input id="auth-name" name="name" autocomplete="name" required />
-					</Field.Field>
+					<div class="flex flex-col gap-1.5">
+						<Field.FieldLabel for="auth-name" class="text-xs font-semibold text-foreground/80 tracking-wide">{m.login_name()}</Field.FieldLabel>
+						<Input 
+							id="auth-name" 
+							name="name" 
+							autocomplete="name" 
+							required 
+							class="h-10 rounded-xl bg-secondary/20 border-border/50 hover:border-border/80 transition-all duration-300 px-3.5 focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:border-primary/50 shadow-none" 
+						/>
+					</div>
 				{/if}
-				<Field.Field data-invalid={errorMessage ? true : undefined}>
-					<Field.FieldLabel for="auth-email">{m.login_email()}</Field.FieldLabel>
+				<div class="flex flex-col gap-1.5" data-invalid={errorMessage ? true : undefined}>
+					<Field.FieldLabel for="auth-email" class="text-xs font-semibold text-foreground/80 tracking-wide">{m.login_email()}</Field.FieldLabel>
 					<Input
 						id="auth-email"
 						name="email"
@@ -94,10 +102,11 @@
 						placeholder="you@example.com"
 						required
 						aria-invalid={errorMessage ? true : undefined}
+						class="h-10 rounded-xl bg-secondary/20 border-border/50 hover:border-border/80 transition-all duration-300 px-3.5 focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:border-primary/50 shadow-none"
 					/>
-				</Field.Field>
-				<Field.Field data-invalid={errorMessage ? true : undefined}>
-					<Field.FieldLabel for="auth-password">{m.login_password()}</Field.FieldLabel>
+				</div>
+				<div class="flex flex-col gap-1.5" data-invalid={errorMessage ? true : undefined}>
+					<Field.FieldLabel for="auth-password" class="text-xs font-semibold text-foreground/80 tracking-wide">{m.login_password()}</Field.FieldLabel>
 					<Input
 						id="auth-password"
 						name="password"
@@ -106,13 +115,19 @@
 						minlength={8}
 						required
 						aria-invalid={errorMessage ? true : undefined}
+						class="h-10 rounded-xl bg-secondary/20 border-border/50 hover:border-border/80 transition-all duration-300 px-3.5 focus-visible:ring-2 focus-visible:ring-primary/10 focus-visible:border-primary/50 shadow-none"
 					/>
 					{#if isRegister}
-						<Field.FieldDescription>{m.login_password_hint()}</Field.FieldDescription>
+						<span class="text-xs text-muted-foreground/75 mt-0.5">{m.login_password_hint()}</span>
 					{/if}
-				</Field.Field>
-				<Button type="submit" size="lg" disabled={submitting} class="mt-2 w-full rounded-lg">
-					{#if submitting}<Spinner data-icon="inline-start" />{/if}
+				</div>
+				<Button 
+					type="submit" 
+					size="lg" 
+					disabled={submitting} 
+					class="mt-2 h-11 w-full rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/95 transition-all duration-300 shadow-sm active:scale-[0.985]"
+				>
+					{#if submitting}<Spinner class="mr-2" />{/if}
 					{submitting
 						? isRegister
 							? m.login_creating()
@@ -121,14 +136,16 @@
 							? m.login_sign_up()
 							: m.login_sign_in()}
 				</Button>
-			</Field.FieldGroup>
+			</div>
 		</form>
 
-		<Dialog.Footer class="flex-col gap-1 sm:flex-col">
-			<p class="text-center text-xs text-muted-foreground">
-				{isRegister ? m.login_footer_sign_up() : m.login_footer_sign_in()}
-			</p>
-			<Button type="button" variant="link" class="h-auto px-2 text-xs" onclick={switchMode}>
+		<Dialog.Footer class="flex justify-center pt-3 border-t border-border/10 mt-2 sm:flex-row">
+			<Button 
+				type="button" 
+				variant="ghost" 
+				class="text-xs text-muted-foreground/80 hover:text-foreground hover:bg-transparent hover:underline transition-all duration-200 px-0 h-auto font-normal shadow-none border-none cursor-pointer" 
+				onclick={switchMode}
+			>
 				{isRegister ? m.login_switch_sign_in() : m.login_switch_sign_up()}
 			</Button>
 		</Dialog.Footer>
