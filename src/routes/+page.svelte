@@ -46,18 +46,22 @@
 		<aside
 			class="hidden w-64 shrink-0 border-r bg-sidebar/90 px-8 py-10 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden"
 		>
-			<a
-				class="flex items-center gap-3 font-serif text-4xl font-semibold tracking-normal"
-				href={resolve(localizeHref('/') as Pathname)}
-			>
-				<span class="size-10 p-1 text-foreground">
-					<FolioMark />
-				</span>
-				<span>Folio</span></a
-			>
-			<p class="mt-8 max-w-44 text-base leading-8 text-muted-foreground">{m.site_tagline()}</p>
+			<div class="flex flex-col">
+				<a
+					class="flex items-center gap-2.5 font-serif text-4xl font-semibold tracking-normal"
+					href={resolve(localizeHref('/') as Pathname)}
+				>
+					<span class="size-9 text-foreground flex items-center justify-center">
+						<FolioMark />
+					</span>
+					<span>Folio</span>
+				</a>
+				<p class="mt-2.5 text-[13px] tracking-widest text-muted-foreground/80 pl-0.5">
+					{m.site_tagline()}
+				</p>
+			</div>
 
-			<nav class="mt-12 flex flex-col gap-2" aria-label="Folio">
+			<nav class="mt-10 flex flex-col gap-2" aria-label="Folio">
 				{#each navItems as item (item.label)}
 					{@const Icon = item.icon}
 					<a
