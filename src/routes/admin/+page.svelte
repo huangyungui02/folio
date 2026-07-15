@@ -101,11 +101,22 @@
 					></a
 				>
 			</nav>
-			<Separator class="mt-auto" />
-			<div class="flex items-center justify-between pt-5">
-				<Button variant="ghost" size="sm" href={publicSiteHref}
-					><ArrowLeft data-icon="inline-start" />查看网站</Button
-				><ThemeToggle toLightLabel="切换到日间模式" toDarkLabel="切换到夜间模式" />
+			<Separator class="mt-auto bg-border/40" />
+			<div class="flex items-center gap-2 pt-6">
+				<Button
+					variant="outline"
+					size="sm"
+					href={publicSiteHref}
+					class="flex-1 gap-2 rounded-xl border border-border/20 bg-secondary/25 hover:bg-secondary/40 text-muted-foreground hover:text-foreground text-xs transition-all duration-300 h-9"
+				>
+					<ArrowLeft class="size-3.5" strokeWidth={1.8} />
+					<span>查看网站</span>
+				</Button>
+				<ThemeToggle
+					class="shrink-0 size-9 rounded-xl border border-border/20 bg-secondary/25 hover:bg-secondary/40 transition-all duration-300 [&_svg]:size-4"
+					toLightLabel="切换到日间模式"
+					toDarkLabel="切换到夜间模式"
+				/>
 			</div>
 		</aside>
 

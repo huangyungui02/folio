@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import type { Pathname } from '$app/types';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
@@ -15,11 +17,13 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Separator } from '$lib/components/ui/separator';
+	import AuthDialog from '$lib/components/auth-dialog.svelte';
 	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
-	import type { PageData } from './$types';
+	import type { ActionData, PageData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let authOpen = $state(page.url.searchParams.get('auth') === 'sign-in');
 
 	const accountLabel = $derived(data.user?.email ?? m.account_sign_in());
 	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
@@ -65,32 +69,56 @@
 				{/each}
 			</nav>
 
-			<Separator class="mt-auto" />
-			<div class="mt-5 flex flex-col gap-3">
-				<div class="flex min-w-0 items-center gap-3 rounded-xl border bg-card/50 p-2.5 shadow-xs">
-					{#if data.user}
-						<Avatar.Root class="size-10">
-							<Avatar.Fallback>{accountInitial}</Avatar.Fallback>
-						</Avatar.Root>
-						<span class="min-w-0 flex-1 truncate text-sm font-medium">{accountLabel}</span>
-						<form method="POST" action="/auth/signout">
-							<Button type="submit" variant="ghost" size="icon-sm" aria-label={m.account_sign_out()}
-								><LogOut /></Button
-							>
-						</form>
-					{:else}
-						<Button class="w-full justify-start" variant="ghost" href={localizedHref('/login')}>
-							<Avatar.Root class="size-10">
-								<Avatar.Fallback>{accountInitial}</Avatar.Fallback>
+			<Separator class="mt-auto bg-border/40" />
+			<div class="mt-6 flex flex-col gap-3">
+				<ThemeToggle variant="switch" />
+				<LanguageToggle />
+
+				{#if data.user}
+					<div
+						class="flex items-center justify-between gap-3 rounded-xl bg-secondary/30 p-2 border border-border/15 backdrop-blur-xs"
+					>
+						<div class="flex min-w-0 items-center gap-2.5 pl-1.5">
+							<Avatar.Root class="size-9 border border-border/20 shadow-2xs">
+								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">{accountInitial}</Avatar.Fallback>
 							</Avatar.Root>
-							<span class="text-sm font-medium">{accountLabel}</span>
-						</Button>
-					{/if}
-				</div>
-				<div class="grid grid-cols-2 gap-2">
-					<LanguageToggle showLabel />
-					<ThemeToggle showLabel />
-				</div>
+							<div class="flex flex-col min-w-0">
+								<span class="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/80 leading-none mb-1">Active</span>
+								<span class="truncate text-xs font-semibold leading-none text-foreground/90">{accountLabel}</span>
+							</div>
+						</div>
+						<form method="POST" action="?/signOut" use:enhance class="shrink-0">
+							<Button
+								type="submit"
+								variant="ghost"
+								size="icon-sm"
+								class="size-7 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-250"
+								aria-label={m.account_sign_out()}
+							>
+								<LogOut class="size-3.5" strokeWidth={2} />
+							</Button>
+						</form>
+					</div>
+				{:else}
+					<button
+						type="button"
+						onclick={() => (authOpen = true)}
+						class="group flex items-center justify-between gap-3 rounded-xl bg-secondary/30 p-2 border border-border/15 hover:border-border/30 hover:bg-secondary/50 transition-all duration-300 backdrop-blur-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						<div class="flex min-w-0 items-center gap-2.5 pl-1.5">
+							<Avatar.Root class="size-9 border border-border/20 shadow-2xs transition-transform duration-300 group-hover:scale-105">
+								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">{accountInitial}</Avatar.Fallback>
+							</Avatar.Root>
+							<div class="flex flex-col min-w-0">
+								<span class="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/80 leading-none mb-1">Guest</span>
+								<span class="truncate text-xs font-semibold leading-none text-foreground/90">{accountLabel}</span>
+							</div>
+						</div>
+						<div class="flex size-7 items-center justify-center rounded-lg bg-background/60 border border-border/10 opacity-80 group-hover:opacity-100 group-hover:bg-background transition-all duration-300 shadow-2xs">
+							<ArrowRight class="size-3.5 text-muted-foreground group-hover:text-foreground transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={2} />
+						</div>
+					</button>
+				{/if}
 			</div>
 		</aside>
 
@@ -109,7 +137,7 @@
 							><Avatar.Fallback>{accountInitial}</Avatar.Fallback></Avatar.Root
 						>
 					{:else}
-						<Button variant="ghost" size="sm" href={localizedHref('/login')}
+						<Button variant="ghost" size="sm" onclick={() => (authOpen = true)}
 							>{m.account_sign_in()}</Button
 						>
 					{/if}
@@ -234,3 +262,7 @@
 		</section>
 	</div>
 </main>
+
+{#if !data.user}
+	<AuthDialog bind:open={authOpen} {form} />
+{/if}
