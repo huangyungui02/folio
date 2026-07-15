@@ -4,7 +4,6 @@
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
-	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -154,15 +153,10 @@
 	</header>
 
 	<div class="mx-auto flex min-h-[calc(100vh-4rem)] max-w-2xl flex-col px-5 pt-10 sm:px-8">
-		<section class="flex flex-col gap-9" aria-live="polite">
+		<section class="flex flex-col gap-9" aria-live="polite" aria-busy={isStreaming}>
 			{#each messages as message (message.id)}
 				{#if message.role === 'user'}
-					<div
-						class="animate-in fade-in slide-in-from-bottom-4 flex flex-col items-end gap-1 duration-500"
-					>
-						<span class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground/60"
-							>{m.experience_you()}</span
-						>
+					<div class="animate-in fade-in slide-in-from-bottom-4 flex justify-end duration-500">
 						<div
 							class="max-w-[85%] rounded-2xl rounded-tr-sm border border-border/40 bg-secondary/40 px-5 py-3.5 text-sm leading-relaxed text-foreground/90"
 						>
@@ -176,13 +170,10 @@
 						{message.content}
 					</article>
 				{:else if isStreaming}
-					<div
-						class="animate-in fade-in flex items-center gap-2.5 py-4 text-muted-foreground/50 duration-500"
-						aria-label={m.experience_generating()}
-					>
-						<Spinner />
-						<span class="font-serif text-xs italic tracking-wider">{m.experience_generating()}</span
-						>
+					<div class="animate-in fade-in flex h-10 items-center gap-1.5 duration-700" aria-hidden="true">
+						<div class="dot-breath size-[5px] rounded-full bg-foreground/35"></div>
+						<div class="dot-breath delay-300 size-[5px] rounded-full bg-foreground/35"></div>
+						<div class="dot-breath delay-600 size-[5px] rounded-full bg-foreground/35"></div>
 					</div>
 				{/if}
 			{/each}
@@ -275,3 +266,25 @@
 			</form>
 		</div>{/if}
 </main>
+
+<style>
+	@keyframes dot-breath {
+		0%, 100% {
+			opacity: 0.15;
+			transform: scale(0.92);
+		}
+		50% {
+			opacity: 0.45;
+			transform: scale(1.02);
+		}
+	}
+	.dot-breath {
+		animation: dot-breath 2.2s infinite ease-in-out;
+	}
+	.delay-300 {
+		animation-delay: 300ms;
+	}
+	.delay-600 {
+		animation-delay: 600ms;
+	}
+</style>
