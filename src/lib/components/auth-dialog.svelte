@@ -53,18 +53,18 @@
 
 <Dialog.Root bind:open>
 	<Dialog.Content class="sm:max-w-[420px] rounded-2xl border border-border/30 shadow-md p-6" closeLabel={m.dialog_close()}>
-		<Dialog.Header class="items-start text-left gap-2 mb-2">
-			<div class="size-11 p-1 text-foreground transition-transform duration-500 hover:-rotate-3">
-				<FolioMark />
-			</div>
-			<div class="flex flex-col gap-1">
+		<Dialog.Header class="mb-1 gap-2.5 text-left">
+			<div class="flex items-center gap-3 pr-8">
+				<div class="size-9 shrink-0 p-0.5 text-foreground transition-transform duration-500 hover:-rotate-3">
+					<FolioMark />
+				</div>
 				<Dialog.Title class="font-serif text-2xl font-semibold tracking-normal text-foreground/95">
 					{isRegister ? m.login_create_heading() : m.login_welcome()}
 				</Dialog.Title>
-				<Dialog.Description class="leading-relaxed text-muted-foreground/85 text-[13.5px]">
-					{isRegister ? m.login_create_copy() : m.login_welcome_copy()}
-				</Dialog.Description>
 			</div>
+			<Dialog.Description class="text-sm leading-6 text-muted-foreground/85">
+				{isRegister ? m.login_create_copy() : m.login_welcome_copy()}
+			</Dialog.Description>
 		</Dialog.Header>
 
 		{#if errorMessage}
