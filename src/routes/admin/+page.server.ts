@@ -1,14 +1,14 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { desc, eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
-import { requireAdmin } from '$lib/server/admin';
+import { requireAdmin } from '$lib/server/admin/access';
 import {
 	getAdminContent,
 	hasAllTranslations,
 	replaceFolioThemes,
 	replaceSoulerAliases,
 	validateFolioPublication
-} from '$lib/server/repository/folio.repository';
+} from '$lib/server/admin/content';
 import { db } from '$lib/server/db';
 import {
 	folioPrompts,
@@ -18,8 +18,8 @@ import {
 	soulerTranslations,
 	themes,
 	themeTranslations
-} from '$lib/server/schema/folio.schema';
-import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/service/media.service';
+} from '$lib/server/folio/schema';
+import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/media';
 import { contentLanguageSchema } from '$lib/content-language';
 
 function text(data: FormData, name: string) {

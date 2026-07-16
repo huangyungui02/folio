@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getLocale } from '$lib/paraglide/runtime';
-import { startFolioExperience } from '$lib/server/service/folio-experience.service';
+import { startFolioExperience } from '$lib/server/folio/experience/service';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ locals, params, request }) => {

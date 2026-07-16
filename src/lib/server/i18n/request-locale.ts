@@ -1,16 +1,15 @@
-import type { ContentLanguage } from '$lib/content-language';
+import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
 
-const supportedLocales: ContentLanguage[] = ['en', 'zh-Hans'];
 const localeCookiePattern = /(?:^|;\s*)PARAGLIDE_LOCALE=([^;]*)/;
 
 export function detectInitialLocale(request?: Request): ContentLanguage | undefined {
 	if (!request) return undefined;
 
 	const cookieLocale = request.headers.get('cookie')?.match(localeCookiePattern)?.[1];
-	if (supportedLocales.includes(cookieLocale as ContentLanguage)) return undefined;
+	if (CONTENT_LANGUAGES.includes(cookieLocale as ContentLanguage)) return undefined;
 
 	const pathLocale = new URL(request.url).pathname.split('/').filter(Boolean)[0];
-	const localizedPath = supportedLocales.find(
+	const localizedPath = CONTENT_LANGUAGES.find(
 		(locale) => locale.toLowerCase() === pathLocale?.toLowerCase()
 	);
 	if (localizedPath) return localizedPath;

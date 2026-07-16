@@ -22,7 +22,7 @@
 		"db:push": "drizzle-kit push",
 		"db:push:local": "drizzle-kit push --config=drizzle.local.config.ts",
 		"db:studio": "drizzle-kit studio",
-		"auth:schema": "better-auth generate --config src/lib/server/auth.ts --output src/lib/server/schema/auth.schema.ts --yes"
+		"auth:schema": "better-auth generate --config src/lib/server/auth/index.ts --output src/lib/server/auth/schema.ts --yes"
 	},
 	"devDependencies": {
 		"@better-auth/cli": "latest",

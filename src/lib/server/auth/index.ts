@@ -20,3 +20,6 @@ export function getAuth() {
 		]
 	});
 }
+
+export type Auth = ReturnType<typeof getAuth>;
+export type AuthSession = Auth['$Infer']['Session'];

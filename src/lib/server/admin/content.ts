@@ -9,11 +9,8 @@ import {
 	soulers,
 	themes,
 	themeTranslations
-} from '$lib/server/schema/folio.schema';
+} from '$lib/server/folio/schema';
 import { CONTENT_LANGUAGES } from '$lib/content-language';
-
-export { CONTENT_LANGUAGES } from '$lib/content-language';
-export type { ContentLanguage } from '$lib/content-language';
 
 export async function getAdminContent() {
 	const themeRows = await db.query.themes.findMany({

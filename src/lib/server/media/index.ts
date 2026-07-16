@@ -44,7 +44,7 @@ export async function uploadMedia(bucket: R2Bucket, kind: MediaKind, entityId: s
 		}
 	});
 
-	return { key, originalUrl: originalMediaUrl(key) };
+	return { key };
 }
 
 export async function deleteMedia(bucket: R2Bucket, key: string | null | undefined) {

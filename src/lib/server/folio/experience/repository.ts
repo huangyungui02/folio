@@ -1,7 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { folioPrompts, folioRunMessages, folioRuns, folios } from '$lib/server/schema/folio.schema';
-import type { PublicContentLanguage } from '$lib/server/service/folio.service';
+import { folioPrompts, folioRunMessages, folioRuns, folios } from '$lib/server/folio/schema';
+import type { ContentLanguage } from '$lib/content-language';
 
 export type ExperienceFolio = {
 	id: string;
@@ -9,7 +9,7 @@ export type ExperienceFolio = {
 	prompt: string;
 };
 
-export async function getExperienceFolio(id: string, language: PublicContentLanguage) {
+export async function getExperienceFolio(id: string, language: ContentLanguage) {
 	const folio = await db.query.folios.findFirst({
 		where: and(eq(folios.id, id), eq(folios.isPublic, true)),
 		with: {

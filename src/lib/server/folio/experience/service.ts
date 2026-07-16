@@ -1,11 +1,8 @@
 import { env } from '$env/dynamic/private';
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import {
-	FolioStreamParser,
-	parseFolioResponse
-} from '$lib/server/protocol/folio-experience.protocol';
-import type { PublicContentLanguage } from '$lib/server/service/folio.service';
+import { FolioStreamParser, parseFolioResponse } from '$lib/server/folio/experience/protocol';
+import type { ContentLanguage } from '$lib/content-language';
 import {
 	addFolioRunMessage,
 	createFolioRun,
@@ -16,7 +13,7 @@ import {
 	getFolioRunMessages,
 	touchFolioRun,
 	type ExperienceFolio
-} from '$lib/server/repository/folio-experience.repository';
+} from '$lib/server/folio/experience/repository';
 
 type StreamEvent =
 	| { type: 'ready'; runId: string }
@@ -48,7 +45,7 @@ const outputFormat = `# 输出
 <end>
 \`\`\``;
 
-function systemPrompt(prompt: string, language: PublicContentLanguage) {
+function systemPrompt(prompt: string, language: ContentLanguage) {
 	const languageName = language === 'zh-Hans' ? '简体中文' : 'English';
 	return `${prompt.trim()}\n\n${outputFormat}\n\n# 语言\n请全程使用${languageName}进行交互`;
 }
@@ -57,7 +54,7 @@ function sse(event: StreamEvent) {
 	return `data: ${JSON.stringify(event)}\n\n`;
 }
 
-function publicError(language: PublicContentLanguage) {
+function publicError(language: ContentLanguage) {
 	return language === 'zh-Hans'
 		? '体验暂时无法继续，请稍后再试。'
 		: 'The experience cannot continue right now. Please try again shortly.';
@@ -81,7 +78,7 @@ async function streamReply({
 	userId: string;
 	runId: string;
 	folio: ExperienceFolio;
-	language: PublicContentLanguage;
+	language: ContentLanguage;
 	userContent: string;
 	persistUserMessage: boolean;
 	deleteRunOnFailure: boolean;
@@ -168,7 +165,7 @@ export async function startFolioExperience({
 }: {
 	userId: string;
 	folioId: string;
-	language: PublicContentLanguage;
+	language: ContentLanguage;
 	signal: AbortSignal;
 }) {
 	const folio = await getExperienceFolio(folioId, language);
@@ -198,7 +195,7 @@ export async function continueFolioExperience({
 	folioId: string;
 	runId: string;
 	content: string;
-	language: PublicContentLanguage;
+	language: ContentLanguage;
 	signal: AbortSignal;
 }) {
 	const folio = await getExperienceFolio(folioId, language);

@@ -12,7 +12,7 @@ import {
 	getTextDirection
 } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
-import { detectInitialLocale } from '$lib/server/request-locale';
+import { detectInitialLocale } from '$lib/server/i18n/request-locale';
 
 defineCustomServerStrategy('custom-browser-language', {
 	getLocale: detectInitialLocale

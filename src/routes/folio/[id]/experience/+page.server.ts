@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-import { getExperienceFolio } from '$lib/server/repository/folio-experience.repository';
+import { getExperienceFolio } from '$lib/server/folio/experience/repository';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {

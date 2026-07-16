@@ -2,15 +2,17 @@
 
 ## Project Structure & Module Organization
 
-This is a SvelteKit 5 application deployed to Cloudflare Workers. Route pages and layouts live in `src/routes/`; keep route-specific server code beside its route (for example, `+page.server.ts`). Shared browser-safe utilities belong in `src/lib/`, while server-only code, including Better Auth and Drizzle setup, belongs in `src/lib/server/`. Database schema files are in `src/lib/server/db/`. Static public files go in `static/`, translations in `messages/`, and Cloudflare configuration is `wrangler.jsonc`.
+This is a SvelteKit 5 application deployed to Cloudflare Workers. Route pages and layouts live in `src/routes/`; keep route-specific server code beside its route (for example, `+page.server.ts`). Shared browser-safe utilities belong in `src/lib/`, while server-only code, including Better Auth and Drizzle setup, belongs in `src/lib/server/`. Feature-owned database schemas live with their feature and are aggregated by `src/lib/server/db/schema.ts`. Static public files go in `static/`, translations in `messages/`, and Cloudflare configuration is `wrangler.jsonc`.
+
+Organize server business code by feature under `src/lib/server/`. Within a feature or nested subfeature, prefer concise `service.ts` and `repository.ts` names for route/API-facing orchestration and persistence operations; use a qualified prefix only when multiple peers would otherwise be ambiguous.
 
 ## Technology Stack
 
 - **Application:** SvelteKit 5 with TypeScript and Vite.
 - **UI:** Tailwind CSS 4 and shadcn-svelte components.
 - **Internationalization:** Paraglide JS with English and Simplified Chinese messages in `messages/`.
-- **Authentication:** Better Auth, configured in `src/lib/server/auth.ts`.
-- **Database:** Neon serverless PostgreSQL, connected through Cloudflare Hyperdrive and accessed with Drizzle ORM; schema lives in `src/lib/server/db/`.
+- **Authentication:** Better Auth, configured in `src/lib/server/auth/index.ts`.
+- **Database:** Neon serverless PostgreSQL, connected through Cloudflare Hyperdrive and accessed with Drizzle ORM; feature schemas are aggregated in `src/lib/server/db/schema.ts`.
 - **Deployment:** Cloudflare Workers via `@sveltejs/adapter-cloudflare` and `wrangler.jsonc`.
 
 ## UI Design & Implementation

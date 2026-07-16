@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { getLocale } from '$lib/paraglide/runtime';
-import { continueFolioExperience } from '$lib/server/service/folio-experience.service';
+import { continueFolioExperience } from '$lib/server/folio/experience/service';
 import type { RequestHandler } from './$types';
 
 const messageSchema = z.object({

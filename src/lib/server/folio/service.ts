@@ -1,12 +1,10 @@
 import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { folios, soulers, themes } from '$lib/server/schema/folio.schema';
-import { originalMediaUrl } from '$lib/server/service/media.service';
+import { folios, soulers, themes } from '$lib/server/folio/schema';
+import { originalMediaUrl } from '$lib/server/media';
 import type { ContentLanguage } from '$lib/content-language';
 
-export type PublicContentLanguage = ContentLanguage;
-
-function byLanguage<T extends { lang: string }>(rows: T[], language: PublicContentLanguage) {
+function byLanguage<T extends { lang: string }>(rows: T[], language: ContentLanguage) {
 	return rows.find((row) => row.lang === language) ?? null;
 }
 
@@ -14,7 +12,7 @@ function initials(name: string) {
 	return name.trim().slice(0, 1).toUpperCase() || 'F';
 }
 
-export async function getPublicHome(language: PublicContentLanguage) {
+export async function getPublicHome(language: ContentLanguage) {
 	const themeRows = await db.query.themes.findMany({
 		with: { translations: true },
 		orderBy: [asc(themes.key)],
@@ -62,7 +60,7 @@ export async function getPublicHome(language: PublicContentLanguage) {
 	};
 }
 
-export async function getPublicFolio(id: string, language: PublicContentLanguage) {
+export async function getPublicFolio(id: string, language: ContentLanguage) {
 	const folio = await db.query.folios.findFirst({
 		where: (item, { and, eq }) => and(eq(item.id, id), eq(item.isPublic, true)),
 		with: {
