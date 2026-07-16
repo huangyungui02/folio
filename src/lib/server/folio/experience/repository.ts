@@ -1,7 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { folioPrompts, folioRunMessages, folioRuns, folios } from '$lib/server/folio/schema';
-import type { ContentLanguage } from '$lib/content-language';
+import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
 
 export type ExperienceFolio = {
 	id: string;
@@ -17,7 +17,9 @@ export async function getExperienceFolio(id: string, language: ContentLanguage) 
 			prompts: { where: eq(folioPrompts.isActive, true) }
 		}
 	});
-	const translation = folio?.translations.find((item) => item.lang === language);
+	const translation = contentLanguageFallbacks(language)
+		.map((candidate) => folio?.translations.find((item) => item.lang === candidate))
+		.find(Boolean);
 	const prompt = folio?.prompts[0];
 	if (!folio || !translation || !prompt) return null;
 	return {

@@ -3,7 +3,7 @@ import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { FolioStreamParser, parseFolioResponse } from '$lib/server/folio/experience/protocol';
 import type { Locale } from '$lib/paraglide/runtime';
-import { localeNames, toContentLanguage } from '$lib/language';
+import { localeNames } from '$lib/language';
 import {
 	addFolioRunMessage,
 	createFolioRun,
@@ -187,7 +187,7 @@ export async function startFolioExperience({
 	language: Locale;
 	signal: AbortSignal;
 }) {
-	const folio = await getExperienceFolio(folioId, toContentLanguage(language));
+	const folio = await getExperienceFolio(folioId, language);
 	if (!folio) return null;
 	const run = await createFolioRun(userId, folio);
 	return streamReply({
@@ -217,7 +217,7 @@ export async function continueFolioExperience({
 	language: Locale;
 	signal: AbortSignal;
 }) {
-	const folio = await getExperienceFolio(folioId, toContentLanguage(language));
+	const folio = await getExperienceFolio(folioId, language);
 	const run = await getFolioRun(userId, runId, folioId);
 	if (!folio || !run) return null;
 	return streamReply({

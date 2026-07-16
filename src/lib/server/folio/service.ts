@@ -2,10 +2,14 @@ import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { folios, soulers, themes } from '$lib/server/folio/schema';
 import { originalMediaUrl } from '$lib/server/media';
-import type { ContentLanguage } from '$lib/content-language';
+import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
 
 function byLanguage<T extends { lang: string }>(rows: T[], language: ContentLanguage) {
-	return rows.find((row) => row.lang === language) ?? null;
+	for (const candidate of contentLanguageFallbacks(language)) {
+		const translation = rows.find((row) => row.lang === candidate);
+		if (translation) return translation;
+	}
+	return null;
 }
 
 function initials(name: string) {

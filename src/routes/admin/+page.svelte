@@ -14,16 +14,17 @@
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
 	import { Separator } from '$lib/components/ui/separator';
+	import * as Tabs from '$lib/components/ui/tabs';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
+	import { localeNames } from '$lib/language';
 	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	const publicSiteHref = resolve(localizeHref('/', { locale: 'zh-Hans' }) as Pathname);
 
-	const languageLabels: Record<ContentLanguage, string> = { 'zh-Hans': '简体中文', en: '英文' };
 	const translation = <T extends { lang: ContentLanguage }>(items: T[], lang: ContentLanguage) =>
 		items.find((item) => item.lang === lang);
 	const themeName = (theme: PageData['themes'][number]) =>
@@ -252,25 +253,37 @@
 	</form>
 	{#if theme}
 		<Separator class="my-6" />
-		<div class="grid gap-4 md:grid-cols-2">
+		<Tabs.Root value="zh-Hans" class="mt-4">
+			<Tabs.List class="w-full justify-start overflow-x-auto">
+				{#each CONTENT_LANGUAGES as lang (lang)}
+					<Tabs.Trigger value={lang} class="flex-none">{localeNames[lang]}</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
 			{#each CONTENT_LANGUAGES as lang (lang)}
 				{@const current = translation(theme.translations, lang)}
-				<Card.Root>
-					<form method="POST" action="?/saveThemeTranslation" use:enhance={saveWithoutNavigation}>
-						<input type="hidden" name="id" value={theme.id} />
-						<input type="hidden" name="lang" value={lang} />
-						<Card.Header><Card.Title>{languageLabels[lang]}</Card.Title></Card.Header>
-						<Card.Content>
-							<Field.Field>
-								<Field.FieldLabel for={`theme-name-${lang}`}>名称</Field.FieldLabel>
-								<Input id={`theme-name-${lang}`} name="name" value={current?.name ?? ''} required />
-							</Field.Field>
-						</Card.Content>
-						<Card.Footer><Button type="submit">保存{languageLabels[lang]}</Button></Card.Footer>
-					</form>
-				</Card.Root>
+				<Tabs.Content value={lang}>
+					<Card.Root class="mt-2">
+						<form method="POST" action="?/saveThemeTranslation" use:enhance={saveWithoutNavigation}>
+							<input type="hidden" name="id" value={theme.id} />
+							<input type="hidden" name="lang" value={lang} />
+							<Card.Header><Card.Title>{localeNames[lang]}</Card.Title></Card.Header>
+							<Card.Content>
+								<Field.Field>
+									<Field.FieldLabel for={`theme-name-${lang}`}>名称</Field.FieldLabel>
+									<Input
+										id={`theme-name-${lang}`}
+										name="name"
+										value={current?.name ?? ''}
+										required
+									/>
+								</Field.Field>
+							</Card.Content>
+							<Card.Footer><Button type="submit">保存{localeNames[lang]}</Button></Card.Footer>
+						</form>
+					</Card.Root>
+				</Tabs.Content>
 			{/each}
-		</div>
+		</Tabs.Root>
 		<form
 			method="POST"
 			action="?/deleteTheme"
@@ -350,41 +363,52 @@
 				<Card.Footer><Button type="submit">保存别名</Button></Card.Footer>
 			</form>
 		</Card.Root>
-		<div class="mt-4 grid gap-4 md:grid-cols-2">
+		<Tabs.Root value="zh-Hans" class="mt-4">
+			<Tabs.List class="w-full justify-start overflow-x-auto">
+				{#each CONTENT_LANGUAGES as lang (lang)}
+					<Tabs.Trigger value={lang} class="flex-none">{localeNames[lang]}</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
 			{#each CONTENT_LANGUAGES as lang (lang)}
 				{@const current = translation(souler.translations, lang)}
-				<Card.Root>
-					<form method="POST" action="?/saveSoulerTranslation" use:enhance={saveWithoutNavigation}>
-						<input type="hidden" name="id" value={souler.id} />
-						<input type="hidden" name="lang" value={lang} />
-						<Card.Header><Card.Title>{languageLabels[lang]}</Card.Title></Card.Header>
-						<Card.Content>
-							<Field.FieldGroup>
-								<Field.Field>
-									<Field.FieldLabel for={`souler-name-${lang}`}>名称</Field.FieldLabel>
-									<Input
-										id={`souler-name-${lang}`}
-										name="name"
-										value={current?.name ?? ''}
-										required
-									/>
-								</Field.Field>
-								<Field.Field>
-									<Field.FieldLabel for={`souler-introduction-${lang}`}>简介</Field.FieldLabel>
-									<Textarea
-										id={`souler-introduction-${lang}`}
-										name="introduction"
-										rows={8}
-										value={current?.introduction ?? ''}
-									/>
-								</Field.Field>
-							</Field.FieldGroup>
-						</Card.Content>
-						<Card.Footer><Button type="submit">保存{languageLabels[lang]}</Button></Card.Footer>
-					</form>
-				</Card.Root>
+				<Tabs.Content value={lang}>
+					<Card.Root class="mt-2">
+						<form
+							method="POST"
+							action="?/saveSoulerTranslation"
+							use:enhance={saveWithoutNavigation}
+						>
+							<input type="hidden" name="id" value={souler.id} />
+							<input type="hidden" name="lang" value={lang} />
+							<Card.Header><Card.Title>{localeNames[lang]}</Card.Title></Card.Header>
+							<Card.Content>
+								<Field.FieldGroup>
+									<Field.Field>
+										<Field.FieldLabel for={`souler-name-${lang}`}>名称</Field.FieldLabel>
+										<Input
+											id={`souler-name-${lang}`}
+											name="name"
+											value={current?.name ?? ''}
+											required
+										/>
+									</Field.Field>
+									<Field.Field>
+										<Field.FieldLabel for={`souler-introduction-${lang}`}>简介</Field.FieldLabel>
+										<Textarea
+											id={`souler-introduction-${lang}`}
+											name="introduction"
+											rows={8}
+											value={current?.introduction ?? ''}
+										/>
+									</Field.Field>
+								</Field.FieldGroup>
+							</Card.Content>
+							<Card.Footer><Button type="submit">保存{localeNames[lang]}</Button></Card.Footer>
+						</form>
+					</Card.Root>
+				</Tabs.Content>
 			{/each}
-		</div>
+		</Tabs.Root>
 		<form
 			method="POST"
 			action="?/deleteSouler"
@@ -471,52 +495,59 @@
 	</form>
 	{#if folio}
 		<Separator class="my-6" />
-		<div class="grid gap-4 md:grid-cols-2">
+		<Tabs.Root value="zh-Hans">
+			<Tabs.List class="w-full justify-start overflow-x-auto">
+				{#each CONTENT_LANGUAGES as lang (lang)}
+					<Tabs.Trigger value={lang} class="flex-none">{localeNames[lang]}</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
 			{#each CONTENT_LANGUAGES as lang (lang)}
 				{@const current = translation(folio.translations, lang)}
-				<Card.Root>
-					<form method="POST" action="?/saveFolioTranslation" use:enhance={saveWithoutNavigation}>
-						<input type="hidden" name="id" value={folio.id} /><input
-							type="hidden"
-							name="lang"
-							value={lang}
-						/>
-						<Card.Header><Card.Title>{languageLabels[lang]}</Card.Title></Card.Header>
-						<Card.Content>
-							<Field.FieldGroup>
-								<Field.Field>
-									<Field.FieldLabel for={`folio-title-${lang}`}>标题</Field.FieldLabel>
-									<Input
-										id={`folio-title-${lang}`}
-										name="title"
-										value={current?.title ?? ''}
-										required
-									/>
-								</Field.Field>
-								<Field.Field>
-									<Field.FieldLabel for={`folio-subtitle-${lang}`}>副标题</Field.FieldLabel>
-									<Input
-										id={`folio-subtitle-${lang}`}
-										name="subtitle"
-										value={current?.subtitle ?? ''}
-									/>
-								</Field.Field>
-								<Field.Field>
-									<Field.FieldLabel for={`folio-description-${lang}`}>描述</Field.FieldLabel>
-									<Textarea
-										id={`folio-description-${lang}`}
-										name="description"
-										rows={7}
-										value={current?.description ?? ''}
-									/>
-								</Field.Field>
-							</Field.FieldGroup>
-						</Card.Content>
-						<Card.Footer><Button type="submit">保存{languageLabels[lang]}</Button></Card.Footer>
-					</form>
-				</Card.Root>
+				<Tabs.Content value={lang}>
+					<Card.Root class="mt-2">
+						<form method="POST" action="?/saveFolioTranslation" use:enhance={saveWithoutNavigation}>
+							<input type="hidden" name="id" value={folio.id} /><input
+								type="hidden"
+								name="lang"
+								value={lang}
+							/>
+							<Card.Header><Card.Title>{localeNames[lang]}</Card.Title></Card.Header>
+							<Card.Content>
+								<Field.FieldGroup>
+									<Field.Field>
+										<Field.FieldLabel for={`folio-title-${lang}`}>标题</Field.FieldLabel>
+										<Input
+											id={`folio-title-${lang}`}
+											name="title"
+											value={current?.title ?? ''}
+											required
+										/>
+									</Field.Field>
+									<Field.Field>
+										<Field.FieldLabel for={`folio-subtitle-${lang}`}>副标题</Field.FieldLabel>
+										<Input
+											id={`folio-subtitle-${lang}`}
+											name="subtitle"
+											value={current?.subtitle ?? ''}
+										/>
+									</Field.Field>
+									<Field.Field>
+										<Field.FieldLabel for={`folio-description-${lang}`}>描述</Field.FieldLabel>
+										<Textarea
+											id={`folio-description-${lang}`}
+											name="description"
+											rows={7}
+											value={current?.description ?? ''}
+										/>
+									</Field.Field>
+								</Field.FieldGroup>
+							</Card.Content>
+							<Card.Footer><Button type="submit">保存{localeNames[lang]}</Button></Card.Footer>
+						</form>
+					</Card.Root>
+				</Tabs.Content>
 			{/each}
-		</div>
+		</Tabs.Root>
 		<Card.Root class="mt-4">
 			<form method="POST" action="?/saveFolioThemes" use:enhance={saveWithoutNavigation}>
 				<input type="hidden" name="id" value={folio.id} />

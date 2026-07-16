@@ -10,7 +10,7 @@ import {
 	themes,
 	themeTranslations
 } from '$lib/server/folio/schema';
-import { CONTENT_LANGUAGES } from '$lib/content-language';
+import { REQUIRED_CONTENT_LANGUAGES } from '$lib/content-language';
 
 export async function getAdminContent() {
 	const themeRows = await db.query.themes.findMany({
@@ -29,7 +29,7 @@ export async function getAdminContent() {
 	return { themes: themeRows, soulers: soulerRows, folios: folioRows };
 }
 
-export async function hasAllTranslations(
+export async function hasRequiredTranslations(
 	table: typeof soulerTranslations | typeof folioTranslations | typeof themeTranslations,
 	ownerColumn:
 		| typeof soulerTranslations.soulerId
@@ -39,7 +39,7 @@ export async function hasAllTranslations(
 ) {
 	const rows = await db.select({ lang: table.lang }).from(table).where(eq(ownerColumn, ownerId));
 	const languages = new Set(rows.map((row) => row.lang));
-	return CONTENT_LANGUAGES.every((language) => languages.has(language));
+	return REQUIRED_CONTENT_LANGUAGES.every((language) => languages.has(language));
 }
 
 export async function validateFolioPublication(folioId: string) {
@@ -49,7 +49,7 @@ export async function validateFolioPublication(folioId: string) {
 	});
 	if (!folio) return 'Folio 不存在。';
 
-	const folioTranslated = await hasAllTranslations(
+	const folioTranslated = await hasRequiredTranslations(
 		folioTranslations,
 		folioTranslations.folioId,
 		folioId
@@ -60,7 +60,11 @@ export async function validateFolioPublication(folioId: string) {
 	if (!folioTranslated) return '发布前请先保存 Folio 的中文和英文内容。';
 	if (!souler?.checked) return '发布 Folio 前，需要先确认所选思想家。';
 	if (
-		!(await hasAllTranslations(soulerTranslations, soulerTranslations.soulerId, folio.soulerId))
+		!(await hasRequiredTranslations(
+			soulerTranslations,
+			soulerTranslations.soulerId,
+			folio.soulerId
+		))
 	) {
 		return '发布前请先保存所选思想家的中文和英文内容。';
 	}
@@ -78,7 +82,8 @@ export async function validateFolioPublication(folioId: string) {
 		}
 		if (
 			themeIds.some(
-				(themeId) => !CONTENT_LANGUAGES.every((lang) => languagesByTheme.get(themeId)?.has(lang))
+				(themeId) =>
+					!REQUIRED_CONTENT_LANGUAGES.every((lang) => languagesByTheme.get(themeId)?.has(lang))
 			)
 		) {
 			return '发布前请先保存全部所选主题的中文和英文内容。';

@@ -1,5 +1,4 @@
 import type { Locale } from '$lib/paraglide/runtime';
-import type { ContentLanguage } from '$lib/content-language';
 
 export const localeNames: Record<Locale, string> = {
 	en: 'English',
@@ -10,7 +9,3 @@ export const localeNames: Record<Locale, string> = {
 	de: 'Deutsch',
 	fr: 'Français'
 };
-
-export function toContentLanguage(locale: Locale): ContentLanguage {
-	return locale === 'zh-Hans' || locale === 'zh-Hant' ? 'zh-Hans' : 'en';
-}

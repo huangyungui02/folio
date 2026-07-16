@@ -4,7 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireAdmin } from '$lib/server/admin/access';
 import {
 	getAdminContent,
-	hasAllTranslations,
+	hasRequiredTranslations,
 	replaceFolioThemes,
 	replaceSoulerAliases,
 	validateFolioPublication
@@ -21,6 +21,7 @@ import {
 } from '$lib/server/folio/schema';
 import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/media';
 import { contentLanguageSchema } from '$lib/content-language';
+import { localeNames } from '$lib/language';
 
 function text(data: FormData, name: string) {
 	return data.get(name)?.toString().trim() ?? '';
@@ -133,7 +134,7 @@ export const actions: Actions = {
 		return {
 			action: 'saveThemeTranslation',
 			success: true,
-			message: `${lang.data === 'zh-Hans' ? '简体中文' : '英文'}内容已保存。`
+			message: `${localeNames[lang.data]}内容已保存。`
 		};
 	},
 
@@ -174,7 +175,9 @@ export const actions: Actions = {
 		}
 
 		if (shouldApprove) {
-			if (!(await hasAllTranslations(soulerTranslations, soulerTranslations.soulerId, soulerId))) {
+			if (
+				!(await hasRequiredTranslations(soulerTranslations, soulerTranslations.soulerId, soulerId))
+			) {
 				return failure('saveSoulerBase', '确认前请先保存思想家的中文和英文内容。');
 			}
 			await db.update(soulers).set({ checked: true }).where(eq(soulers.id, soulerId));
@@ -219,7 +222,7 @@ export const actions: Actions = {
 		return {
 			action: 'saveSoulerTranslation',
 			success: true,
-			message: `${lang.data === 'zh-Hans' ? '简体中文' : '英文'}内容已保存。`
+			message: `${localeNames[lang.data]}内容已保存。`
 		};
 	},
 
@@ -303,7 +306,7 @@ export const actions: Actions = {
 		return {
 			action: 'saveFolioTranslation',
 			success: true,
-			message: `${lang.data === 'zh-Hans' ? '简体中文' : '英文'}内容已保存。`
+			message: `${localeNames[lang.data]}内容已保存。`
 		};
 	},
 
