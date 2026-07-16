@@ -4,6 +4,7 @@
 	import Sun from '@lucide/svelte/icons/sun';
 	import { m } from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
+	import * as ToggleGroup from '$lib/components/ui/toggle-group';
 	import { cn } from '$lib/utils.js';
 
 	let {
@@ -22,6 +23,8 @@
 
 	let lightLabel = $derived(toLightLabel ?? m.theme_to_light());
 	let darkLabel = $derived(toDarkLabel ?? m.theme_to_dark());
+	const themeOptionClass =
+		'size-8 min-w-8 px-0 text-muted-foreground/50 hover:bg-transparent hover:text-foreground/80 data-[state=on]:bg-transparent data-[state=on]:text-foreground';
 
 	let mode = $state<'light' | 'dark' | 'system'>('system');
 	let systemTheme = $state<'light' | 'dark'>('light');
@@ -42,6 +45,10 @@
 	function toggleTheme() {
 		const nextMode = theme === 'light' ? 'dark' : 'light';
 		updateTheme(nextMode);
+	}
+
+	function selectTheme(value: string) {
+		if (value === 'light' || value === 'dark') updateTheme(value);
 	}
 
 	onMount(() => {
@@ -68,23 +75,31 @@
 </script>
 
 {#if variant === 'ghost'}
-	<Button
-		variant="ghost"
-		size="icon-sm"
-		class={cn(
-			'rounded-xl text-muted-foreground/85 hover:bg-sidebar-accent/60 hover:text-foreground transition-all duration-300 size-9 shadow-none border-none',
-			className
-		)}
-		aria-label={theme === 'dark' ? lightLabel : darkLabel}
-		title={theme === 'dark' ? lightLabel : darkLabel}
-		onclick={toggleTheme}
+	<ToggleGroup.Root
+		type="single"
+		value={theme}
+		onValueChange={selectTheme}
+		size="sm"
+		spacing={1}
+		class={cn('h-9', className)}
 	>
-		{#if theme === 'dark'}
-			<Sun strokeWidth={1.8} />
-		{:else}
-			<Moon strokeWidth={1.8} />
-		{/if}
-	</Button>
+		<ToggleGroup.Item
+			value="light"
+			aria-label={m.theme_light()}
+			title={m.theme_light()}
+			class={themeOptionClass}
+		>
+			<Sun strokeWidth={1.6} />
+		</ToggleGroup.Item>
+		<ToggleGroup.Item
+			value="dark"
+			aria-label={m.theme_dark()}
+			title={m.theme_dark()}
+			class={themeOptionClass}
+		>
+			<Moon strokeWidth={1.6} />
+		</ToggleGroup.Item>
+	</ToggleGroup.Root>
 {:else}
 	<!-- Simple button toggle (fallback for admin) -->
 	<Button
