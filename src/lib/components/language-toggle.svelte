@@ -9,6 +9,8 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Check from '@lucide/svelte/icons/check';
 	import { cn } from '$lib/utils.js';
+	import { localeNames } from '$lib/language';
+	import type { Locale } from '$lib/paraglide/runtime';
 
 	let {
 		class: className = ''
@@ -19,19 +21,14 @@
 	let isOpen = $state(false);
 	const currentLocale = $derived(getLocale());
 
-	const localeNames: Record<string, string> = {
-		'en': 'English',
-		'zh-Hans': '简体中文'
-	};
-
-	const getHrefForLocale = (targetLocale: string) => {
+	const getHrefForLocale = (targetLocale: Locale) => {
 		const localizedPath = localizeHref(page.url.pathname, { locale: targetLocale }) as Pathname;
 		return `${resolve(localizedPath)}${page.url.search}`;
 	};
 
-	function switchLocale(locale: string, event: MouseEvent) {
+	function switchLocale(locale: Locale, event: MouseEvent) {
 		event.preventDefault();
-		setLocale(locale as any);
+		setLocale(locale);
 		isOpen = false;
 	}
 </script>
@@ -56,9 +53,14 @@
 	>
 		<div class="flex items-center gap-4 min-w-0">
 			<Languages class="size-[18px] shrink-0" strokeWidth={1.7} />
-			<span class="truncate">{localeNames[currentLocale] || currentLocale.toUpperCase()}</span>
+			<span class="truncate">{localeNames[currentLocale]}</span>
 		</div>
-		<ChevronDown class="size-4 text-muted-foreground/50 transition-transform duration-300 {isOpen ? 'rotate-180' : ''}" strokeWidth={1.7} />
+		<ChevronDown
+			class="size-4 text-muted-foreground/50 transition-transform duration-300 {isOpen
+				? 'rotate-180'
+				: ''}"
+			strokeWidth={1.7}
+		/>
 	</Button>
 
 	{#if isOpen}
@@ -70,13 +72,13 @@
 					href={getHrefForLocale(locale)}
 					onclick={(e) => switchLocale(locale, e)}
 					class={cn(
-						"flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer",
+						'flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer',
 						locale === currentLocale
-							? "bg-sidebar-accent text-sidebar-accent-foreground"
-							: "text-muted-foreground hover:bg-accent hover:text-foreground"
+							? 'bg-sidebar-accent text-sidebar-accent-foreground'
+							: 'text-muted-foreground hover:bg-accent hover:text-foreground'
 					)}
 				>
-					<span>{localeNames[locale] || locale.toUpperCase()}</span>
+					<span>{localeNames[locale]}</span>
 					{#if locale === currentLocale}
 						<Check class="size-3.5 text-primary" strokeWidth={2.5} />
 					{/if}

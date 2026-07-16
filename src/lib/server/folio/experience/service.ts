@@ -2,7 +2,8 @@ import { env } from '$env/dynamic/private';
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { FolioStreamParser, parseFolioResponse } from '$lib/server/folio/experience/protocol';
-import type { ContentLanguage } from '$lib/content-language';
+import type { Locale } from '$lib/paraglide/runtime';
+import { localeNames, toContentLanguage } from '$lib/language';
 import {
 	addFolioRunMessage,
 	createFolioRun,
@@ -45,8 +46,28 @@ const outputFormat = `# 输出
 <end>
 \`\`\``;
 
-function systemPrompt(prompt: string, language: ContentLanguage) {
-	const languageName = language === 'zh-Hans' ? '简体中文' : 'English';
+const startMessages: Record<Locale, string> = {
+	en: 'Start',
+	'zh-Hans': '开始',
+	'zh-Hant': '開始',
+	ja: '開始',
+	ko: '시작',
+	de: 'Start',
+	fr: 'Commencer'
+};
+
+const publicErrors: Record<Locale, string> = {
+	en: 'The experience cannot continue right now. Please try again shortly.',
+	'zh-Hans': '体验暂时无法继续，请稍后再试。',
+	'zh-Hant': '體驗暫時無法繼續，請稍後再試。',
+	ja: '現在、体験を続けることができません。しばらくしてからもう一度お試しください。',
+	ko: '현재 체험을 계속할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+	de: 'Das Erlebnis kann derzeit nicht fortgesetzt werden. Bitte versuche es gleich noch einmal.',
+	fr: 'L’expérience ne peut pas continuer pour le moment. Veuillez réessayer dans quelques instants.'
+};
+
+function systemPrompt(prompt: string, language: Locale) {
+	const languageName = localeNames[language];
 	return `${prompt.trim()}\n\n${outputFormat}\n\n# 语言\n请全程使用${languageName}进行交互`;
 }
 
@@ -54,10 +75,8 @@ function sse(event: StreamEvent) {
 	return `data: ${JSON.stringify(event)}\n\n`;
 }
 
-function publicError(language: ContentLanguage) {
-	return language === 'zh-Hans'
-		? '体验暂时无法继续，请稍后再试。'
-		: 'The experience cannot continue right now. Please try again shortly.';
+function publicError(language: Locale) {
+	return publicErrors[language];
 }
 
 function client() {
@@ -78,7 +97,7 @@ async function streamReply({
 	userId: string;
 	runId: string;
 	folio: ExperienceFolio;
-	language: ContentLanguage;
+	language: Locale;
 	userContent: string;
 	persistUserMessage: boolean;
 	deleteRunOnFailure: boolean;
@@ -165,10 +184,10 @@ export async function startFolioExperience({
 }: {
 	userId: string;
 	folioId: string;
-	language: ContentLanguage;
+	language: Locale;
 	signal: AbortSignal;
 }) {
-	const folio = await getExperienceFolio(folioId, language);
+	const folio = await getExperienceFolio(folioId, toContentLanguage(language));
 	if (!folio) return null;
 	const run = await createFolioRun(userId, folio);
 	return streamReply({
@@ -176,7 +195,7 @@ export async function startFolioExperience({
 		runId: run.id,
 		folio,
 		language,
-		userContent: language === 'zh-Hans' ? '开始' : 'Start',
+		userContent: startMessages[language],
 		persistUserMessage: false,
 		deleteRunOnFailure: true,
 		signal
@@ -195,10 +214,10 @@ export async function continueFolioExperience({
 	folioId: string;
 	runId: string;
 	content: string;
-	language: ContentLanguage;
+	language: Locale;
 	signal: AbortSignal;
 }) {
-	const folio = await getExperienceFolio(folioId, language);
+	const folio = await getExperienceFolio(folioId, toContentLanguage(language));
 	const run = await getFolioRun(userId, runId, folioId);
 	if (!folio || !run) return null;
 	return streamReply({
