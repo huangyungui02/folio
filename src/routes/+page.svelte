@@ -80,10 +80,10 @@
 			</nav>
 
 			<Separator class="mt-auto bg-border/25" />
-			<div class="mt-5 flex flex-col gap-4">
-				<div class="flex flex-col gap-2.5">
-					<LanguageToggle class="pl-2.5 pr-2" />
-					<ThemeToggle variant="tabs" />
+			<div class="mt-4 flex flex-col gap-2">
+				<div class="flex items-center justify-between px-2">
+					<ThemeToggle variant="ghost" />
+					<LanguageToggle />
 				</div>
 
 				{#if data.user}

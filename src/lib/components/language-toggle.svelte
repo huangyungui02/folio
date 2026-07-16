@@ -5,7 +5,6 @@
 	import { getLocale, localizeHref, setLocale, locales } from '$lib/paraglide/runtime';
 	import { m } from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
-	import Languages from '@lucide/svelte/icons/languages';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Check from '@lucide/svelte/icons/check';
 	import { cn } from '$lib/utils.js';
@@ -33,7 +32,7 @@
 	}
 </script>
 
-<div class="relative flex-1">
+<div class="relative ml-auto">
 	{#if isOpen}
 		<!-- Transparent backdrop to close dropdown on click outside -->
 		<!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -44,19 +43,17 @@
 	<Button
 		variant="ghost"
 		class={cn(
-			'w-full h-12 justify-between rounded-xl text-[15px] font-normal text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground transition-all duration-300 px-4 bg-transparent border-none shadow-none',
+			'h-9 w-auto justify-end gap-2 rounded-xl px-2.5 text-sm font-normal text-muted-foreground shadow-none',
 			className
 		)}
 		onclick={() => (isOpen = !isOpen)}
 		aria-expanded={isOpen}
 		aria-label={m.language_switch()}
 	>
-		<div class="flex items-center gap-4 min-w-0">
-			<Languages class="size-[18px] shrink-0" strokeWidth={1.7} />
-			<span class="truncate">{localeNames[currentLocale]}</span>
-		</div>
+		<span class="truncate">{localeNames[currentLocale]}</span>
 		<ChevronDown
-			class="size-4 text-muted-foreground/50 transition-transform duration-300 {isOpen
+			data-icon="inline-end"
+			class="text-muted-foreground/50 transition-transform duration-300 {isOpen
 				? 'rotate-180'
 				: ''}"
 			strokeWidth={1.7}
@@ -65,7 +62,7 @@
 
 	{#if isOpen}
 		<div
-			class="absolute bottom-full mb-2 left-0 w-full min-w-[140px] rounded-xl border border-border/20 bg-card p-1.5 shadow-md backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200 z-50"
+			class="absolute right-0 bottom-full z-50 mb-2 w-40 rounded-xl border border-border/20 bg-card p-1.5 shadow-md backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200"
 		>
 			{#each locales as locale (locale)}
 				<a
