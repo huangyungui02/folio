@@ -5,11 +5,22 @@ import { getAuth } from '$lib/server/auth';
 import { createRequestDb, getLocalDb } from '$lib/server/db';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import type { Handle } from '@sveltejs/kit';
-import { getTextDirection } from '$lib/paraglide/runtime';
+import {
+	cookieMaxAge,
+	cookieName,
+	defineCustomServerStrategy,
+	getTextDirection
+} from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
+import { detectInitialLocale } from '$lib/server/request-locale';
 
-const handleParaglide: Handle = ({ event, resolve }) =>
-	paraglideMiddleware(event.request, ({ request, locale }) => {
+defineCustomServerStrategy('custom-browser-language', {
+	getLocale: detectInitialLocale
+});
+
+const handleParaglide: Handle = async ({ event, resolve }) => {
+	const initialLocale = detectInitialLocale(event.request);
+	const response = await paraglideMiddleware(event.request, ({ request, locale }) => {
 		event.request = request;
 
 		return resolve(event, {
@@ -19,6 +30,17 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 					.replace('%paraglide.dir%', getTextDirection(locale))
 		});
 	});
+
+	if (initialLocale) {
+		response.headers.append(
+			'Set-Cookie',
+			`${cookieName}=${initialLocale}; Path=/; Max-Age=${cookieMaxAge}; SameSite=Lax`
+		);
+		response.headers.append('Vary', 'Accept-Language');
+	}
+
+	return response;
+};
 
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	const auth = getAuth();
