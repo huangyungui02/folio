@@ -92,7 +92,9 @@
 					>
 						<div class="flex min-w-0 items-center gap-2.5 pl-0.5">
 							<Avatar.Root class="size-9 border border-border/20">
-								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">{accountInitial}</Avatar.Fallback>
+								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground"
+									>{accountInitial}</Avatar.Fallback
+								>
 							</Avatar.Root>
 							<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
 						</div>
@@ -115,13 +117,20 @@
 						class="group flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-sidebar-accent/60 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<div class="flex min-w-0 items-center gap-2.5 pl-0.5">
-							<Avatar.Root class="size-9 border border-border/20 transition-transform duration-300 group-hover:scale-105">
-								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">{accountInitial}</Avatar.Fallback>
+							<Avatar.Root
+								class="size-9 border border-border/20 transition-transform duration-300 group-hover:scale-105"
+							>
+								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground"
+									>{accountInitial}</Avatar.Fallback
+								>
 							</Avatar.Root>
 							<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
 						</div>
 						<div class="size-9 flex items-center justify-center shrink-0">
-							<ArrowRight class="size-4 text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground" strokeWidth={1.8} />
+							<ArrowRight
+								class="size-4 text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground"
+								strokeWidth={1.8}
+							/>
 						</div>
 					</button>
 				{/if}
@@ -168,9 +177,7 @@
 				<div
 					class="absolute inset-0 bg-gradient-to-r from-background/95 via-background/65 to-transparent"
 				></div>
-				<div
-					class="absolute left-7 top-1/2 z-10 max-w-[680px] -translate-y-1/2 sm:left-14"
-				>
+				<div class="absolute left-7 top-1/2 z-10 max-w-[680px] -translate-y-1/2 sm:left-14">
 					<h1
 						class="max-w-2xl font-serif text-3xl font-semibold leading-tight tracking-normal sm:text-4xl lg:text-5xl"
 					>

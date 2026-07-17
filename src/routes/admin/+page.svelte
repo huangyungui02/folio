@@ -60,9 +60,14 @@
 
 <main class="h-screen w-screen overflow-hidden bg-background text-foreground flex">
 	<!-- Panel 1: Sidebar -->
-	<aside class="hidden w-64 shrink-0 border-r border-border/30 bg-sidebar/50 px-6 py-10 lg:flex lg:flex-col backdrop-blur-xs h-full justify-between">
+	<aside
+		class="hidden w-64 shrink-0 border-r border-border/30 bg-sidebar/50 px-6 py-10 lg:flex lg:flex-col backdrop-blur-xs h-full justify-between"
+	>
 		<div class="flex flex-col flex-1 min-h-0">
-			<a class="font-serif text-3xl font-normal tracking-tight text-foreground shrink-0" href={publicSiteHref}>Folio</a>
+			<a
+				class="font-serif text-3xl font-normal tracking-tight text-foreground shrink-0"
+				href={publicSiteHref}>Folio</a
+			>
 			<p class="mt-4 max-w-40 text-xs leading-5 text-muted-foreground/80 shrink-0">
 				为思想构建一个安静的双语空间。
 			</p>
@@ -78,7 +83,10 @@
 				>
 					<LayoutGrid class="size-4" />
 					<span>主题</span>
-					<Badge class="ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-normal" variant="secondary">{data.themes.length}</Badge>
+					<Badge
+						class="ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-normal"
+						variant="secondary">{data.themes.length}</Badge
+					>
 				</a>
 				<a
 					class={[
@@ -91,7 +99,10 @@
 				>
 					<UserRound class="size-4" />
 					<span>思想家</span>
-					<Badge class="ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-normal" variant="secondary">{data.soulers.length}</Badge>
+					<Badge
+						class="ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-normal"
+						variant="secondary">{data.soulers.length}</Badge
+					>
 				</a>
 				<a
 					class={[
@@ -104,7 +115,10 @@
 				>
 					<BookOpen class="size-4" />
 					<span>Folios</span>
-					<Badge class="ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-normal" variant="secondary">{data.folios.length}</Badge>
+					<Badge
+						class="ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-normal"
+						variant="secondary">{data.folios.length}</Badge
+					>
 				</a>
 			</nav>
 		</div>
@@ -172,7 +186,9 @@
 						href={resolve(`/admin?section=themes&id=${theme.id}` as Pathname)}
 					>
 						<strong class="text-sm font-medium">{themeName(theme)}</strong>
-						<small class="text-[10px] uppercase tracking-wider text-muted-foreground/80">{theme.key}</small>
+						<small class="text-[10px] uppercase tracking-wider text-muted-foreground/80"
+							>{theme.key}</small
+						>
 					</a>
 				{/each}
 				{#if data.themes.length === 0}
@@ -261,7 +277,11 @@
 		>
 			<input type="hidden" name="id" value={theme?.id ?? ''} />
 			<Field.Field>
-				<Field.FieldLabel for="theme-key" class="text-xs text-muted-foreground uppercase tracking-wider">标识 (Key)</Field.FieldLabel>
+				<Field.FieldLabel
+					for="theme-key"
+					class="text-xs text-muted-foreground uppercase tracking-wider"
+					>标识 (Key)</Field.FieldLabel
+				>
 				<Input
 					id="theme-key"
 					name="key"
@@ -271,7 +291,11 @@
 					class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors"
 				/>
 			</Field.Field>
-			<Button type="submit" size="sm" class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200">
+			<Button
+				type="submit"
+				size="sm"
+				class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+			>
 				{theme ? '保存标识' : '创建主题'}
 			</Button>
 		</form>
@@ -284,9 +308,15 @@
 			</div>
 
 			<Tabs.Root value="zh-Hans" class="w-full">
-				<Tabs.List variant="line" class="border-b border-border/30 bg-transparent rounded-none w-full justify-start gap-6 h-auto p-0 pb-1">
+				<Tabs.List
+					variant="line"
+					class="border-b border-border/30 bg-transparent rounded-none w-full justify-start gap-6 h-auto p-0 pb-1"
+				>
 					{#each CONTENT_LANGUAGES as lang (lang)}
-						<Tabs.Trigger value={lang} class="rounded-none border-none p-0 pb-2 text-xs font-medium hover:text-foreground data-[state=active]:after:bottom-[-2px] relative">
+						<Tabs.Trigger
+							value={lang}
+							class="rounded-none border-none p-0 pb-2 text-xs font-medium hover:text-foreground data-[state=active]:after:bottom-[-2px] relative"
+						>
 							{localeNames[lang]}
 						</Tabs.Trigger>
 					{/each}
@@ -294,11 +324,20 @@
 				{#each CONTENT_LANGUAGES as lang (lang)}
 					{@const current = translation(theme.translations, lang)}
 					<Tabs.Content value={lang} class="outline-none pt-5">
-						<form method="POST" action="?/saveThemeTranslation" use:enhance={saveWithoutNavigation} class="space-y-4 max-w-md">
+						<form
+							method="POST"
+							action="?/saveThemeTranslation"
+							use:enhance={saveWithoutNavigation}
+							class="space-y-4 max-w-md"
+						>
 							<input type="hidden" name="id" value={theme.id} />
 							<input type="hidden" name="lang" value={lang} />
 							<Field.Field>
-								<Field.FieldLabel for={`theme-name-${lang}`} class="text-xs text-muted-foreground uppercase tracking-wider">显示名称</Field.FieldLabel>
+								<Field.FieldLabel
+									for={`theme-name-${lang}`}
+									class="text-xs text-muted-foreground uppercase tracking-wider"
+									>显示名称</Field.FieldLabel
+								>
 								<Input
 									id={`theme-name-${lang}`}
 									name="name"
@@ -307,7 +346,11 @@
 									class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors"
 								/>
 							</Field.Field>
-							<Button type="submit" size="sm" class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200">
+							<Button
+								type="submit"
+								size="sm"
+								class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+							>
 								保存 {localeNames[lang]}
 							</Button>
 						</form>
@@ -326,7 +369,12 @@
 				onsubmit={(event) => !confirm('确定删除这个主题吗？') && event.preventDefault()}
 			>
 				<input type="hidden" name="id" value={theme.id} />
-				<Button type="submit" variant="destructive" size="sm" class="rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 transition-all text-xs">
+				<Button
+					type="submit"
+					variant="destructive"
+					size="sm"
+					class="rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 transition-all text-xs"
+				>
 					删除主题
 				</Button>
 			</form>
@@ -355,17 +403,24 @@
 			<input type="hidden" name="id" value={souler?.id ?? ''} />
 			<div class="grid gap-4 sm:grid-cols-2">
 				<Field.Field>
-					<Field.FieldLabel for="souler-wiki-id" class="text-xs text-muted-foreground uppercase tracking-wider">Wiki ID</Field.FieldLabel>
-					<Input 
-						id="souler-wiki-id" 
-						name="wiki_id" 
-						value={souler?.wikiId ?? ''} 
-						maxlength={32} 
+					<Field.FieldLabel
+						for="souler-wiki-id"
+						class="text-xs text-muted-foreground uppercase tracking-wider">Wiki ID</Field.FieldLabel
+					>
+					<Input
+						id="souler-wiki-id"
+						name="wiki_id"
+						value={souler?.wikiId ?? ''}
+						maxlength={32}
 						class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors"
 					/>
 				</Field.Field>
 				<Field.Field>
-					<Field.FieldLabel for="souler-avatar" class="text-xs text-muted-foreground uppercase tracking-wider">头像图片</Field.FieldLabel>
+					<Field.FieldLabel
+						for="souler-avatar"
+						class="text-xs text-muted-foreground uppercase tracking-wider"
+						>头像图片</Field.FieldLabel
+					>
 					<Input
 						id="souler-avatar"
 						name="avatar_file"
@@ -392,11 +447,18 @@
 					type="checkbox"
 					checked={souler?.checked ?? false}
 				/>
-				<label for="souler-checked" class="text-sm font-medium text-foreground/80 cursor-pointer select-none">
+				<label
+					for="souler-checked"
+					class="text-sm font-medium text-foreground/80 cursor-pointer select-none"
+				>
 					已确认发布
 				</label>
 			</div>
-			<Button type="submit" size="sm" class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200">
+			<Button
+				type="submit"
+				size="sm"
+				class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+			>
 				{souler ? '保存思想家' : '创建思想家'}
 			</Button>
 		</form>
@@ -407,7 +469,12 @@
 			<div class="border-b border-border/30 pb-2">
 				<h3 class="font-serif text-lg font-medium text-foreground/90">别名设置</h3>
 			</div>
-			<form method="POST" action="?/saveSoulerAliases" use:enhance={saveWithoutNavigation} class="space-y-4 max-w-xl">
+			<form
+				method="POST"
+				action="?/saveSoulerAliases"
+				use:enhance={saveWithoutNavigation}
+				class="space-y-4 max-w-xl"
+			>
 				<input type="hidden" name="id" value={souler.id} />
 				<Field.Field>
 					<Field.FieldLabel class="sr-only" for="souler-aliases">别名</Field.FieldLabel>
@@ -420,7 +487,11 @@
 						placeholder="每行输入一个别名..."
 					/>
 				</Field.Field>
-				<Button type="submit" size="sm" class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200">
+				<Button
+					type="submit"
+					size="sm"
+					class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+				>
 					保存别名
 				</Button>
 			</form>
@@ -431,9 +502,15 @@
 				<h3 class="font-serif text-lg font-medium text-foreground/90">详细介绍</h3>
 			</div>
 			<Tabs.Root value="zh-Hans" class="w-full">
-				<Tabs.List variant="line" class="border-b border-border/30 bg-transparent rounded-none w-full justify-start gap-6 h-auto p-0 pb-1">
+				<Tabs.List
+					variant="line"
+					class="border-b border-border/30 bg-transparent rounded-none w-full justify-start gap-6 h-auto p-0 pb-1"
+				>
 					{#each CONTENT_LANGUAGES as lang (lang)}
-						<Tabs.Trigger value={lang} class="rounded-none border-none p-0 pb-2 text-xs font-medium hover:text-foreground data-[state=active]:after:bottom-[-2px] relative">
+						<Tabs.Trigger
+							value={lang}
+							class="rounded-none border-none p-0 pb-2 text-xs font-medium hover:text-foreground data-[state=active]:after:bottom-[-2px] relative"
+						>
 							{localeNames[lang]}
 						</Tabs.Trigger>
 					{/each}
@@ -450,7 +527,11 @@
 							<input type="hidden" name="id" value={souler.id} />
 							<input type="hidden" name="lang" value={lang} />
 							<Field.Field>
-								<Field.FieldLabel for={`souler-name-${lang}`} class="text-xs text-muted-foreground uppercase tracking-wider">显示名称</Field.FieldLabel>
+								<Field.FieldLabel
+									for={`souler-name-${lang}`}
+									class="text-xs text-muted-foreground uppercase tracking-wider"
+									>显示名称</Field.FieldLabel
+								>
 								<Input
 									id={`souler-name-${lang}`}
 									name="name"
@@ -460,7 +541,11 @@
 								/>
 							</Field.Field>
 							<Field.Field>
-								<Field.FieldLabel for={`souler-introduction-${lang}`} class="text-xs text-muted-foreground uppercase tracking-wider">生平简介</Field.FieldLabel>
+								<Field.FieldLabel
+									for={`souler-introduction-${lang}`}
+									class="text-xs text-muted-foreground uppercase tracking-wider"
+									>生平简介</Field.FieldLabel
+								>
 								<Textarea
 									id={`souler-introduction-${lang}`}
 									name="introduction"
@@ -469,7 +554,11 @@
 									class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors leading-relaxed"
 								/>
 							</Field.Field>
-							<Button type="submit" size="sm" class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200">
+							<Button
+								type="submit"
+								size="sm"
+								class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+							>
 								保存 {localeNames[lang]}
 							</Button>
 						</form>
@@ -489,7 +578,12 @@
 					!confirm('确定删除这个思想家及其全部 Folio 吗？') && event.preventDefault()}
 			>
 				<input type="hidden" name="id" value={souler.id} />
-				<Button type="submit" variant="destructive" size="sm" class="rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 transition-all text-xs">
+				<Button
+					type="submit"
+					variant="destructive"
+					size="sm"
+					class="rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 transition-all text-xs"
+				>
 					删除思想家
 				</Button>
 			</form>
@@ -520,7 +614,11 @@
 			<input type="hidden" name="id" value={folio?.id ?? ''} />
 			<div class="grid gap-4 sm:grid-cols-2">
 				<Field.Field>
-					<Field.FieldLabel for="folio-souler" class="text-xs text-muted-foreground uppercase tracking-wider">关联思想家</Field.FieldLabel>
+					<Field.FieldLabel
+						for="folio-souler"
+						class="text-xs text-muted-foreground uppercase tracking-wider"
+						>关联思想家</Field.FieldLabel
+					>
 					<select
 						id="folio-souler"
 						class="border border-border/50 bg-card/30 hover:bg-card/50 focus:border-ring/60 focus:ring-ring/25 h-9 w-full rounded-md px-2.5 text-sm shadow-xs outline-none focus-visible:ring-3 transition-all cursor-pointer"
@@ -529,12 +627,18 @@
 					>
 						<option value="">选择思想家</option>
 						{#each data.soulers as souler (souler.id)}
-							<option value={souler.id} selected={souler.id === folio?.soulerId}>{soulerName(souler)}</option>
+							<option value={souler.id} selected={souler.id === folio?.soulerId}
+								>{soulerName(souler)}</option
+							>
 						{/each}
 					</select>
 				</Field.Field>
 				<Field.Field>
-					<Field.FieldLabel for="folio-cover" class="text-xs text-muted-foreground uppercase tracking-wider">封面图片</Field.FieldLabel>
+					<Field.FieldLabel
+						for="folio-cover"
+						class="text-xs text-muted-foreground uppercase tracking-wider"
+						>封面图片</Field.FieldLabel
+					>
 					<Input
 						id="folio-cover"
 						name="cover_file"
@@ -562,7 +666,10 @@
 						type="checkbox"
 						checked={folio?.featured ?? false}
 					/>
-					<label for="folio-featured" class="text-sm font-medium text-foreground/80 cursor-pointer select-none">
+					<label
+						for="folio-featured"
+						class="text-sm font-medium text-foreground/80 cursor-pointer select-none"
+					>
 						精选推荐
 					</label>
 				</div>
@@ -574,12 +681,19 @@
 						type="checkbox"
 						checked={folio?.isPublic ?? false}
 					/>
-					<label for="folio-public" class="text-sm font-medium text-foreground/80 cursor-pointer select-none">
+					<label
+						for="folio-public"
+						class="text-sm font-medium text-foreground/80 cursor-pointer select-none"
+					>
 						公开已发布
 					</label>
 				</div>
 			</div>
-			<Button type="submit" size="sm" class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200">
+			<Button
+				type="submit"
+				size="sm"
+				class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+			>
 				{folio ? '保存 Folio' : '创建 Folio'}
 			</Button>
 		</form>
@@ -591,9 +705,15 @@
 				<h3 class="font-serif text-lg font-medium text-foreground/90">详细内容</h3>
 			</div>
 			<Tabs.Root value="zh-Hans" class="w-full">
-				<Tabs.List variant="line" class="border-b border-border/30 bg-transparent rounded-none w-full justify-start gap-6 h-auto p-0 pb-1">
+				<Tabs.List
+					variant="line"
+					class="border-b border-border/30 bg-transparent rounded-none w-full justify-start gap-6 h-auto p-0 pb-1"
+				>
 					{#each CONTENT_LANGUAGES as lang (lang)}
-						<Tabs.Trigger value={lang} class="rounded-none border-none p-0 pb-2 text-xs font-medium hover:text-foreground data-[state=active]:after:bottom-[-2px] relative">
+						<Tabs.Trigger
+							value={lang}
+							class="rounded-none border-none p-0 pb-2 text-xs font-medium hover:text-foreground data-[state=active]:after:bottom-[-2px] relative"
+						>
 							{localeNames[lang]}
 						</Tabs.Trigger>
 					{/each}
@@ -601,11 +721,20 @@
 				{#each CONTENT_LANGUAGES as lang (lang)}
 					{@const current = translation(folio.translations, lang)}
 					<Tabs.Content value={lang} class="outline-none pt-5">
-						<form method="POST" action="?/saveFolioTranslation" use:enhance={saveWithoutNavigation} class="space-y-5 max-w-xl">
+						<form
+							method="POST"
+							action="?/saveFolioTranslation"
+							use:enhance={saveWithoutNavigation}
+							class="space-y-5 max-w-xl"
+						>
 							<input type="hidden" name="id" value={folio.id} />
 							<input type="hidden" name="lang" value={lang} />
 							<Field.Field>
-								<Field.FieldLabel for={`folio-title-${lang}`} class="text-xs text-muted-foreground uppercase tracking-wider">标题</Field.FieldLabel>
+								<Field.FieldLabel
+									for={`folio-title-${lang}`}
+									class="text-xs text-muted-foreground uppercase tracking-wider"
+									>标题</Field.FieldLabel
+								>
 								<Input
 									id={`folio-title-${lang}`}
 									name="title"
@@ -615,7 +744,11 @@
 								/>
 							</Field.Field>
 							<Field.Field>
-								<Field.FieldLabel for={`folio-subtitle-${lang}`} class="text-xs text-muted-foreground uppercase tracking-wider">副标题</Field.FieldLabel>
+								<Field.FieldLabel
+									for={`folio-subtitle-${lang}`}
+									class="text-xs text-muted-foreground uppercase tracking-wider"
+									>副标题</Field.FieldLabel
+								>
 								<Input
 									id={`folio-subtitle-${lang}`}
 									name="subtitle"
@@ -624,7 +757,11 @@
 								/>
 							</Field.Field>
 							<Field.Field>
-								<Field.FieldLabel for={`folio-description-${lang}`} class="text-xs text-muted-foreground uppercase tracking-wider">描述介绍</Field.FieldLabel>
+								<Field.FieldLabel
+									for={`folio-description-${lang}`}
+									class="text-xs text-muted-foreground uppercase tracking-wider"
+									>描述介绍</Field.FieldLabel
+								>
 								<Textarea
 									id={`folio-description-${lang}`}
 									name="description"
@@ -633,7 +770,11 @@
 									class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors leading-relaxed"
 								/>
 							</Field.Field>
-							<Button type="submit" size="sm" class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200">
+							<Button
+								type="submit"
+								size="sm"
+								class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+							>
 								保存 {localeNames[lang]}
 							</Button>
 						</form>
@@ -646,11 +787,18 @@
 			<div class="border-b border-border/30 pb-2">
 				<h3 class="font-serif text-lg font-medium text-foreground/90">关联主题</h3>
 			</div>
-			<form method="POST" action="?/saveFolioThemes" use:enhance={saveWithoutNavigation} class="space-y-5 max-w-xl">
+			<form
+				method="POST"
+				action="?/saveFolioThemes"
+				use:enhance={saveWithoutNavigation}
+				class="space-y-5 max-w-xl"
+			>
 				<input type="hidden" name="id" value={folio.id} />
 				<div class="flex flex-row flex-wrap gap-3 pt-1">
 					{#each data.themes as theme (theme.id)}
-						<label class="flex items-center gap-2 text-xs font-medium text-foreground/80 hover:text-foreground cursor-pointer select-none bg-card/25 hover:bg-card/50 px-3 py-2 rounded-xl border border-border/40 transition-colors">
+						<label
+							class="flex items-center gap-2 text-xs font-medium text-foreground/80 hover:text-foreground cursor-pointer select-none bg-card/25 hover:bg-card/50 px-3 py-2 rounded-xl border border-border/40 transition-colors"
+						>
 							<input
 								class="size-3.5 rounded border-border/60 text-primary focus:ring-primary/20 accent-primary cursor-pointer"
 								name="theme_ids"
@@ -662,7 +810,11 @@
 						</label>
 					{/each}
 				</div>
-				<Button type="submit" size="sm" class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200">
+				<Button
+					type="submit"
+					size="sm"
+					class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+				>
 					保存关联主题
 				</Button>
 			</form>
@@ -672,7 +824,12 @@
 			<div class="border-b border-border/30 pb-2">
 				<h3 class="font-serif text-lg font-medium text-foreground/90">系统提示词</h3>
 			</div>
-			<form method="POST" action="?/saveFolioPrompt" use:enhance={saveWithoutNavigation} class="space-y-4 max-w-xl">
+			<form
+				method="POST"
+				action="?/saveFolioPrompt"
+				use:enhance={saveWithoutNavigation}
+				class="space-y-4 max-w-xl"
+			>
 				<input type="hidden" name="id" value={folio.id} />
 				<Field.Field>
 					<Field.FieldLabel class="sr-only" for="folio-prompt">当前系统提示词</Field.FieldLabel>
@@ -685,7 +842,11 @@
 						placeholder="请输入大语言模型的系统提示指令..."
 					/>
 				</Field.Field>
-				<Button type="submit" size="sm" class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200">
+				<Button
+					type="submit"
+					size="sm"
+					class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
+				>
 					保存提示词
 				</Button>
 			</form>
@@ -702,7 +863,12 @@
 					!confirm('确定删除这个 Folio 及其全部体验记录吗？') && event.preventDefault()}
 			>
 				<input type="hidden" name="id" value={folio.id} />
-				<Button type="submit" variant="destructive" size="sm" class="rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 transition-all text-xs">
+				<Button
+					type="submit"
+					variant="destructive"
+					size="sm"
+					class="rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 transition-all text-xs"
+				>
 					删除 Folio
 				</Button>
 			</form>
