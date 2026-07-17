@@ -24,7 +24,10 @@ export default defineConfig({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
 			strategy: ['cookie', 'custom-browser-language', 'url', 'baseLocale'],
-			routeStrategies: [{ match: '/admin/:path(.*)?', exclude: true }]
+			routeStrategies: [
+				{ match: '/admin/:path(.*)?', exclude: true },
+				{ match: '/api/auth/:path(.*)?', exclude: true }
+			]
 		})
 	]
 });

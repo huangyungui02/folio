@@ -12,6 +12,17 @@ export function getAuth() {
 		baseURL: env.ORIGIN,
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
+		socialProviders: {
+			google: {
+				clientId: env.GOOGLE_CLIENT_ID,
+				clientSecret: env.GOOGLE_CLIENT_SECRET
+			}
+		},
+		account: {
+			accountLinking: {
+				enabled: true
+			}
+		},
 		advanced: {
 			backgroundTasks: {
 				handler: (promise) => {

@@ -12,7 +12,7 @@
 	import { Spinner } from '$lib/components/ui/spinner';
 
 	type AuthStep = 'email' | 'code';
-	type SubmitAction = 'send' | 'verify' | 'resend';
+	type SubmitAction = 'google' | 'send' | 'verify' | 'resend';
 
 	let { open = $bindable(false), onsuccess }: { open?: boolean; onsuccess?: () => void } = $props();
 	let step = $state<AuthStep>('email');
@@ -20,6 +20,26 @@
 	let action = $state<SubmitAction>();
 	let errorMessage = $state<string>();
 	const submitting = $derived(action !== undefined);
+
+	async function signInWithGoogle() {
+		action = 'google';
+		errorMessage = undefined;
+
+		try {
+			const result = await authClient.signIn.social({
+				provider: 'google',
+				callbackURL: window.location.href
+			});
+
+			if (result.error) {
+				errorMessage = result.error.message || m.login_error_title();
+			}
+		} catch (error) {
+			errorMessage = error instanceof Error ? error.message : m.login_error_title();
+		} finally {
+			action = undefined;
+		}
+	}
 
 	async function sendCode(address: string, submitAction: 'send' | 'resend') {
 		action = submitAction;
@@ -126,6 +146,47 @@
 				<Alert.Title class="text-sm font-semibold">{m.login_error_title()}</Alert.Title>
 				<Alert.Description class="text-xs text-destructive/90">{errorMessage}</Alert.Description>
 			</Alert.Root>
+		{/if}
+
+		{#if step === 'email'}
+			<Button
+				type="button"
+				variant="outline"
+				size="lg"
+				disabled={submitting}
+				class="h-11 w-full rounded-xl border-border/50 bg-background font-medium shadow-none transition-all duration-300 hover:border-border hover:bg-secondary/40 active:scale-[0.985]"
+				onclick={signInWithGoogle}
+			>
+				{#if action === 'google'}
+					<Spinner class="mr-2" />
+				{:else}
+					<svg class="mr-2 size-4" viewBox="0 0 24 24" aria-hidden="true">
+						<path
+							fill="#4285F4"
+							d="M21.6 12.23c0-.71-.06-1.4-.18-2.07H12v3.91h5.38a4.6 4.6 0 0 1-2 3.02v2.54h3.24c1.9-1.75 2.98-4.33 2.98-7.4"
+						/>
+						<path
+							fill="#34A853"
+							d="M12 22c2.7 0 4.98-.9 6.63-2.43l-3.24-2.53c-.9.6-2.05.96-3.39.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.61A10 10 0 0 0 12 22"
+						/>
+						<path
+							fill="#FBBC05"
+							d="M6.39 13.87A6 6 0 0 1 6.07 12c0-.65.11-1.28.32-1.87V7.52H3.04A10 10 0 0 0 2 12c0 1.61.39 3.14 1.04 4.48z"
+						/>
+						<path
+							fill="#EA4335"
+							d="M12 6c1.47 0 2.79.5 3.82 1.5l2.88-2.87A9.65 9.65 0 0 0 12 2a10 10 0 0 0-8.96 5.52l3.35 2.61C7.18 7.76 9.39 6 12 6"
+						/>
+					</svg>
+				{/if}
+				{m.login_google()}
+			</Button>
+
+			<div class="flex items-center gap-3" aria-hidden="true">
+				<div class="h-px flex-1 bg-border/35"></div>
+				<span class="text-xs text-muted-foreground/70">{m.login_or_email()}</span>
+				<div class="h-px flex-1 bg-border/35"></div>
+			</div>
 		{/if}
 
 		<form onsubmit={handleSubmit}>
