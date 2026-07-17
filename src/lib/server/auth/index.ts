@@ -1,20 +1,42 @@
 import { env } from '$env/dynamic/private';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { admin } from 'better-auth/plugins';
+import { admin, emailOTP } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
+import { sendSignInCode } from '$lib/server/email/service';
 
 export function getAuth() {
 	return betterAuth({
 		baseURL: env.ORIGIN,
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
-		emailAndPassword: { enabled: true },
+		advanced: {
+			backgroundTasks: {
+				handler: (promise) => {
+					const executionContext = getRequestEvent().platform?.ctx;
+					if (executionContext) executionContext.waitUntil(promise);
+					else void promise.catch((error) => console.error('Background auth task failed', error));
+				}
+			}
+		},
 		plugins: [
 			admin({
 				defaultRole: 'user'
+			}),
+			emailOTP({
+				expiresIn: 300,
+				allowedAttempts: 3,
+				storeOTP: 'hashed',
+				async sendVerificationOTP({ email, otp, type }) {
+					if (type !== 'sign-in') return;
+
+					const emailBinding = getRequestEvent().platform?.env.EMAIL;
+					if (!emailBinding) throw new Error('Cloudflare Email Sending binding is unavailable.');
+
+					await sendSignInCode(emailBinding, email, otp);
+				}
 			}),
 			sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
 		]

@@ -12,6 +12,12 @@
 		"enabled": true,
 		"head_sampling_rate": 1
 	},
+	"send_email": [
+		{
+			"name": "EMAIL",
+			"allowed_sender_addresses": ["login@folio.echoversa.com"]
+		}
+	],
 	"r2_buckets": [
 		{
 			"binding": "MEDIA_BUCKET",
