@@ -42,6 +42,18 @@ export async function hasRequiredTranslations(
 	return REQUIRED_CONTENT_LANGUAGES.every((language) => languages.has(language));
 }
 
+async function hasAnyTranslation(
+	table: typeof soulerTranslations | typeof folioTranslations | typeof themeTranslations,
+	ownerColumn:
+		| typeof soulerTranslations.soulerId
+		| typeof folioTranslations.folioId
+		| typeof themeTranslations.themeId,
+	ownerId: string
+) {
+	const rows = await db.select({ lang: table.lang }).from(table).where(eq(ownerColumn, ownerId));
+	return rows.length > 0;
+}
+
 export async function validateFolioPublication(folioId: string) {
 	const folio = await db.query.folios.findFirst({
 		where: eq(folios.id, folioId),
@@ -49,7 +61,7 @@ export async function validateFolioPublication(folioId: string) {
 	});
 	if (!folio) return 'Folio 不存在。';
 
-	const folioTranslated = await hasRequiredTranslations(
+	const folioTranslated = await hasAnyTranslation(
 		folioTranslations,
 		folioTranslations.folioId,
 		folioId
@@ -57,16 +69,10 @@ export async function validateFolioPublication(folioId: string) {
 	const souler = await db.query.soulers.findFirst({ where: eq(soulers.id, folio.soulerId) });
 	const themeIds = folio.themes.map((theme) => theme.themeId);
 
-	if (!folioTranslated) return '发布前请先保存 Folio 的中文和英文内容。';
-	if (!souler?.checked) return '发布 Folio 前，需要先确认所选思想家。';
-	if (
-		!(await hasRequiredTranslations(
-			soulerTranslations,
-			soulerTranslations.soulerId,
-			folio.soulerId
-		))
-	) {
-		return '发布前请先保存所选思想家的中文和英文内容。';
+	if (!folioTranslated) return '精选或公开发布前，请先保存 Folio 的任意一种语言内容。';
+	if (!souler?.checked) return '精选或公开发布 Folio 前，需要先确认所选思想家。';
+	if (!(await hasAnyTranslation(soulerTranslations, soulerTranslations.soulerId, folio.soulerId))) {
+		return '精选或公开发布前，请先保存所选思想家的任意一种语言内容。';
 	}
 
 	if (themeIds.length) {
@@ -74,19 +80,9 @@ export async function validateFolioPublication(folioId: string) {
 			.select({ themeId: themeTranslations.themeId, lang: themeTranslations.lang })
 			.from(themeTranslations)
 			.where(inArray(themeTranslations.themeId, themeIds));
-		const languagesByTheme = new Map<string, Set<string>>();
-		for (const row of translatedThemes) {
-			const languages = languagesByTheme.get(row.themeId) ?? new Set<string>();
-			languages.add(row.lang);
-			languagesByTheme.set(row.themeId, languages);
-		}
-		if (
-			themeIds.some(
-				(themeId) =>
-					!REQUIRED_CONTENT_LANGUAGES.every((lang) => languagesByTheme.get(themeId)?.has(lang))
-			)
-		) {
-			return '发布前请先保存全部所选主题的中文和英文内容。';
+		const translatedThemeIds = new Set(translatedThemes.map((row) => row.themeId));
+		if (themeIds.some((themeId) => !translatedThemeIds.has(themeId))) {
+			return '精选或公开发布前，请先为全部所选主题各保存任意一种语言内容。';
 		}
 	}
 

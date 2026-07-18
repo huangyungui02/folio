@@ -241,9 +241,10 @@ export const actions: Actions = {
 		const data = await event.request.formData();
 		const id = text(data, 'id');
 		const soulerId = text(data, 'souler_id');
+		const shouldFeature = data.get('featured') === 'on';
 		const shouldPublish = data.get('is_public') === 'on';
 		if (!soulerId) return failure('saveFolioBase', '请选择思想家。');
-		const folioValues = { soulerId, featured: data.get('featured') === 'on', isPublic: false };
+		const folioValues = { soulerId, featured: false, isPublic: false };
 		let folioId = id;
 		let previousCover: string | null = null;
 		if (id) {
@@ -266,10 +267,13 @@ export const actions: Actions = {
 			throw error;
 		}
 
-		if (shouldPublish) {
+		if (shouldFeature || shouldPublish) {
 			const message = await validateFolioPublication(folioId);
 			if (message) return failure('saveFolioBase', message);
-			await db.update(folios).set({ isPublic: true }).where(eq(folios.id, folioId));
+			await db
+				.update(folios)
+				.set({ featured: shouldFeature, isPublic: shouldPublish })
+				.where(eq(folios.id, folioId));
 		}
 		if (id) return { action: 'saveFolioBase', success: true, message: 'Folio 已保存。' };
 		return redirect(303, `/admin?section=folios&id=${folioId}`);
@@ -317,11 +321,14 @@ export const actions: Actions = {
 		const themeIds = [...new Set(data.getAll('theme_ids').map(String).filter(Boolean))];
 		await replaceFolioThemes(folioId, themeIds);
 		const folio = await db.query.folios.findFirst({ where: eq(folios.id, folioId) });
-		if (folio?.isPublic) {
+		if (folio?.isPublic || folio?.featured) {
 			const message = await validateFolioPublication(folioId);
 			if (message) {
-				await db.update(folios).set({ isPublic: false }).where(eq(folios.id, folioId));
-				return failure('saveFolioThemes', `${message} Folio 已恢复为草稿。`);
+				await db
+					.update(folios)
+					.set({ featured: false, isPublic: false })
+					.where(eq(folios.id, folioId));
+				return failure('saveFolioThemes', `${message} Folio 已取消精选并恢复为草稿。`);
 			}
 		}
 		return { action: 'saveFolioThemes', success: true, message: '关联主题已保存。' };
