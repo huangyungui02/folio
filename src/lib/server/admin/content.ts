@@ -50,14 +50,19 @@ async function hasAnyTranslation(
 		| typeof themeTranslations.themeId,
 	ownerId: string
 ) {
-	const rows = await db.select({ lang: table.lang }).from(table).where(eq(ownerColumn, ownerId));
+	const rows = await db
+		.select({ lang: table.lang })
+		.from(table)
+		.where(eq(ownerColumn, ownerId))
+		.limit(1);
 	return rows.length > 0;
 }
 
 export async function validateFolioPublication(folioId: string) {
 	const folio = await db.query.folios.findFirst({
 		where: eq(folios.id, folioId),
-		with: { themes: true }
+		columns: { soulerId: true },
+		with: { themes: { columns: { themeId: true } } }
 	});
 	if (!folio) return 'Folio 不存在。';
 
@@ -66,7 +71,10 @@ export async function validateFolioPublication(folioId: string) {
 		folioTranslations.folioId,
 		folioId
 	);
-	const souler = await db.query.soulers.findFirst({ where: eq(soulers.id, folio.soulerId) });
+	const souler = await db.query.soulers.findFirst({
+		where: eq(soulers.id, folio.soulerId),
+		columns: { checked: true }
+	});
 	const themeIds = folio.themes.map((theme) => theme.themeId);
 
 	if (!folioTranslated) return '精选或公开发布前，请先保存 Folio 的任意一种语言内容。';
@@ -77,7 +85,7 @@ export async function validateFolioPublication(folioId: string) {
 
 	if (themeIds.length) {
 		const translatedThemes = await db
-			.select({ themeId: themeTranslations.themeId, lang: themeTranslations.lang })
+			.selectDistinct({ themeId: themeTranslations.themeId })
 			.from(themeTranslations)
 			.where(inArray(themeTranslations.themeId, themeIds));
 		const translatedThemeIds = new Set(translatedThemes.map((row) => row.themeId));

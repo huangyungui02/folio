@@ -10,14 +10,23 @@ export type ExperienceFolio = {
 };
 
 export async function getExperienceFolio(id: string, language: ContentLanguage) {
+	const fallbackLanguages = contentLanguageFallbacks(language);
 	const folio = await db.query.folios.findFirst({
 		where: and(eq(folios.id, id), eq(folios.isPublic, true)),
+		columns: { id: true },
 		with: {
-			translations: true,
-			prompts: { where: eq(folioPrompts.isActive, true) }
+			translations: {
+				columns: { lang: true, title: true },
+				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
+			},
+			prompts: {
+				columns: { content: true },
+				where: eq(folioPrompts.isActive, true),
+				limit: 1
+			}
 		}
 	});
-	const translation = contentLanguageFallbacks(language)
+	const translation = fallbackLanguages
 		.map((candidate) => folio?.translations.find((item) => item.lang === candidate))
 		.find(Boolean);
 	const prompt = folio?.prompts[0];
@@ -43,13 +52,15 @@ export async function getFolioRun(userId: string, runId: string, folioId: string
 			eq(folioRuns.id, runId),
 			eq(folioRuns.userId, userId),
 			eq(folioRuns.folioId, folioId)
-		)
+		),
+		columns: { id: true }
 	});
 }
 
 export async function getFolioRunMessages(userId: string, runId: string) {
 	return db.query.folioRunMessages.findMany({
 		where: and(eq(folioRunMessages.userId, userId), eq(folioRunMessages.folioRunId, runId)),
+		columns: { role: true, content: true },
 		orderBy: [asc(folioRunMessages.createdAt)]
 	});
 }

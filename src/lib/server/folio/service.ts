@@ -1,6 +1,6 @@
 import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { folios, soulers, themes } from '$lib/server/folio/schema';
+import { folios, themes } from '$lib/server/folio/schema';
 import { originalMediaUrl } from '$lib/server/media';
 import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
 
@@ -17,20 +17,50 @@ function initials(name: string) {
 }
 
 export async function getPublicHome(language: ContentLanguage) {
+	const fallbackLanguages = contentLanguageFallbacks(language);
 	const themeRows = await db.query.themes.findMany({
-		with: { translations: true },
+		columns: { id: true },
+		with: {
+			translations: {
+				columns: { lang: true, name: true },
+				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
+			}
+		},
 		orderBy: [asc(themes.key)],
 		limit: 12
 	});
 	const folioRows = await db.query.folios.findMany({
 		where: eq(folios.isPublic, true),
+		columns: { id: true, coverImage: true },
 		with: {
-			translations: true,
+			translations: {
+				columns: { lang: true, title: true, subtitle: true },
+				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
+			},
 			themes: {
-				with: { theme: { with: { translations: true } } },
+				columns: { themeId: true },
+				with: {
+					theme: {
+						columns: { id: true },
+						with: {
+							translations: {
+								columns: { lang: true, name: true },
+								where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
+							}
+						}
+					}
+				},
 				orderBy: (item, { asc }) => [asc(item.sortOrder)]
 			},
-			souler: { with: { translations: true } }
+			souler: {
+				columns: { id: true },
+				with: {
+					translations: {
+						columns: { lang: true, name: true },
+						where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
+					}
+				}
+			}
 		},
 		orderBy: [desc(folios.featured), desc(folios.createdAt)],
 		limit: 12
@@ -49,8 +79,6 @@ export async function getPublicHome(language: ContentLanguage) {
 					id: folio.id,
 					title: translation.title,
 					subtitle: translation.subtitle ?? '',
-					description: translation.description ?? '',
-					author: author.name,
 					coverUrl: originalMediaUrl(folio.coverImage),
 					tags: folio.themes
 						.flatMap((entry) => {
@@ -65,15 +93,39 @@ export async function getPublicHome(language: ContentLanguage) {
 }
 
 export async function getPublicFolio(id: string, language: ContentLanguage) {
+	const fallbackLanguages = contentLanguageFallbacks(language);
 	const folio = await db.query.folios.findFirst({
 		where: (item, { and, eq }) => and(eq(item.id, id), eq(item.isPublic, true)),
+		columns: { id: true, coverImage: true },
 		with: {
-			translations: true,
+			translations: {
+				columns: { lang: true, title: true, subtitle: true, description: true },
+				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
+			},
 			themes: {
-				with: { theme: { with: { translations: true } } },
+				columns: { themeId: true },
+				with: {
+					theme: {
+						columns: { id: true },
+						with: {
+							translations: {
+								columns: { lang: true, name: true },
+								where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
+							}
+						}
+					}
+				},
 				orderBy: (item, { asc }) => [asc(item.sortOrder)]
 			},
-			souler: { with: { translations: true } }
+			souler: {
+				columns: { id: true, avatar: true },
+				with: {
+					translations: {
+						columns: { lang: true, name: true, introduction: true },
+						where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
+					}
+				}
+			}
 		}
 	});
 
@@ -81,13 +133,6 @@ export async function getPublicFolio(id: string, language: ContentLanguage) {
 	const translation = byLanguage(folio.translations, language);
 	const author = byLanguage(folio.souler.translations, language);
 	if (!translation || !author) return null;
-
-	const relatedSoulers = await db.query.soulers.findMany({
-		where: eq(soulers.checked, true),
-		with: { translations: true },
-		orderBy: [desc(soulers.updatedAt)],
-		limit: 6
-	});
 
 	return {
 		id: folio.id,
@@ -99,26 +144,14 @@ export async function getPublicFolio(id: string, language: ContentLanguage) {
 			const themeTranslation = byLanguage(entry.theme.translations, language);
 			return themeTranslation ? [{ id: entry.themeId, name: themeTranslation.name }] : [];
 		}),
-		author: {
-			id: folio.souler.id,
-			name: author.name,
-			englishName: byLanguage(folio.souler.translations, 'en')?.name ?? '',
-			introduction: author.introduction ?? '',
-			initials: initials(author.name),
-			avatarUrl: originalMediaUrl(folio.souler.avatar)
-		},
-		soulers: relatedSoulers.flatMap((souler) => {
-			const soulerTranslation = byLanguage(souler.translations, language);
-			if (!soulerTranslation) return [];
-			return [
-				{
-					id: souler.id,
-					name: soulerTranslation.name,
-					introduction: soulerTranslation.introduction ?? '',
-					initials: initials(soulerTranslation.name),
-					avatarUrl: originalMediaUrl(souler.avatar)
-				}
-			];
-		})
+		soulers: [
+			{
+				id: folio.souler.id,
+				name: author.name,
+				introduction: author.introduction ?? '',
+				initials: initials(author.name),
+				avatarUrl: originalMediaUrl(folio.souler.avatar)
+			}
+		]
 	};
 }

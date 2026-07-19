@@ -156,7 +156,10 @@ export const actions: Actions = {
 		let previousAvatar: string | null = null;
 
 		if (id) {
-			const existing = await db.query.soulers.findFirst({ where: eq(soulers.id, id) });
+			const existing = await db.query.soulers.findFirst({
+				where: eq(soulers.id, id),
+				columns: { avatar: true }
+			});
 			if (!existing) return failure('saveSoulerBase', '未找到思想家。');
 			previousAvatar = existing.avatar;
 			await db.update(soulers).set({ wikiId, checked: false }).where(eq(soulers.id, id));
@@ -229,7 +232,10 @@ export const actions: Actions = {
 	deleteSouler: async (event) => {
 		requireAdmin(event.locals.user);
 		const id = text(await event.request.formData(), 'id');
-		const souler = await db.query.soulers.findFirst({ where: eq(soulers.id, id) });
+		const souler = await db.query.soulers.findFirst({
+			where: eq(soulers.id, id),
+			columns: { avatar: true }
+		});
 		if (!souler) return failure('deleteSouler', '未找到思想家。');
 		await db.delete(soulers).where(eq(soulers.id, id));
 		await deleteMedia(bucket(event), souler.avatar);
@@ -248,7 +254,10 @@ export const actions: Actions = {
 		let folioId = id;
 		let previousCover: string | null = null;
 		if (id) {
-			const existing = await db.query.folios.findFirst({ where: eq(folios.id, id) });
+			const existing = await db.query.folios.findFirst({
+				where: eq(folios.id, id),
+				columns: { coverImage: true }
+			});
 			if (!existing) return failure('saveFolioBase', '未找到 Folio。');
 			previousCover = existing.coverImage;
 			await db.update(folios).set(folioValues).where(eq(folios.id, id));
@@ -320,7 +329,10 @@ export const actions: Actions = {
 		const folioId = text(data, 'id');
 		const themeIds = [...new Set(data.getAll('theme_ids').map(String).filter(Boolean))];
 		await replaceFolioThemes(folioId, themeIds);
-		const folio = await db.query.folios.findFirst({ where: eq(folios.id, folioId) });
+		const folio = await db.query.folios.findFirst({
+			where: eq(folios.id, folioId),
+			columns: { featured: true, isPublic: true }
+		});
 		if (folio?.isPublic || folio?.featured) {
 			const message = await validateFolioPublication(folioId);
 			if (message) {
@@ -341,6 +353,7 @@ export const actions: Actions = {
 		const content = text(data, 'content');
 		const prompts = await db.query.folioPrompts.findMany({
 			where: eq(folioPrompts.folioId, folioId),
+			columns: { id: true, version: true, isActive: true },
 			orderBy: [desc(folioPrompts.version)]
 		});
 		const current = prompts.find((prompt) => prompt.isActive);
@@ -364,7 +377,10 @@ export const actions: Actions = {
 	deleteFolio: async (event) => {
 		requireAdmin(event.locals.user);
 		const id = text(await event.request.formData(), 'id');
-		const folio = await db.query.folios.findFirst({ where: eq(folios.id, id) });
+		const folio = await db.query.folios.findFirst({
+			where: eq(folios.id, id),
+			columns: { coverImage: true }
+		});
 		if (!folio) return failure('deleteFolio', '未找到 Folio。');
 		await db.delete(folios).where(eq(folios.id, id));
 		await deleteMedia(bucket(event), folio.coverImage);
