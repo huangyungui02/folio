@@ -39,6 +39,21 @@
 >
 
 <main class="min-h-screen bg-background pb-32 text-foreground">
+	<header class="fixed inset-x-0 top-0 z-20">
+		<div class="mx-auto flex h-20 w-full max-w-[800px] items-center justify-between gap-4 px-6 sm:px-8">
+			<Button
+				variant="glass"
+				size="icon"
+				href={localizedHref('/')}
+				class="rounded-full"
+				aria-label={m.folio_back()}><ArrowLeft /></Button
+			>
+			<Button variant="glass" size="icon" class="rounded-full" aria-label={m.folio_bookmark()}
+				><Bookmark /></Button
+			>
+		</div>
+	</header>
+
 	<div class="relative h-[280px] w-full overflow-hidden sm:h-[360px] md:h-[420px] lg:h-[480px]">
 		{#if data.folio.coverUrl}<img
 				src={data.folio.coverUrl}
@@ -54,20 +69,6 @@
 		<div
 			class="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-background to-transparent"
 		></div>
-		<header
-			class="absolute inset-x-0 top-0 z-10 flex h-20 items-center justify-between px-6 sm:px-10 lg:px-16"
-		>
-			<Button
-				variant="glass"
-				size="icon"
-				href={localizedHref('/')}
-				class="rounded-full"
-				aria-label={m.folio_back()}><ArrowLeft /></Button
-			>
-			<Button variant="glass" size="icon" class="rounded-full" aria-label={m.folio_bookmark()}
-				><Bookmark /></Button
-			>
-		</header>
 	</div>
 
 	<div class="relative z-10 mx-auto -mt-16 max-w-[800px] px-6 sm:px-8">

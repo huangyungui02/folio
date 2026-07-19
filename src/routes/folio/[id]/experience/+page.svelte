@@ -228,8 +228,12 @@
 <svelte:head><title>{folio.title} · {m.experience_title()}</title></svelte:head>
 
 <main class="min-h-screen bg-background pb-40 text-foreground">
-	<header class="sticky top-0 z-20 border-b border-border/30 bg-background/85 backdrop-blur-md">
-		<div class="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-5 sm:px-8">
+	<header
+		class="fixed inset-x-0 top-0 z-20 h-24 before:absolute before:inset-0 before:bg-gradient-to-b before:from-background/95 before:via-background/75 before:to-transparent before:backdrop-blur-md before:[mask-image:linear-gradient(to_bottom,black_0%,black_70%,transparent_100%)]"
+	>
+		<div
+			class="relative mx-auto flex h-20 w-full max-w-[800px] items-center justify-between gap-4 px-6 sm:px-8"
+		>
 			<div class="flex min-w-0 items-center gap-4">
 				<Button
 					variant="glass"
@@ -310,7 +314,7 @@
 		</Drawer.Content>
 	</Drawer.Root>
 
-	<div class="mx-auto flex min-h-[calc(100vh-4rem)] max-w-2xl flex-col px-5 pt-10 sm:px-8">
+	<div class="mx-auto flex min-h-screen max-w-2xl flex-col px-5 pt-24 sm:px-8">
 		<section class="flex flex-col gap-9" aria-live="polite" aria-busy={isStreaming}>
 			{#each messages as message (message.id)}
 				{#if message.role === 'user'}
