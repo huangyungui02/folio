@@ -58,5 +58,10 @@
 	"experience_placeholder": "Write your response…",
 	"experience_send": "Send",
 	"experience_stop": "Stop generating",
+	"experience_new": "New experience",
+	"experience_history": "Experience history",
+	"experience_history_title": "Experience history",
+	"experience_history_empty": "No previous experiences",
+	"experience_turn_unit": "turns",
 	"experience_error": "The experience cannot continue right now. Please try again shortly."
 }

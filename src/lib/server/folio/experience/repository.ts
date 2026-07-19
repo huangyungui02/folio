@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { folioPrompts, folioRunMessages, folioRuns, folios } from '$lib/server/folio/schema';
 import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
@@ -57,6 +57,54 @@ export async function getFolioRun(userId: string, runId: string, folioId: string
 	});
 }
 
+export async function getFolioRuns(userId: string, folioId: string) {
+	return db
+		.select({
+			id: folioRuns.id,
+			updatedAt: folioRuns.updatedAt,
+			turnCount: count(folioRunMessages.id)
+		})
+		.from(folioRuns)
+		.leftJoin(
+			folioRunMessages,
+			and(eq(folioRunMessages.folioRunId, folioRuns.id), eq(folioRunMessages.role, 'assistant'))
+		)
+		.where(and(eq(folioRuns.userId, userId), eq(folioRuns.folioId, folioId)))
+		.groupBy(folioRuns.id, folioRuns.updatedAt)
+		.orderBy(desc(folioRuns.updatedAt));
+}
+
+export async function getFolioRunWithMessages(userId: string, runId: string, folioId: string) {
+	return db.query.folioRuns.findFirst({
+		where: and(
+			eq(folioRuns.id, runId),
+			eq(folioRuns.userId, userId),
+			eq(folioRuns.folioId, folioId)
+		),
+		columns: { id: true },
+		with: {
+			messages: {
+				columns: { id: true, role: true, content: true },
+				orderBy: [asc(folioRunMessages.createdAt)]
+			}
+		}
+	});
+}
+
+export async function getLatestFolioRunWithMessages(userId: string, folioId: string) {
+	return db.query.folioRuns.findFirst({
+		where: and(eq(folioRuns.userId, userId), eq(folioRuns.folioId, folioId)),
+		columns: { id: true },
+		with: {
+			messages: {
+				columns: { id: true, role: true, content: true },
+				orderBy: [asc(folioRunMessages.createdAt)]
+			}
+		},
+		orderBy: [desc(folioRuns.updatedAt)]
+	});
+}
+
 export async function getFolioRunMessages(userId: string, runId: string) {
 	return db.query.folioRunMessages.findMany({
 		where: and(eq(folioRunMessages.userId, userId), eq(folioRunMessages.folioRunId, runId)),
@@ -78,6 +126,18 @@ export async function addFolioRunMessage(
 	return message;
 }
 
+export async function addAssistantFolioRunMessage(userId: string, runId: string, content: string) {
+	await db.transaction(async (transaction) => {
+		await transaction
+			.insert(folioRunMessages)
+			.values({ userId, folioRunId: runId, role: 'assistant', content });
+		await transaction
+			.update(folioRuns)
+			.set({ updatedAt: new Date() })
+			.where(and(eq(folioRuns.id, runId), eq(folioRuns.userId, userId)));
+	});
+}
+
 export async function deleteFolioRunMessage(userId: string, runId: string, messageId: string) {
 	await db
 		.delete(folioRunMessages)
@@ -88,13 +148,6 @@ export async function deleteFolioRunMessage(userId: string, runId: string, messa
 				eq(folioRunMessages.folioRunId, runId)
 			)
 		);
-}
-
-export async function touchFolioRun(userId: string, runId: string) {
-	await db
-		.update(folioRuns)
-		.set({ updatedAt: new Date() })
-		.where(and(eq(folioRuns.id, runId), eq(folioRuns.userId, userId)));
 }
 
 export async function deleteFolioRun(userId: string, runId: string) {

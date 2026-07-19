@@ -58,5 +58,10 @@
 	"experience_placeholder": "応答を入力…",
 	"experience_send": "送信",
 	"experience_stop": "生成を停止",
+	"experience_new": "新しい体験",
+	"experience_history": "体験履歴",
+	"experience_history_title": "体験履歴",
+	"experience_history_empty": "体験履歴はまだありません",
+	"experience_turn_unit": "回",
 	"experience_error": "現在、体験を続けることができません。しばらくしてからもう一度お試しください。"
 }

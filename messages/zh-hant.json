@@ -58,5 +58,10 @@
 	"experience_placeholder": "寫下你的回應…",
 	"experience_send": "傳送",
 	"experience_stop": "停止生成",
+	"experience_new": "新的體驗",
+	"experience_history": "體驗記錄",
+	"experience_history_title": "體驗記錄",
+	"experience_history_empty": "暫無體驗記錄",
+	"experience_turn_unit": "輪",
 	"experience_error": "體驗暫時無法繼續，請稍後再試。"
 }

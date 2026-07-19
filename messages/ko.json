@@ -58,5 +58,10 @@
 	"experience_placeholder": "응답을 입력하세요…",
 	"experience_send": "보내기",
 	"experience_stop": "생성 중지",
+	"experience_new": "새로운 체험",
+	"experience_history": "체험 기록",
+	"experience_history_title": "체험 기록",
+	"experience_history_empty": "아직 체험 기록이 없습니다",
+	"experience_turn_unit": "회",
 	"experience_error": "현재 체험을 계속할 수 없습니다. 잠시 후 다시 시도해 주세요."
 }

@@ -5,14 +5,17 @@ import { FolioStreamParser, parseFolioResponse } from '$lib/server/folio/experie
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
 import {
+	addAssistantFolioRunMessage,
 	addFolioRunMessage,
 	createFolioRun,
 	deleteFolioRun,
 	deleteFolioRunMessage,
 	getExperienceFolio,
+	getLatestFolioRunWithMessages,
 	getFolioRun,
 	getFolioRunMessages,
-	touchFolioRun,
+	getFolioRuns,
+	getFolioRunWithMessages,
 	type ExperienceFolio
 } from '$lib/server/folio/experience/repository';
 
@@ -84,6 +87,51 @@ function client() {
 	return new OpenAI({ apiKey: env.DEEPSEEK_API_KEY, baseURL: 'https://api.deepseek.com' });
 }
 
+function summarizeRuns(runs: Awaited<ReturnType<typeof getFolioRuns>>) {
+	return runs.map((run) => ({
+		id: run.id,
+		updatedAt: run.updatedAt.toISOString(),
+		turnCount: run.turnCount
+	}));
+}
+
+function serializeFolioRun(run: NonNullable<Awaited<ReturnType<typeof getFolioRunWithMessages>>>) {
+	let options: string[] = [];
+	let ended = false;
+	const messages = run.messages.map((message) => {
+		if (message.role === 'user') {
+			return { id: message.id, role: 'user' as const, content: message.content };
+		}
+		const response = parseFolioResponse(message.content);
+		options = response.options;
+		ended = response.ended;
+		return { id: message.id, role: 'assistant' as const, content: response.body };
+	});
+
+	return { id: run.id, messages, options, ended };
+}
+
+export async function getSavedFolioExperience(userId: string, folioId: string, runId: string) {
+	const run = await getFolioRunWithMessages(userId, runId, folioId);
+	return run ? serializeFolioRun(run) : null;
+}
+
+export async function listFolioExperienceRuns(userId: string, folioId: string) {
+	return summarizeRuns(await getFolioRuns(userId, folioId));
+}
+
+export async function getFolioExperiencePage(userId: string, folioId: string, language: Locale) {
+	const [folio, currentRun] = await Promise.all([
+		getExperienceFolio(folioId, language),
+		getLatestFolioRunWithMessages(userId, folioId)
+	]);
+	if (!folio) return null;
+	return {
+		folio: { id: folio.id, title: folio.title },
+		current: currentRun ? serializeFolioRun(currentRun) : null
+	};
+}
+
 async function streamReply({
 	userId,
 	runId,
@@ -152,8 +200,7 @@ async function streamReply({
 					if (tail) controller.enqueue(encoder.encode(sse({ type: 'delta', delta: tail })));
 				}
 
-				await addFolioRunMessage(userId, runId, 'assistant', parser.rawContent());
-				await touchFolioRun(userId, runId);
+				await addAssistantFolioRunMessage(userId, runId, parser.rawContent());
 				assistantWritten = true;
 				if (response.options.length)
 					controller.enqueue(encoder.encode(sse({ type: 'options', options: response.options })));

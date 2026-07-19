@@ -58,5 +58,10 @@
 	"experience_placeholder": "Écrivez votre réponse…",
 	"experience_send": "Envoyer",
 	"experience_stop": "Arrêter la génération",
+	"experience_new": "Nouvelle expérience",
+	"experience_history": "Historique des expériences",
+	"experience_history_title": "Historique des expériences",
+	"experience_history_empty": "Aucune expérience précédente",
+	"experience_turn_unit": "tours",
 	"experience_error": "L’expérience ne peut pas continuer pour le moment. Veuillez réessayer dans quelques instants."
 }

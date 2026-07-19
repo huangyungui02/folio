@@ -3,17 +3,31 @@
 	import type { Pathname } from '$app/types';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
+	import * as Drawer from '$lib/components/ui/drawer';
 	import { Separator } from '$lib/components/ui/separator';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
+	import { IsMobile } from '$lib/hooks/is-mobile.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import History from '@lucide/svelte/icons/history';
+	import Plus from '@lucide/svelte/icons/plus';
 	import Square from '@lucide/svelte/icons/square';
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	type Message = { id: string; role: 'user' | 'assistant'; content: string };
+	type RunSummary = { id: string; updatedAt: string; turnCount: number };
+	type SavedRun = {
+		id: string;
+		messages: Message[];
+		options: string[];
+		ended: boolean;
+	};
+	const relativeTimeUnits = ['second', 'minute', 'hour', 'day', 'week', 'month', 'year'] as const;
+	const relativeTimeDivisors = [60, 60, 24, 7, 4.345, 12] as const;
 	type StreamEvent =
 		| { type: 'ready'; runId: string }
 		| { type: 'delta'; delta: string }
@@ -24,18 +38,30 @@
 	let { data }: PageProps = $props();
 	const folio = $derived(data.folio);
 	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
-	let messages = $state<Message[]>([]);
-	let options = $state<string[]>([]);
-	let runId = $state<string | null>(null);
+	// These values seed local, user-editable experience state once when the page opens.
+	// svelte-ignore state_referenced_locally
+	const initialCurrent = data.current;
+	let messages = $state<Message[]>(initialCurrent?.messages ?? []);
+	let options = $state<string[]>(initialCurrent?.options ?? []);
+	let runId = $state<string | null>(initialCurrent?.id ?? null);
+	let history = $state.raw<RunSummary[]>([]);
 	let draft = $state('');
-	let isStreaming = $state(true);
-	let isEnded = $state(false);
+	let isStreaming = $state(!initialCurrent);
+	let isLoadingRun = $state(false);
+	let isHistoryLoading = $state(false);
+	let historyOpen = $state(false);
+	let isEnded = $state(initialCurrent?.ended ?? false);
 	let requestError = $state<string | null>(null);
+	let historyError = $state<string | null>(null);
 	let chatEnd = $state<HTMLElement | null>(null);
 	let activeRequest = $state<AbortController | null>(null);
+	let relativeTimeFormatter = $state.raw<Intl.RelativeTimeFormat | null>(null);
+	const isMobile = new IsMobile();
+	const isBusy = $derived(isStreaming || isLoadingRun);
 
 	onMount(() => {
-		void streamReply('start');
+		relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+		if (!initialCurrent) void streamReply('start');
 		return () => activeRequest?.abort();
 	});
 
@@ -100,6 +126,46 @@
 		return body?.message ?? m.experience_error();
 	}
 
+	async function refreshHistory() {
+		isHistoryLoading = true;
+		historyError = null;
+		try {
+			const response = await fetch(localizedHref(`/api/folio/${folio.id}/experience/runs`));
+			if (!response.ok) throw new Error(await responseError(response));
+			history = (await response.json()) as RunSummary[];
+		} catch (error) {
+			historyError = error instanceof Error ? error.message : m.experience_error();
+		} finally {
+			isHistoryLoading = false;
+		}
+	}
+
+	function openHistory() {
+		historyOpen = true;
+		void refreshHistory();
+	}
+
+	async function loadRun(id: string) {
+		if (isBusy) return;
+		isLoadingRun = true;
+		requestError = null;
+		try {
+			const response = await fetch(localizedHref(`/api/folio/${folio.id}/experience/runs/${id}`));
+			if (!response.ok) throw new Error(await responseError(response));
+			const run = (await response.json()) as SavedRun;
+			messages = run.messages;
+			options = run.options;
+			runId = run.id;
+			isEnded = run.ended;
+			draft = '';
+			historyOpen = false;
+		} catch (error) {
+			requestError = error instanceof Error ? error.message : m.experience_error();
+		} finally {
+			isLoadingRun = false;
+		}
+	}
+
 	async function consumeStream(
 		stream: ReadableStream<Uint8Array>,
 		onEvent: (event: StreamEvent) => void
@@ -127,6 +193,33 @@
 		void streamReply('messages', message);
 	}
 
+	function startNew() {
+		if (isBusy) return;
+		messages = [];
+		options = [];
+		runId = null;
+		draft = '';
+		isEnded = false;
+		requestError = null;
+		historyOpen = false;
+		void streamReply('start');
+	}
+
+	function formatHistoryTime(value: string) {
+		if (!relativeTimeFormatter) return '';
+		let amount = (new Date(value).getTime() - Date.now()) / 1000;
+		let unit = 0;
+		while (unit < relativeTimeDivisors.length && Math.abs(amount) >= relativeTimeDivisors[unit]) {
+			amount /= relativeTimeDivisors[unit];
+			unit += 1;
+		}
+		return relativeTimeFormatter.format(Math.round(amount), relativeTimeUnits[unit]);
+	}
+
+	function formatTurnCount(value: number) {
+		return `${value} ${m.experience_turn_unit()}`;
+	}
+
 	function stop() {
 		activeRequest?.abort();
 	}
@@ -136,7 +229,7 @@
 
 <main class="min-h-screen bg-background pb-40 text-foreground">
 	<header class="sticky top-0 z-20 border-b border-border/30 bg-background/85 backdrop-blur-md">
-		<div class="mx-auto flex h-16 max-w-3xl items-center px-5 sm:px-8">
+		<div class="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-5 sm:px-8">
 			<div class="flex min-w-0 items-center gap-4">
 				<Button
 					variant="ghost"
@@ -149,8 +242,73 @@
 				</Button>
 				<span class="truncate font-serif text-lg font-semibold tracking-wide">{folio.title}</span>
 			</div>
+			<div class="flex shrink-0 items-center gap-1">
+				<Button
+					variant="ghost"
+					size="icon"
+					class="rounded-full"
+					disabled={isBusy}
+					onclick={startNew}
+					aria-label={m.experience_new()}
+					title={m.experience_new()}
+				>
+					<Plus />
+				</Button>
+				<Button
+					variant="ghost"
+					size="icon"
+					class="rounded-full"
+					disabled={isBusy}
+					onclick={openHistory}
+					aria-label={m.experience_history()}
+					title={m.experience_history()}
+				>
+					<History />
+				</Button>
+			</div>
 		</div>
 	</header>
+
+	<Drawer.Root bind:open={historyOpen} direction={isMobile.current ? 'bottom' : 'right'}>
+		<Drawer.Content class="w-full">
+			<Drawer.Header>
+				<Drawer.Title class="font-serif text-lg">{m.experience_history_title()}</Drawer.Title>
+			</Drawer.Header>
+			<div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-4">
+				{#if isHistoryLoading && !history.length}
+					<div class="flex flex-1 items-center justify-center py-12">
+						<Spinner />
+					</div>
+				{:else if historyError && !history.length}
+					<p class="px-4 py-8 text-center text-sm text-muted-foreground">{historyError}</p>
+				{:else if !history.length}
+					<p class="px-4 py-8 text-center text-sm text-muted-foreground">
+						{m.experience_history_empty()}
+					</p>
+				{:else}
+					{#each history as run, index (run.id)}
+						<Button
+							variant={run.id === runId ? 'secondary' : 'ghost'}
+							class="h-auto w-full justify-between px-4 py-5"
+							onclick={() => loadRun(run.id)}
+							aria-current={run.id === runId ? 'true' : undefined}
+						>
+							<span class="flex items-center gap-3">
+								<span
+									class="size-1.5 rounded-full bg-primary opacity-0 transition-opacity data-[current=true]:opacity-100"
+									data-current={run.id === runId}
+									aria-hidden="true"
+								></span>
+								<span>{formatHistoryTime(run.updatedAt)}</span>
+							</span>
+							<span class="text-muted-foreground">{formatTurnCount(run.turnCount)}</span>
+						</Button>
+						{#if index < history.length - 1}<Separator />{/if}
+					{/each}
+				{/if}
+			</div>
+		</Drawer.Content>
+	</Drawer.Root>
 
 	<div class="mx-auto flex min-h-[calc(100vh-4rem)] max-w-2xl flex-col px-5 pt-10 sm:px-8">
 		<section class="flex flex-col gap-9" aria-live="polite" aria-busy={isStreaming}>
@@ -248,7 +406,7 @@
 						bind:value={draft}
 						rows={1}
 						placeholder={m.experience_placeholder()}
-						disabled={isStreaming || !runId}
+						disabled={isBusy || !runId}
 						class="min-h-[40px] max-h-32 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
 					/>
 					{#if isStreaming}<Button

@@ -58,5 +58,10 @@
 	"experience_placeholder": "写下你的回应…",
 	"experience_send": "发送",
 	"experience_stop": "停止生成",
+	"experience_new": "新的体验",
+	"experience_history": "体验记录",
+	"experience_history_title": "体验记录",
+	"experience_history_empty": "暂无体验记录",
+	"experience_turn_unit": "轮",
 	"experience_error": "体验暂时无法继续，请稍后再试。"
 }

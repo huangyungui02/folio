@@ -58,5 +58,10 @@
 	"experience_placeholder": "Schreibe deine Antwort…",
 	"experience_send": "Senden",
 	"experience_stop": "Generierung stoppen",
+	"experience_new": "Neues Erlebnis",
+	"experience_history": "Erlebnisverlauf",
+	"experience_history_title": "Erlebnisverlauf",
+	"experience_history_empty": "Noch keine Erlebnisse",
+	"experience_turn_unit": "Runden",
 	"experience_error": "Das Erlebnis kann derzeit nicht fortgesetzt werden. Bitte versuche es gleich noch einmal."
 }
