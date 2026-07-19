@@ -58,17 +58,14 @@
 			class="absolute inset-x-0 top-0 z-10 flex h-20 items-center justify-between px-6 sm:px-10 lg:px-16"
 		>
 			<Button
-				variant="ghost"
+				variant="glass"
 				size="icon"
 				href={localizedHref('/')}
-				class="rounded-full border border-border/20 bg-background/40 shadow-sm backdrop-blur-md transition-all hover:scale-105 hover:bg-background/60"
+				class="rounded-full"
 				aria-label={m.folio_back()}><ArrowLeft /></Button
 			>
-			<Button
-				variant="ghost"
-				size="icon"
-				class="rounded-full border border-border/20 bg-background/40 shadow-sm backdrop-blur-md"
-				aria-label={m.folio_bookmark()}><Bookmark /></Button
+			<Button variant="glass" size="icon" class="rounded-full" aria-label={m.folio_bookmark()}
+				><Bookmark /></Button
 			>
 		</header>
 	</div>

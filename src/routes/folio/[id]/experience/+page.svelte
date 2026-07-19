@@ -232,7 +232,7 @@
 		<div class="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-5 sm:px-8">
 			<div class="flex min-w-0 items-center gap-4">
 				<Button
-					variant="ghost"
+					variant="glass"
 					size="icon"
 					href={localizedHref(`/folio/${folio.id}`)}
 					class="rounded-full"
@@ -244,7 +244,7 @@
 			</div>
 			<div class="flex shrink-0 items-center gap-1">
 				<Button
-					variant="ghost"
+					variant="glass"
 					size="icon"
 					class="rounded-full"
 					disabled={isBusy}
@@ -255,7 +255,7 @@
 					<Plus />
 				</Button>
 				<Button
-					variant="ghost"
+					variant="glass"
 					size="icon"
 					class="rounded-full"
 					disabled={isBusy}
@@ -395,7 +395,7 @@
 			class="fixed inset-x-0 bottom-6 z-30 mx-auto w-[calc(100%-2rem)] max-w-2xl sm:w-[calc(100%-4rem)]"
 		>
 			<form
-				class="rounded-2xl border border-border/40 bg-background/85 p-2.5 shadow-lg backdrop-blur-md"
+				class="rounded-[30px] border border-border/40 bg-background/85 p-2.5 shadow-lg backdrop-blur-md"
 				onsubmit={(event) => {
 					event.preventDefault();
 					send(draft);

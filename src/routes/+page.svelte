@@ -162,7 +162,9 @@
 							>{m.account_sign_in()}</Button
 						>
 					{/if}
-					<Button variant="ghost" size="icon-sm" aria-label={m.nav_menu()}><Menu /></Button>
+					<Button variant="glass" size="icon-sm" class="rounded-full" aria-label={m.nav_menu()}
+						><Menu /></Button
+					>
 				</div>
 			</header>
 

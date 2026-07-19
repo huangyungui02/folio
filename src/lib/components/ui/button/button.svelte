@@ -8,6 +8,8 @@
 		variants: {
 			variant: {
 				default: 'bg-primary text-primary-foreground hover:bg-primary/80',
+				glass:
+					'border-border/20 bg-background/40 shadow-sm backdrop-blur-md hover:scale-105 hover:bg-background/60',
 				outline:
 					'border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground shadow-xs',
 				secondary:
