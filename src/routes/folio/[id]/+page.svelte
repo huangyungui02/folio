@@ -1,15 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
-	import type { SubmitFunction } from '@sveltejs/kit';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
+	import BookmarkButton from '$lib/components/bookmark-button.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Badge } from '$lib/components/ui/badge';
@@ -20,7 +18,6 @@
 	let expandedSoulerIds = $state<string[]>([]);
 	let authOpen = $state(false);
 	let authIntent = $state<'bookmark' | 'experience'>('experience');
-	let bookmarkPending = $state(false);
 	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 	const experienceHref = $derived(localizedHref(`/folio/${data.folio.id}/experience`));
 
@@ -31,21 +28,8 @@
 	}
 
 	function enterExperience() {
-		void goto(experienceHref);
+		void goto(resolve(experienceHref as Pathname));
 	}
-
-	const enhanceBookmark: SubmitFunction = () => {
-		bookmarkPending = true;
-
-		return async ({ update }) => {
-			try {
-				await update({ reset: false });
-			} finally {
-				bookmarkPending = false;
-			}
-		};
-	};
-
 	function handleAuthSuccess() {
 		if (authIntent === 'experience') enterExperience();
 	}
@@ -70,38 +54,17 @@
 				class="rounded-full"
 				aria-label={m.folio_back()}><ArrowLeft /></Button
 			>
-			{#if data.user}
-				<form method="POST" action="?/setBookmark" use:enhance={enhanceBookmark}>
-					<input type="hidden" name="folioId" value={data.folio.id} />
-					<input type="hidden" name="bookmarked" value={String(!data.folio.isBookmarked)} />
-					<Button
-						type="submit"
-						variant="glass"
-						size="icon"
-						class="rounded-full"
-						disabled={bookmarkPending}
-						aria-label={m.folio_bookmark()}
-						aria-pressed={data.folio.isBookmarked}
-					>
-						<Bookmark fill={data.folio.isBookmarked ? 'currentColor' : 'none'} />
-					</Button>
-				</form>
-			{:else}
-				<Button
-					type="button"
-					variant="glass"
-					size="icon"
-					class="rounded-full"
-					onclick={() => {
-						authIntent = 'bookmark';
-						authOpen = true;
-					}}
-					aria-label={m.folio_bookmark()}
-					aria-pressed="false"
-				>
-					<Bookmark />
-				</Button>
-			{/if}
+			<BookmarkButton
+				folioId={data.folio.id}
+				initialBookmarked={data.folio.isBookmarked}
+				authenticated={Boolean(data.user)}
+				variant="glass"
+				class="rounded-full"
+				onunauthenticated={() => {
+					authIntent = 'bookmark';
+					authOpen = true;
+				}}
+			/>
 		</div>
 	</header>
 

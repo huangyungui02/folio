@@ -23,6 +23,7 @@
 	"home_empty_themes": "发布新的 Folio 后，主题将在这里出现。",
 	"folio_back": "返回 Folio",
 	"folio_bookmark": "收藏",
+	"bookmark_update_error": "书签更新失败，请稍后重试。",
 	"folio_themes": "主题",
 	"folio_about": "体验简介",
 	"folio_related": "关联人物",

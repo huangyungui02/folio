@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Pathname } from '$app/types';
-	import type { SubmitFunction } from '@sveltejs/kit';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -19,6 +18,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import { Separator } from '$lib/components/ui/separator';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
+	import BookmarkButton from '$lib/components/bookmark-button.svelte';
 	import FolioMark from '$lib/components/folio-mark.svelte';
 	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
@@ -26,7 +26,6 @@
 
 	let { data }: { data: PageData } = $props();
 	let authOpen = $state(page.url.searchParams.get('auth') === 'sign-in');
-	let pendingBookmarkIds = $state<string[]>([]);
 
 	const accountLabel = $derived(data.user?.email ?? m.account_sign_in());
 	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
@@ -35,20 +34,6 @@
 		{ label: m.nav_bookmarks(), icon: Bookmark },
 		{ label: m.nav_history(), icon: History }
 	];
-
-	function enhanceBookmark(folioId: string): SubmitFunction {
-		return () => {
-			pendingBookmarkIds = [...pendingBookmarkIds, folioId];
-
-			return async ({ update }) => {
-				try {
-					await update({ reset: false });
-				} finally {
-					pendingBookmarkIds = pendingBookmarkIds.filter((id) => id !== folioId);
-				}
-			};
-		};
-	}
 </script>
 
 <svelte:head>
@@ -283,40 +268,15 @@
 										</div>{/if}</Card.Content
 								>
 							</a>
-							{#if data.user}
-								<form
-									method="POST"
-									action="?/setBookmark"
-									use:enhance={enhanceBookmark(folio.id)}
-									class="absolute right-3 top-3"
-								>
-									<input type="hidden" name="folioId" value={folio.id} />
-									<input type="hidden" name="bookmarked" value={String(!folio.isBookmarked)} />
-									<Button
-										type="submit"
-										variant="ghost"
-										size="icon"
-										class="rounded-full bg-background/75 text-foreground shadow-xs backdrop-blur hover:bg-background/90"
-										disabled={pendingBookmarkIds.includes(folio.id)}
-										aria-label={m.folio_bookmark()}
-										aria-pressed={folio.isBookmarked}
-									>
-										<Bookmark fill={folio.isBookmarked ? 'currentColor' : 'none'} />
-									</Button>
-								</form>
-							{:else}
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon"
-									class="absolute right-3 top-3 rounded-full bg-background/75 text-foreground shadow-xs backdrop-blur hover:bg-background/90"
-									onclick={() => (authOpen = true)}
-									aria-label={m.folio_bookmark()}
-									aria-pressed="false"
-								>
-									<Bookmark />
-								</Button>
-							{/if}
+							<div class="absolute right-3 top-3">
+								<BookmarkButton
+									folioId={folio.id}
+									initialBookmarked={folio.isBookmarked}
+									authenticated={Boolean(data.user)}
+									onunauthenticated={() => (authOpen = true)}
+									class="rounded-full bg-background/75 text-foreground shadow-xs backdrop-blur hover:bg-background/90"
+								/>
+							</div>
 						</Card.Root>
 					{:else}<p
 							class="col-span-full rounded-xl border border-dashed bg-card/40 p-8 text-center text-sm text-muted-foreground"

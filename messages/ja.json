@@ -23,6 +23,7 @@
 	"home_empty_themes": "新しい Folio が公開されると、ここにテーマが表示されます。",
 	"folio_back": "Folio に戻る",
 	"folio_bookmark": "ブックマーク",
+	"bookmark_update_error": "ブックマークを更新できませんでした。もう一度お試しください。",
 	"folio_themes": "テーマ",
 	"folio_about": "この体験について",
 	"folio_related": "関連する思想家",

@@ -23,6 +23,7 @@
 	"home_empty_themes": "Les thèmes apparaîtront ici à mesure que de nouveaux Folios seront publiés.",
 	"folio_back": "Retour au Folio",
 	"folio_bookmark": "Ajouter aux signets",
+	"bookmark_update_error": "Impossible de mettre à jour le signet. Veuillez réessayer.",
 	"folio_themes": "Thèmes",
 	"folio_about": "À propos de cette expérience",
 	"folio_related": "Penseurs associés",
