@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { folios } from '$lib/server/folio/schema';
 import { folioBookmarks } from './schema';
@@ -10,6 +10,16 @@ export async function findBookmarkedFolioIds(userId: string, folioIds: string[])
 		.select({ folioId: folioBookmarks.folioId })
 		.from(folioBookmarks)
 		.where(and(eq(folioBookmarks.userId, userId), inArray(folioBookmarks.folioId, folioIds)));
+
+	return rows.map((row) => row.folioId);
+}
+
+export async function findAllBookmarkedFolioIds(userId: string) {
+	const rows = await db
+		.select({ folioId: folioBookmarks.folioId })
+		.from(folioBookmarks)
+		.where(eq(folioBookmarks.userId, userId))
+		.orderBy(desc(folioBookmarks.createdAt));
 
 	return rows.map((row) => row.folioId);
 }

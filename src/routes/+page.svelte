@@ -1,39 +1,24 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Pathname } from '$app/types';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import Compass from '@lucide/svelte/icons/compass';
-	import History from '@lucide/svelte/icons/history';
-	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import * as Avatar from '$lib/components/ui/avatar';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
-	import { Separator } from '$lib/components/ui/separator';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
-	import BookmarkButton from '$lib/components/bookmark-button.svelte';
+	import FolioCardGrid from '$lib/components/folio-card-grid.svelte';
 	import FolioMark from '$lib/components/folio-mark.svelte';
-	import LanguageToggle from '$lib/components/language-toggle.svelte';
-	import ThemeToggle from '$lib/components/theme-toggle.svelte';
+	import FolioSidebar from '$lib/components/folio-sidebar.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	let authOpen = $state(page.url.searchParams.get('auth') === 'sign-in');
 
-	const accountLabel = $derived(data.user?.email ?? m.account_sign_in());
 	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
-	const navItems = [
-		{ label: m.nav_explore(), icon: Compass, active: true },
-		{ label: m.nav_bookmarks(), icon: Bookmark },
-		{ label: m.nav_history(), icon: History }
-	];
 </script>
 
 <svelte:head>
@@ -43,99 +28,7 @@
 
 <main class="min-h-screen bg-background text-foreground lg:h-screen lg:overflow-hidden">
 	<div class="mx-auto flex min-h-screen w-full max-w-[1720px] lg:h-screen">
-		<aside
-			class="hidden w-64 shrink-0 border-r bg-sidebar/90 px-8 py-10 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden"
-		>
-			<div class="flex flex-col">
-				<a
-					class="flex items-center gap-2.5 font-serif text-4xl font-semibold tracking-normal"
-					href={resolve(localizeHref('/') as Pathname)}
-				>
-					<span class="size-9 text-foreground flex items-center justify-center">
-						<FolioMark />
-					</span>
-					<span>Folio</span>
-				</a>
-				<p class="mt-2.5 text-[13px] tracking-widest text-muted-foreground/80 pl-0.5">
-					{m.site_tagline()}
-				</p>
-			</div>
-
-			<nav class="mt-10 flex flex-col gap-2" aria-label="Folio">
-				{#each navItems as item (item.label)}
-					{@const Icon = item.icon}
-					<a
-						class={[
-							'flex h-12 items-center gap-4 rounded-xl px-4 text-[15px] transition-colors',
-							item.active
-								? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
-								: 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
-						]}
-						href={resolve(localizeHref('/') as Pathname)}
-					>
-						<Icon strokeWidth={1.7} />
-						<span>{item.label}</span>
-					</a>
-				{/each}
-			</nav>
-
-			<Separator class="mt-auto bg-border/25" />
-			<div class="mt-4 flex flex-col gap-2">
-				<div class="flex items-center justify-between px-2">
-					<ThemeToggle variant="ghost" />
-					<LanguageToggle />
-				</div>
-
-				{#if data.user}
-					<div
-						class="flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-sidebar-accent/60 transition-all duration-300"
-					>
-						<div class="flex min-w-0 items-center gap-2.5 pl-0.5">
-							<Avatar.Root class="size-9 border border-border/20">
-								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground"
-									>{accountInitial}</Avatar.Fallback
-								>
-							</Avatar.Root>
-							<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
-						</div>
-						<form method="POST" action="?/signOut" use:enhance class="shrink-0">
-							<Button
-								type="submit"
-								variant="ghost"
-								size="icon"
-								class="size-9 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-250"
-								aria-label={m.account_sign_out()}
-							>
-								<LogOut class="size-[17px]" strokeWidth={1.8} />
-							</Button>
-						</form>
-					</div>
-				{:else}
-					<button
-						type="button"
-						onclick={() => (authOpen = true)}
-						class="group flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-sidebar-accent/60 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						<div class="flex min-w-0 items-center gap-2.5 pl-0.5">
-							<Avatar.Root
-								class="size-9 border border-border/20 transition-transform duration-300 group-hover:scale-105"
-							>
-								<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground"
-									>{accountInitial}</Avatar.Fallback
-								>
-							</Avatar.Root>
-							<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
-						</div>
-						<div class="size-9 flex items-center justify-center shrink-0">
-							<ArrowRight
-								class="size-4 text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground"
-								strokeWidth={1.8}
-							/>
-						</div>
-					</button>
-				{/if}
-			</div>
-		</aside>
+		<FolioSidebar user={data.user} active="explore" onunauthenticated={() => (authOpen = true)} />
 
 		<section
 			class="min-w-0 flex-1 px-4 py-4 sm:px-6 lg:h-screen lg:overflow-y-auto lg:px-8 lg:py-6"
@@ -227,63 +120,12 @@
 						>{m.home_view_all()}<ArrowRight data-icon="inline-end" strokeWidth={1.7} /></Button
 					>
 				</div>
-				<div
-					class="grid grid-cols-1 justify-center gap-6 sm:grid-cols-[repeat(auto-fit,minmax(280px,320px))]"
-				>
-					{#each data.content.folios as folio (folio.id)}
-						<Card.Root
-							class="group relative overflow-hidden rounded-xl border border-border/40 bg-card/60 py-0 backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-border/70 hover:shadow-md"
-						>
-							<a
-								class="block focus-visible:outline-none"
-								href={resolve(localizeHref(`/folio/${folio.id}`) as Pathname)}
-							>
-								<div class="relative aspect-4/3 w-full overflow-hidden bg-muted">
-									{#if folio.coverUrl}<img
-											src={folio.coverUrl}
-											alt={folio.title}
-											class="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-										/>{:else}<div
-											class="flex size-full items-center justify-center bg-secondary/40 px-6 text-center"
-										>
-											<span class="font-serif text-2xl text-muted-foreground">{folio.title}</span>
-										</div>{/if}
-								</div>
-								<Card.Content class="pb-5 pt-4"
-									><h3 class="truncate font-serif text-xl font-semibold leading-7">
-										{folio.title}
-									</h3>
-									{#if folio.subtitle}<p
-											class="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground"
-										>
-											{folio.subtitle}
-										</p>{/if}{#if folio.tags.length}<div
-											class="mt-4 flex flex-nowrap gap-2 overflow-hidden"
-										>
-											{#each folio.tags as tag (tag)}<Badge
-													variant="secondary"
-													class="shrink-0 rounded-full border border-border/10 bg-secondary/50 px-2 py-0.5 text-[11px]"
-													>{tag}</Badge
-												>{/each}
-										</div>{/if}</Card.Content
-								>
-							</a>
-							<div class="absolute right-3 top-3">
-								<BookmarkButton
-									folioId={folio.id}
-									initialBookmarked={folio.isBookmarked}
-									authenticated={Boolean(data.user)}
-									onunauthenticated={() => (authOpen = true)}
-									class="rounded-full bg-background/75 text-foreground shadow-xs backdrop-blur hover:bg-background/90"
-								/>
-							</div>
-						</Card.Root>
-					{:else}<p
-							class="col-span-full rounded-xl border border-dashed bg-card/40 p-8 text-center text-sm text-muted-foreground"
-						>
-							{m.home_empty_folios()}
-						</p>{/each}
-				</div>
+				<FolioCardGrid
+					folios={data.content.folios}
+					authenticated={Boolean(data.user)}
+					emptyLabel={m.home_empty_folios()}
+					onunauthenticated={() => (authOpen = true)}
+				/>
 			</section>
 		</section>
 	</div>

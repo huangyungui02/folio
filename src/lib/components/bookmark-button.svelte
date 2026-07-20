@@ -14,6 +14,7 @@
 		authenticated,
 		variant = 'ghost',
 		class: className,
+		invalidateOnSuccess = false,
 		onunauthenticated
 	}: {
 		folioId: string;
@@ -21,6 +22,7 @@
 		authenticated: boolean;
 		variant?: ButtonVariant;
 		class?: string;
+		invalidateOnSuccess?: boolean;
 		onunauthenticated: () => void;
 	} = $props();
 
@@ -36,7 +38,10 @@
 
 		return async ({ result }) => {
 			pending = false;
-			if (result.type === 'success') return;
+			if (result.type === 'success') {
+				if (invalidateOnSuccess) await invalidateAll();
+				return;
+			}
 
 			bookmarked = previous;
 			if (result.type === 'failure' && result.status === 401) {
