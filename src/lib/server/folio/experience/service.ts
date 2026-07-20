@@ -1,9 +1,9 @@
 import { env } from '$env/dynamic/private';
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import { FolioStreamParser, parseFolioResponse } from '$lib/server/folio/experience/protocol';
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
+import { parseFolioResponseMetadata } from '$lib/server/folio/experience/protocol';
 import {
 	addAssistantFolioRunMessage,
 	addFolioRunMessage,
@@ -96,19 +96,17 @@ function summarizeRuns(runs: Awaited<ReturnType<typeof getFolioRuns>>) {
 }
 
 function serializeFolioRun(run: NonNullable<Awaited<ReturnType<typeof getFolioRunWithMessages>>>) {
-	let options: string[] = [];
-	let ended = false;
-	const messages = run.messages.map((message) => {
-		if (message.role === 'user') {
-			return { id: message.id, role: 'user' as const, content: message.content };
-		}
-		const response = parseFolioResponse(message.content);
-		options = response.options;
-		ended = response.ended;
-		return { id: message.id, role: 'assistant' as const, content: response.body };
-	});
-
-	return { id: run.id, messages, options, ended };
+	const lastAssistantMessage = run.messages.findLast((message) => message.role === 'assistant');
+	const metadata = parseFolioResponseMetadata(lastAssistantMessage?.content ?? '');
+	return {
+		id: run.id,
+		messages: run.messages.map((message) => ({
+			id: message.id,
+			role: message.role as 'user' | 'assistant',
+			content: message.content
+		})),
+		...metadata
+	};
 }
 
 export async function getSavedFolioExperience(userId: string, folioId: string, runId: string) {
@@ -165,6 +163,11 @@ async function streamReply({
 
 				const messages: ChatCompletionMessageParam[] = [
 					{ role: 'system', content: systemPrompt(folio.prompt, language) },
+					...(persistUserMessage
+						? ([
+								{ role: 'user', content: startMessages[language] }
+							] satisfies ChatCompletionMessageParam[])
+						: []),
 					...history.map(
 						(message) =>
 							({ role: message.role, content: message.content }) as ChatCompletionMessageParam
@@ -184,27 +187,20 @@ async function streamReply({
 					{ signal }
 				);
 
-				const parser = new FolioStreamParser();
+				const rawChunks: string[] = [];
 				for await (const chunk of completion) {
 					const delta = chunk.choices[0]?.delta.content;
 					if (!delta) continue;
-					const visibleDelta = parser.push(delta);
-					if (visibleDelta)
-						controller.enqueue(encoder.encode(sse({ type: 'delta', delta: visibleDelta })));
+					rawChunks.push(delta);
+					controller.enqueue(encoder.encode(sse({ type: 'delta', delta })));
 				}
 
-				const response = parseFolioResponse(parser.rawContent());
-				const streamedContent = parser.visibleContent();
-				if (response.body.startsWith(streamedContent)) {
-					const tail = response.body.slice(streamedContent.length);
-					if (tail) controller.enqueue(encoder.encode(sse({ type: 'delta', delta: tail })));
-				}
-
-				await addAssistantFolioRunMessage(userId, runId, parser.rawContent());
+				const rawContent = rawChunks.join('');
+				await addAssistantFolioRunMessage(userId, runId, rawContent);
 				assistantWritten = true;
-				if (response.options.length)
-					controller.enqueue(encoder.encode(sse({ type: 'options', options: response.options })));
-				controller.enqueue(encoder.encode(sse({ type: 'done', runId, ended: response.ended })));
+				const metadata = parseFolioResponseMetadata(rawContent);
+				controller.enqueue(encoder.encode(sse({ type: 'options', options: metadata.options })));
+				controller.enqueue(encoder.encode(sse({ type: 'done', runId, ended: metadata.ended })));
 			} catch (error) {
 				if (!signal.aborted) {
 					console.error('Folio experience failed', error);

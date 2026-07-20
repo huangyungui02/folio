@@ -220,6 +220,11 @@
 		return `${value} ${m.experience_turn_unit()}`;
 	}
 
+	function visibleAssistantContent(content: string) {
+		const markerIndex = content.search(/<options>|<end>/i);
+		return content.slice(0, markerIndex < 0 ? undefined : markerIndex).trim();
+	}
+
 	function stop() {
 		activeRequest?.abort();
 	}
@@ -325,11 +330,11 @@
 							{message.content}
 						</div>
 					</div>
-				{:else if message.content}
+				{:else if visibleAssistantContent(message.content)}
 					<article
 						class="animate-in fade-in slide-in-from-bottom-4 whitespace-pre-wrap font-serif text-[17px] leading-[1.85] text-foreground/90 duration-500 sm:text-lg sm:leading-[1.95]"
 					>
-						{message.content}
+						{visibleAssistantContent(message.content)}
 					</article>
 				{:else if isStreaming}
 					<div
