@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Pathname } from '$app/types';
+	import type { SubmitFunction } from '@sveltejs/kit';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -25,15 +26,29 @@
 
 	let { data }: { data: PageData } = $props();
 	let authOpen = $state(page.url.searchParams.get('auth') === 'sign-in');
+	let pendingBookmarkIds = $state<string[]>([]);
 
 	const accountLabel = $derived(data.user?.email ?? m.account_sign_in());
 	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
-	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 	const navItems = [
 		{ label: m.nav_explore(), icon: Compass, active: true },
 		{ label: m.nav_bookmarks(), icon: Bookmark },
 		{ label: m.nav_history(), icon: History }
 	];
+
+	function enhanceBookmark(folioId: string): SubmitFunction {
+		return () => {
+			pendingBookmarkIds = [...pendingBookmarkIds, folioId];
+
+			return async ({ update }) => {
+				try {
+					await update({ reset: false });
+				} finally {
+					pendingBookmarkIds = pendingBookmarkIds.filter((id) => id !== folioId);
+				}
+			};
+		};
+	}
 </script>
 
 <svelte:head>
@@ -232,7 +247,7 @@
 				>
 					{#each data.content.folios as folio (folio.id)}
 						<Card.Root
-							class="group overflow-hidden rounded-xl border border-border/40 bg-card/60 py-0 backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-border/70 hover:shadow-md"
+							class="group relative overflow-hidden rounded-xl border border-border/40 bg-card/60 py-0 backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-border/70 hover:shadow-md"
 						>
 							<a
 								class="block focus-visible:outline-none"
@@ -248,10 +263,6 @@
 										>
 											<span class="font-serif text-2xl text-muted-foreground">{folio.title}</span>
 										</div>{/if}
-									<span
-										class="absolute right-3 top-3 inline-flex size-9 items-center justify-center rounded-full bg-background/75 text-foreground shadow-xs backdrop-blur"
-										><Bookmark /></span
-									>
 								</div>
 								<Card.Content class="pb-5 pt-4"
 									><h3 class="truncate font-serif text-xl font-semibold leading-7">
@@ -272,6 +283,40 @@
 										</div>{/if}</Card.Content
 								>
 							</a>
+							{#if data.user}
+								<form
+									method="POST"
+									action="?/setBookmark"
+									use:enhance={enhanceBookmark(folio.id)}
+									class="absolute right-3 top-3"
+								>
+									<input type="hidden" name="folioId" value={folio.id} />
+									<input type="hidden" name="bookmarked" value={String(!folio.isBookmarked)} />
+									<Button
+										type="submit"
+										variant="ghost"
+										size="icon"
+										class="rounded-full bg-background/75 text-foreground shadow-xs backdrop-blur hover:bg-background/90"
+										disabled={pendingBookmarkIds.includes(folio.id)}
+										aria-label={m.folio_bookmark()}
+										aria-pressed={folio.isBookmarked}
+									>
+										<Bookmark fill={folio.isBookmarked ? 'currentColor' : 'none'} />
+									</Button>
+								</form>
+							{:else}
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									class="absolute right-3 top-3 rounded-full bg-background/75 text-foreground shadow-xs backdrop-blur hover:bg-background/90"
+									onclick={() => (authOpen = true)}
+									aria-label={m.folio_bookmark()}
+									aria-pressed="false"
+								>
+									<Bookmark />
+								</Button>
+							{/if}
 						</Card.Root>
 					{:else}<p
 							class="col-span-full rounded-xl border border-dashed bg-card/40 p-8 text-center text-sm text-muted-foreground"
