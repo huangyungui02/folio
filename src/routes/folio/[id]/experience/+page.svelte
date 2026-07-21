@@ -221,7 +221,7 @@
 	}
 
 	function visibleAssistantContent(content: string) {
-		const markerIndex = content.search(/<options>|<end>/i);
+		const markerIndex = content.search(/<metadata>/i);
 		return content.slice(0, markerIndex < 0 ? undefined : markerIndex).trim();
 	}
 

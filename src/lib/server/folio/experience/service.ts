@@ -26,28 +26,22 @@ type StreamEvent =
 	| { type: 'done'; runId: string; ended: boolean }
 	| { type: 'error'; message: string };
 
-const outputFormat = `# 输出
-## 输出格式
-除了输出正文，在末尾还要给出 3 个用户可能做出的回应或选择，用于进一步交互。
-
-格式为：
+const outputFormat = `# 输出格式
+输出包含正文和metadata两部分，metadata包含options（三个用户可能做出的回应或选择，用于进一步交互），state（简短的当前状态的一句话概括，用于辅助上下文理解），输出示例为：
 \`\`\`
-这是一段正文的输出示例。
+这是一段正文的内容。
 
+<metadata>
 <options>
-<opt>这是第一个选项</opt>
-<opt>这是第二个选项</opt>
-<opt>这是第三个选项</opt>
+<opt>选项1</opt>
+<opt>选项2</opt>
+<opt>选项3</opt>
 </options>
+<state>当前状态的一句话概括</state>
+</metadata>
 \`\`\`
-
-## 结束输出
-当你觉得可以结束时，则不再输出options，而是：
-\`\`\`
-这是一段正文。
-
-<end>
-\`\`\``;
+**特别**：当你觉得可以结局时，则不用再输出metadata。
+`;
 
 const startMessages: Record<Locale, string> = {
 	en: 'Start',
@@ -180,7 +174,8 @@ async function streamReply({
 					{
 						model: 'deepseek-v4-flash',
 						messages,
-						temperature: 0.5,
+						temperature: 0.8,
+						top_p: 0.9,
 						stream: true,
 						extra_body: { thinking: { type: 'disabled' } }
 					},
