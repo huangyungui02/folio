@@ -3,25 +3,12 @@ const optionPattern = /<opt>(.*?)<\/opt>/gis;
 const metadataPattern =
 	/^<metadata>\s*<options>(.*?)<\/options>\s*<state>(.*?)<\/state>\s*<\/metadata>\s*$/is;
 
-export type FolioResponseMetadata = {
-	options: string[];
-	ended: boolean;
-};
-
-const continuingWithoutOptions = (): FolioResponseMetadata => ({
-	options: [],
-	ended: false
-});
-
-export function parseFolioResponseMetadata(rawContent: string): FolioResponseMetadata {
+export function parseFolioResponseOptions(rawContent: string): string[] {
 	const metadataIndex = rawContent.toLowerCase().lastIndexOf(METADATA_MARKER);
-	if (metadataIndex < 0) return { options: [], ended: true };
-	if (!rawContent.slice(0, metadataIndex).trim()) return continuingWithoutOptions();
+	if (metadataIndex < 0 || !rawContent.slice(0, metadataIndex).trim()) return [];
 	const metadataMatch = rawContent.slice(metadataIndex).match(metadataPattern);
-	if (!metadataMatch || !metadataMatch[2].trim()) return continuingWithoutOptions();
+	if (!metadataMatch || !metadataMatch[2].trim()) return [];
 
 	const options = [...metadataMatch[1].matchAll(optionPattern)].map((match) => match[1].trim());
-	return options.length === 3 && options.every(Boolean)
-		? { options, ended: false }
-		: continuingWithoutOptions();
+	return options.length === 3 && options.every(Boolean) ? options : [];
 }

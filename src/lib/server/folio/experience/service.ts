@@ -3,7 +3,7 @@ import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
-import { parseFolioResponseMetadata } from '$lib/server/folio/experience/protocol';
+import { parseFolioResponseOptions } from '$lib/server/folio/experience/protocol';
 import {
 	addAssistantFolioRunMessage,
 	addFolioRunMessage,
@@ -23,7 +23,7 @@ type StreamEvent =
 	| { type: 'ready'; runId: string }
 	| { type: 'delta'; delta: string }
 	| { type: 'options'; options: string[] }
-	| { type: 'done'; runId: string; ended: boolean }
+	| { type: 'done'; runId: string }
 	| { type: 'error'; message: string };
 
 const outputFormat = `# 输出格式
@@ -40,7 +40,6 @@ const outputFormat = `# 输出格式
 <state>当前状态的一句话概括</state>
 </metadata>
 \`\`\`
-**特别**：当你觉得可以结局时，则不用再输出metadata。
 `;
 
 const startMessages: Record<Locale, string> = {
@@ -91,7 +90,6 @@ function summarizeRuns(runs: Awaited<ReturnType<typeof getFolioRuns>>) {
 
 function serializeFolioRun(run: NonNullable<Awaited<ReturnType<typeof getFolioRunWithMessages>>>) {
 	const lastAssistantMessage = run.messages.findLast((message) => message.role === 'assistant');
-	const metadata = parseFolioResponseMetadata(lastAssistantMessage?.content ?? '');
 	return {
 		id: run.id,
 		messages: run.messages.map((message) => ({
@@ -99,7 +97,7 @@ function serializeFolioRun(run: NonNullable<Awaited<ReturnType<typeof getFolioRu
 			role: message.role as 'user' | 'assistant',
 			content: message.content
 		})),
-		...metadata
+		options: parseFolioResponseOptions(lastAssistantMessage?.content ?? '')
 	};
 }
 
@@ -193,9 +191,9 @@ async function streamReply({
 				const rawContent = rawChunks.join('');
 				await addAssistantFolioRunMessage(userId, runId, rawContent);
 				assistantWritten = true;
-				const metadata = parseFolioResponseMetadata(rawContent);
-				controller.enqueue(encoder.encode(sse({ type: 'options', options: metadata.options })));
-				controller.enqueue(encoder.encode(sse({ type: 'done', runId, ended: metadata.ended })));
+				const options = parseFolioResponseOptions(rawContent);
+				controller.enqueue(encoder.encode(sse({ type: 'options', options })));
+				controller.enqueue(encoder.encode(sse({ type: 'done', runId })));
 			} catch (error) {
 				if (!signal.aborted) {
 					console.error('Folio experience failed', error);

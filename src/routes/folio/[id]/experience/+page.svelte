@@ -24,7 +24,6 @@
 		id: string;
 		messages: Message[];
 		options: string[];
-		ended: boolean;
 	};
 	const relativeTimeUnits = ['second', 'minute', 'hour', 'day', 'week', 'month', 'year'] as const;
 	const relativeTimeDivisors = [60, 60, 24, 7, 4.345, 12] as const;
@@ -32,7 +31,7 @@
 		| { type: 'ready'; runId: string }
 		| { type: 'delta'; delta: string }
 		| { type: 'options'; options: string[] }
-		| { type: 'done'; runId: string; ended: boolean }
+		| { type: 'done'; runId: string }
 		| { type: 'error'; message: string };
 
 	let { data }: PageProps = $props();
@@ -50,7 +49,6 @@
 	let isLoadingRun = $state(false);
 	let isHistoryLoading = $state(false);
 	let historyOpen = $state(false);
-	let isEnded = $state(initialCurrent?.ended ?? false);
 	let requestError = $state<string | null>(null);
 	let historyError = $state<string | null>(null);
 	let chatEnd = $state<HTMLElement | null>(null);
@@ -102,10 +100,7 @@
 					if (assistant) assistant.content += event.delta;
 				}
 				if (event.type === 'options') options = event.options;
-				if (event.type === 'done') {
-					runId = event.runId;
-					isEnded = event.ended;
-				}
+				if (event.type === 'done') runId = event.runId;
 				if (event.type === 'error') throw new Error(event.message);
 			});
 		} catch (error) {
@@ -156,7 +151,6 @@
 			messages = run.messages;
 			options = run.options;
 			runId = run.id;
-			isEnded = run.ended;
 			draft = '';
 			historyOpen = false;
 		} catch (error) {
@@ -188,7 +182,7 @@
 
 	function send(content: string) {
 		const message = content.trim();
-		if (!message || isStreaming || isEnded || !runId) return;
+		if (!message || isStreaming || !runId) return;
 		draft = '';
 		void streamReply('messages', message);
 	}
@@ -199,7 +193,6 @@
 		options = [];
 		runId = null;
 		draft = '';
-		isEnded = false;
 		requestError = null;
 		historyOpen = false;
 		void streamReply('start');
@@ -383,58 +376,43 @@
 				</div>
 			</div>
 		{/if}
-
-		{#if isEnded}<div
-				class="animate-in fade-in slide-in-from-bottom-4 mt-16 flex flex-col items-center gap-4 text-center duration-500"
-			>
-				<Separator class="w-24" />
-				<p class="font-serif text-base italic text-muted-foreground/80">{m.experience_ended()}</p>
-				<p class="max-w-xs text-xs leading-normal text-muted-foreground/50">
-					{m.experience_ended_copy()}
-				</p>
-				<Button
-					variant="outline"
-					class="mt-2 rounded-full px-6 font-serif"
-					href={localizedHref(`/folio/${folio.id}`)}>{m.experience_return()}</Button
-				>
-			</div>{/if}
 	</div>
 
-	{#if !isEnded}<div
-			class="fixed inset-x-0 bottom-6 z-30 mx-auto w-[calc(100%-2rem)] max-w-2xl sm:w-[calc(100%-4rem)]"
+	<div
+		class="fixed inset-x-0 bottom-6 z-30 mx-auto w-[calc(100%-2rem)] max-w-2xl sm:w-[calc(100%-4rem)]"
+	>
+		<form
+			class="rounded-[30px] border border-border/40 bg-background/85 p-2.5 shadow-lg backdrop-blur-md"
+			onsubmit={(event) => {
+				event.preventDefault();
+				send(draft);
+			}}
 		>
-			<form
-				class="rounded-[30px] border border-border/40 bg-background/85 p-2.5 shadow-lg backdrop-blur-md"
-				onsubmit={(event) => {
-					event.preventDefault();
-					send(draft);
-				}}
-			>
-				<div class="flex items-end gap-3">
-					<Textarea
-						bind:value={draft}
-						rows={1}
-						placeholder={m.experience_placeholder()}
-						disabled={isBusy || !runId}
-						class="min-h-[40px] max-h-32 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
-					/>
-					{#if isStreaming}<Button
-							type="button"
-							size="icon"
-							variant="outline"
-							class="size-10 shrink-0 rounded-full"
-							onclick={stop}
-							aria-label={m.experience_stop()}><Square /></Button
-						>{:else}<Button
-							type="submit"
-							size="icon"
-							disabled={!runId || !draft.trim()}
-							class="size-10 shrink-0 rounded-full"
-							aria-label={m.experience_send()}><ArrowUp /></Button
-						>{/if}
-				</div>
-			</form>
-		</div>{/if}
+			<div class="flex items-end gap-3">
+				<Textarea
+					bind:value={draft}
+					rows={1}
+					placeholder={m.experience_placeholder()}
+					disabled={isBusy || !runId}
+					class="min-h-[40px] max-h-32 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
+				/>
+				{#if isStreaming}<Button
+						type="button"
+						size="icon"
+						variant="outline"
+						class="size-10 shrink-0 rounded-full"
+						onclick={stop}
+						aria-label={m.experience_stop()}><Square /></Button
+					>{:else}<Button
+						type="submit"
+						size="icon"
+						disabled={!runId || !draft.trim()}
+						class="size-10 shrink-0 rounded-full"
+						aria-label={m.experience_send()}><ArrowUp /></Button
+					>{/if}
+			</div>
+		</form>
+	</div>
 </main>
 
 <style>
