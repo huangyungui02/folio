@@ -56,6 +56,7 @@
 	"experience_choose": "応答を選ぶ",
 	"experience_placeholder": "応答を入力…",
 	"experience_send": "送信",
+	"experience_retry": "再試行",
 	"experience_stop": "生成を停止",
 	"experience_new": "新しい体験",
 	"experience_history": "体験履歴",

@@ -56,6 +56,7 @@
 	"experience_choose": "选择你的回应",
 	"experience_placeholder": "写下你的回应…",
 	"experience_send": "发送",
+	"experience_retry": "重试",
 	"experience_stop": "停止生成",
 	"experience_new": "新的体验",
 	"experience_history": "体验记录",

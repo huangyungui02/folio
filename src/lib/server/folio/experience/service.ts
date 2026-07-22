@@ -42,16 +42,6 @@ const outputFormat = `# 输出格式
 \`\`\`
 `;
 
-const startMessages: Record<Locale, string> = {
-	en: 'Start',
-	'zh-Hans': '开始',
-	'zh-Hant': '開始',
-	ja: '開始',
-	ko: '시작',
-	de: 'Start',
-	fr: 'Commencer'
-};
-
 const publicErrors: Record<Locale, string> = {
 	en: 'The experience cannot continue right now. Please try again shortly.',
 	'zh-Hans': '体验暂时无法继续，请稍后再试。',
@@ -128,7 +118,6 @@ async function streamReply({
 	folio,
 	language,
 	userContent,
-	persistUserMessage,
 	deleteRunOnFailure,
 	signal
 }: {
@@ -136,8 +125,7 @@ async function streamReply({
 	runId: string;
 	folio: ExperienceFolio;
 	language: Locale;
-	userContent: string;
-	persistUserMessage: boolean;
+	userContent?: string;
 	deleteRunOnFailure: boolean;
 	signal: AbortSignal;
 }) {
@@ -148,23 +136,20 @@ async function streamReply({
 			let userMessageId: string | null = null;
 			try {
 				const history = await getFolioRunMessages(userId, runId);
-				if (persistUserMessage) {
+				if (userContent) {
 					const message = await addFolioRunMessage(userId, runId, 'user', userContent);
 					userMessageId = message.id;
 				}
 
 				const messages: ChatCompletionMessageParam[] = [
 					{ role: 'system', content: systemPrompt(folio.prompt, language) },
-					...(persistUserMessage
-						? ([
-								{ role: 'user', content: startMessages[language] }
-							] satisfies ChatCompletionMessageParam[])
-						: []),
 					...history.map(
 						(message) =>
 							({ role: message.role, content: message.content }) as ChatCompletionMessageParam
 					),
-					{ role: 'user', content: userContent }
+					...(userContent
+						? ([{ role: 'user', content: userContent }] satisfies ChatCompletionMessageParam[])
+						: [])
 				];
 				controller.enqueue(encoder.encode(sse({ type: 'ready', runId })));
 
@@ -172,7 +157,7 @@ async function streamReply({
 					{
 						model: 'deepseek-v4-flash',
 						messages,
-						temperature: 0.8,
+						temperature: 0.5,
 						top_p: 0.9,
 						stream: true,
 						extra_body: { thinking: { type: 'disabled' } }
@@ -195,6 +180,10 @@ async function streamReply({
 				controller.enqueue(encoder.encode(sse({ type: 'options', options })));
 				controller.enqueue(encoder.encode(sse({ type: 'done', runId })));
 			} catch (error) {
+				if (!assistantWritten && userMessageId) {
+					await deleteFolioRunMessage(userId, runId, userMessageId);
+				}
+				if (deleteRunOnFailure && !assistantWritten) await deleteFolioRun(userId, runId);
 				if (!signal.aborted) {
 					console.error('Folio experience failed', error);
 					controller.enqueue(
@@ -202,10 +191,6 @@ async function streamReply({
 					);
 				}
 			} finally {
-				if (!assistantWritten && userMessageId) {
-					await deleteFolioRunMessage(userId, runId, userMessageId);
-				}
-				if (deleteRunOnFailure && !assistantWritten) await deleteFolioRun(userId, runId);
 				controller.close();
 			}
 		}
@@ -231,8 +216,6 @@ export async function startFolioExperience({
 		runId: run.id,
 		folio,
 		language,
-		userContent: startMessages[language],
-		persistUserMessage: false,
 		deleteRunOnFailure: true,
 		signal
 	});
@@ -262,7 +245,6 @@ export async function continueFolioExperience({
 		folio,
 		language,
 		userContent: content,
-		persistUserMessage: true,
 		deleteRunOnFailure: false,
 		signal
 	});

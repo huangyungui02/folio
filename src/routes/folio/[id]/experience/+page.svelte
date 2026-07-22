@@ -18,7 +18,12 @@
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
-	type Message = { id: string; role: 'user' | 'assistant'; content: string };
+	type Message = {
+		id: string;
+		role: 'user' | 'assistant';
+		content: string;
+		failed?: boolean;
+	};
 	type RunSummary = { id: string; updatedAt: string; turnCount: number };
 	type SavedRun = {
 		id: string;
@@ -56,6 +61,7 @@
 	let relativeTimeFormatter = $state.raw<Intl.RelativeTimeFormat | null>(null);
 	const isMobile = new IsMobile();
 	const isBusy = $derived(isStreaming || isLoadingRun);
+	const hasFailedMessage = $derived(messages.some((message) => message.failed));
 
 	onMount(() => {
 		relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
@@ -67,17 +73,26 @@
 		if (messages.length) chatEnd?.scrollIntoView({ behavior: 'smooth', block: 'end' });
 	});
 
-	async function streamReply(action: 'start' | 'messages', content?: string) {
+	async function streamReply(
+		action: 'start' | 'messages',
+		content?: string,
+		retryMessageId?: string
+	) {
 		isStreaming = true;
 		requestError = null;
 		options = [];
-		const userMessageId = content ? crypto.randomUUID() : null;
-		if (content && userMessageId) messages.push({ id: userMessageId, role: 'user', content });
+		const userMessageId = content ? (retryMessageId ?? crypto.randomUUID()) : null;
+		if (content && userMessageId) {
+			const userMessage = messages.find((message) => message.id === userMessageId);
+			if (userMessage) userMessage.failed = false;
+			else messages.push({ id: userMessageId, role: 'user', content });
+		}
 
 		const assistantId = crypto.randomUUID();
 		messages.push({ id: assistantId, role: 'assistant', content: '' });
 		const controller = new AbortController();
 		activeRequest = controller;
+		let completed = false;
 
 		try {
 			const endpoint = localizedHref(
@@ -100,13 +115,17 @@
 					if (assistant) assistant.content += event.delta;
 				}
 				if (event.type === 'options') options = event.options;
-				if (event.type === 'done') runId = event.runId;
+				if (event.type === 'done') {
+					runId = event.runId;
+					completed = true;
+				}
 				if (event.type === 'error') throw new Error(event.message);
 			});
+			if (!completed) throw new Error(m.experience_error());
 		} catch (error) {
-			messages = messages.filter(
-				(message) => message.id !== assistantId && message.id !== userMessageId
-			);
+			messages = messages.filter((message) => message.id !== assistantId);
+			const userMessage = messages.find((message) => message.id === userMessageId);
+			if (userMessage) userMessage.failed = true;
 			if (!controller.signal.aborted) {
 				requestError = error instanceof Error ? error.message : m.experience_error();
 			}
@@ -182,9 +201,14 @@
 
 	function send(content: string) {
 		const message = content.trim();
-		if (!message || isStreaming || !runId) return;
+		if (!message || isStreaming || !runId || hasFailedMessage) return;
 		draft = '';
 		void streamReply('messages', message);
+	}
+
+	function retry(message: Message) {
+		if (isStreaming || !runId || !message.failed) return;
+		void streamReply('messages', message.content, message.id);
 	}
 
 	function startNew() {
@@ -316,12 +340,28 @@
 		<section class="flex flex-col gap-9" aria-live="polite" aria-busy={isStreaming}>
 			{#each messages as message (message.id)}
 				{#if message.role === 'user'}
-					<div class="animate-in fade-in slide-in-from-bottom-4 flex justify-end duration-500">
+					<div
+						class="animate-in fade-in slide-in-from-bottom-4 flex flex-col items-end gap-1.5 duration-500"
+					>
 						<div
-							class="max-w-[85%] rounded-2xl rounded-tr-sm border border-border/40 bg-secondary/40 px-5 py-3.5 text-sm leading-relaxed text-foreground/90"
+							class={[
+								'max-w-[85%] rounded-2xl rounded-tr-sm border border-border/40 bg-secondary/40 px-5 py-3.5 text-sm leading-relaxed text-foreground/90',
+								message.failed && 'border-destructive/35'
+							]}
 						>
 							{message.content}
 						</div>
+						{#if message.failed}
+							<Button
+								variant="ghost"
+								size="sm"
+								class="h-7 px-2 text-xs text-destructive hover:text-destructive"
+								disabled={isBusy}
+								onclick={() => retry(message)}
+							>
+								{m.experience_retry()}
+							</Button>
+						{/if}
 					</div>
 				{:else if visibleAssistantContent(message.content)}
 					<article
@@ -393,7 +433,7 @@
 					bind:value={draft}
 					rows={1}
 					placeholder={m.experience_placeholder()}
-					disabled={isBusy || !runId}
+					disabled={isBusy || !runId || hasFailedMessage}
 					class="min-h-[40px] max-h-32 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
 				/>
 				{#if isStreaming}<Button
@@ -406,7 +446,7 @@
 					>{:else}<Button
 						type="submit"
 						size="icon"
-						disabled={!runId || !draft.trim()}
+						disabled={!runId || !draft.trim() || hasFailedMessage}
 						class="size-10 shrink-0 rounded-full"
 						aria-label={m.experience_send()}><ArrowUp /></Button
 					>{/if}

@@ -56,6 +56,7 @@
 	"experience_choose": "Choose your response",
 	"experience_placeholder": "Write your response…",
 	"experience_send": "Send",
+	"experience_retry": "Retry",
 	"experience_stop": "Stop generating",
 	"experience_new": "New experience",
 	"experience_history": "Experience history",
