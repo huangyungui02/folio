@@ -15,6 +15,7 @@
 	import History from '@lucide/svelte/icons/history';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Square from '@lucide/svelte/icons/square';
+	import { marked } from 'marked';
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
@@ -38,7 +39,6 @@
 		| { type: 'options'; options: string[] }
 		| { type: 'done'; runId: string }
 		| { type: 'error'; message: string };
-
 	let { data }: PageProps = $props();
 	const folio = $derived(data.folio);
 	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
@@ -242,6 +242,10 @@
 		return content.slice(0, markerIndex < 0 ? undefined : markerIndex).trim();
 	}
 
+	function renderAssistantContent(content: string) {
+		return marked.parse(visibleAssistantContent(content));
+	}
+
 	function stop() {
 		activeRequest?.abort();
 	}
@@ -365,9 +369,9 @@
 					</div>
 				{:else if visibleAssistantContent(message.content)}
 					<article
-						class="animate-in fade-in slide-in-from-bottom-4 whitespace-pre-wrap font-serif text-[17px] leading-[1.85] text-foreground/90 duration-500 sm:text-lg sm:leading-[1.95]"
+						class="assistant-markdown animate-in fade-in slide-in-from-bottom-4 font-serif text-[17px] leading-[1.85] text-foreground/90 duration-500 sm:text-lg sm:leading-[1.95]"
 					>
-						{visibleAssistantContent(message.content)}
+						{@html renderAssistantContent(message.content)}
 					</article>
 				{:else if isStreaming}
 					<div
@@ -475,5 +479,26 @@
 	}
 	.delay-600 {
 		animation-delay: 600ms;
+	}
+	.assistant-markdown :global(p + p),
+	.assistant-markdown :global(p + ul),
+	.assistant-markdown :global(p + ol),
+	.assistant-markdown :global(ul + p),
+	.assistant-markdown :global(ol + p) {
+		margin-top: 0.9rem;
+	}
+	.assistant-markdown :global(ul) {
+		list-style: disc;
+		padding-left: 1.4rem;
+	}
+	.assistant-markdown :global(ol) {
+		list-style: decimal;
+		padding-left: 1.4rem;
+	}
+	.assistant-markdown :global(li + li) {
+		margin-top: 0.25rem;
+	}
+	.assistant-markdown :global(em) {
+		color: color-mix(in oklab, currentColor 82%, transparent);
 	}
 </style>
