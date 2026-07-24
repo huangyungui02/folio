@@ -27,17 +27,20 @@ type StreamEvent =
 	| { type: 'error'; message: string };
 
 const outputFormat = `# 输出格式
-输出包含正文和metadata两部分，metadata包含options（三个用户可能做出的回应或选择，用于进一步交互），state（简短的当前状态的一句话概括，用于辅助上下文理解），输出示例为：
+输出必须包含正文和metadata两部分，metadata包含：
+* options（三个用户可能做出的回应或选择，用于进一步交互）
+* state（简短的当前状态的一句话概括，用于辅助上下文理解）
+输出示例为：
 \`\`\`
 这是一段正文的内容。
 
 <metadata>
-<options>
-<opt>选项1</opt>
-<opt>选项2</opt>
-<opt>选项3</opt>
-</options>
-<state>当前状态的一句话概括</state>
+  <options>
+    <opt>选项1</opt>
+    <opt>选项2</opt>
+    <opt>选项3</opt>
+  </options>
+  <state>当前状态的一句话概括</state>
 </metadata>
 \`\`\`
 `;
