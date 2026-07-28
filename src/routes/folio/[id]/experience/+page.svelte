@@ -237,13 +237,8 @@
 		return `${value} ${m.experience_turn_unit()}`;
 	}
 
-	function visibleAssistantContent(content: string) {
-		const markerIndex = content.search(/<metadata>/i);
-		return content.slice(0, markerIndex < 0 ? undefined : markerIndex).trim();
-	}
-
 	function renderAssistantContent(content: string) {
-		return marked.parse(visibleAssistantContent(content));
+		return marked.parse(content);
 	}
 
 	function stop() {
@@ -367,7 +362,7 @@
 							</Button>
 						{/if}
 					</div>
-				{:else if visibleAssistantContent(message.content)}
+				{:else if message.content}
 					<article
 						class="assistant-markdown animate-in fade-in slide-in-from-bottom-4 font-serif text-[17px] leading-[1.85] text-foreground/90 duration-500 sm:text-lg sm:leading-[1.95]"
 					>

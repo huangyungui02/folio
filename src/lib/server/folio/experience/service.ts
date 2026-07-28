@@ -1,9 +1,9 @@
 import { env } from '$env/dynamic/private';
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import { z } from 'zod';
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
-import { parseFolioResponseOptions } from '$lib/server/folio/experience/protocol';
 import {
 	addAssistantFolioRunMessage,
 	addFolioRunMessage,
@@ -26,23 +26,60 @@ type StreamEvent =
 	| { type: 'done'; runId: string }
 	| { type: 'error'; message: string };
 
-const outputFormat = `# 输出格式
-输出必须包含正文和metadata两部分，metadata包含：
-* options（三个用户可能做出的回应或选择，用于进一步交互）
-* state（简短的当前状态的一句话概括，用于辅助上下文理解）
-输出示例为：
-\`\`\`
-这是一段正文的内容。
+const responseSeparator = '---JSON---';
+const responseMetadata = z.object({
+	options: z.array(z.string().trim().min(1)),
+	state: z.string().trim().min(1)
+});
 
-<metadata>
-  <options>
-    <opt>选项1</opt>
-    <opt>选项2</opt>
-    <opt>选项3</opt>
-  </options>
-  <state>当前状态的一句话概括</state>
-</metadata>
-\`\`\`
+function parseFolioResponse(raw: string) {
+	const [content, json] = raw.split(responseSeparator);
+	if (!content.trim()) throw new Error('AI response content is blank');
+	return {
+		content: content.trim(),
+		metadata: responseMetadata.parse(JSON.parse(json))
+	};
+}
+
+function createFolioResponseStreamFilter() {
+	let buffer = '';
+	let done = false;
+	return {
+		push(chunk: string) {
+			if (done) return '';
+			buffer += chunk;
+			const index = buffer.indexOf(responseSeparator);
+			if (index >= 0) {
+				done = true;
+				return buffer.slice(0, index);
+			}
+			if (buffer.length < responseSeparator.length) return '';
+			const visible = buffer.slice(0, 1 - responseSeparator.length);
+			buffer = buffer.slice(1 - responseSeparator.length);
+			return visible;
+		},
+		finish: () => (done ? '' : buffer)
+	};
+}
+
+const outputFormat = `# 输出格式（必须严格遵守）
+每次输出都必须包含正文和 JSON metadata 两部分。
+正文结束后，先输出一个独占一行的 ---JSON--- 标记，再紧接一个合法 JSON 对象。结束后不得输出任何其他内容。
+JSON 必须包含：
+* options：三个用户可能做出的回应或选择，用于进一步交互
+* state：简短的当前用户状态的一句话概括，用于辅助上下文理解
+
+## 输出示例
+这是一段纯文本正文内容。
+---JSON---
+{
+  "options": [
+    "选项1",
+    "选项2",
+    "选项3"
+  ],
+  "state": "当前用户状态的一句话概括"
+}
 `;
 
 const publicErrors: Record<Locale, string> = {
@@ -88,9 +125,12 @@ function serializeFolioRun(run: NonNullable<Awaited<ReturnType<typeof getFolioRu
 		messages: run.messages.map((message) => ({
 			id: message.id,
 			role: message.role as 'user' | 'assistant',
-			content: message.content
+			content:
+				message.role === 'assistant' ? parseFolioResponse(message.content).content : message.content
 		})),
-		options: parseFolioResponseOptions(lastAssistantMessage?.content ?? '')
+		options: lastAssistantMessage
+			? parseFolioResponse(lastAssistantMessage.content).metadata.options
+			: []
 	};
 }
 
@@ -169,17 +209,26 @@ async function streamReply({
 				);
 
 				const rawChunks: string[] = [];
+				const streamFilter = createFolioResponseStreamFilter();
 				for await (const chunk of completion) {
 					const delta = chunk.choices[0]?.delta.content;
 					if (!delta) continue;
 					rawChunks.push(delta);
-					controller.enqueue(encoder.encode(sse({ type: 'delta', delta })));
+					const visibleDelta = streamFilter.push(delta);
+					if (visibleDelta) {
+						controller.enqueue(encoder.encode(sse({ type: 'delta', delta: visibleDelta })));
+					}
+				}
+				const finalVisibleDelta = streamFilter.finish();
+				if (finalVisibleDelta) {
+					controller.enqueue(encoder.encode(sse({ type: 'delta', delta: finalVisibleDelta })));
 				}
 
 				const rawContent = rawChunks.join('');
+				const response = parseFolioResponse(rawContent);
 				await addAssistantFolioRunMessage(userId, runId, rawContent);
 				assistantWritten = true;
-				const options = parseFolioResponseOptions(rawContent);
+				const options = response.metadata.options;
 				controller.enqueue(encoder.encode(sse({ type: 'options', options })));
 				controller.enqueue(encoder.encode(sse({ type: 'done', runId })));
 			} catch (error) {
