@@ -161,7 +161,7 @@ async function streamReply({
 						model: 'deepseek-v4-flash',
 						messages,
 						temperature: 0.5,
-						top_p: 0.9,
+						top_p: 0.8,
 						stream: true,
 						extra_body: { thinking: { type: 'disabled' } }
 					},
