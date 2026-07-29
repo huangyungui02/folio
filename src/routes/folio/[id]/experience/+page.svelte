@@ -12,8 +12,10 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import History from '@lucide/svelte/icons/history';
 	import Plus from '@lucide/svelte/icons/plus';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Square from '@lucide/svelte/icons/square';
 	import { marked } from 'marked';
 	import { onMount } from 'svelte';
@@ -61,7 +63,8 @@
 	let relativeTimeFormatter = $state.raw<Intl.RelativeTimeFormat | null>(null);
 	const isMobile = new IsMobile();
 	const isBusy = $derived(isStreaming || isLoadingRun);
-	const hasFailedMessage = $derived(messages.some((message) => message.failed));
+	const failedMessage = $derived(messages.find((message) => message.failed));
+	const hasFailedMessage = $derived(Boolean(failedMessage));
 
 	onMount(() => {
 		relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
@@ -350,17 +353,6 @@
 						>
 							{message.content}
 						</div>
-						{#if message.failed}
-							<Button
-								variant="ghost"
-								size="sm"
-								class="h-7 px-2 text-xs text-destructive hover:text-destructive"
-								disabled={isBusy}
-								onclick={() => retry(message)}
-							>
-								{m.experience_retry()}
-							</Button>
-						{/if}
 					</div>
 				{:else if message.content}
 					<article
@@ -380,13 +372,33 @@
 				{/if}
 			{/each}
 
-			{#if requestError}<Alert.Root
+			{#if requestError}
+				<Alert.Root
 					variant="destructive"
-					class="animate-in fade-in slide-in-from-bottom-4 duration-500"
+					class="animate-in fade-in slide-in-from-bottom-4 rounded-2xl border-destructive/20 bg-destructive/[0.035] px-5 py-4 shadow-none duration-500"
 				>
-					<Alert.Title>{m.experience_error()}</Alert.Title>
-					<Alert.Description>{requestError}</Alert.Description>
-				</Alert.Root>{/if}
+					<CircleAlert class="mt-0.5 size-4" />
+					<div
+						class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+					>
+						<Alert.Description class="text-sm leading-relaxed text-destructive/85">
+							{requestError}
+						</Alert.Description>
+						{#if failedMessage}
+							<Button
+								variant="destructive"
+								size="sm"
+								class="self-start rounded-full bg-destructive px-4 text-white shadow-sm hover:bg-destructive/90 sm:self-auto"
+								disabled={isBusy}
+								onclick={() => retry(failedMessage)}
+							>
+								<RotateCcw />
+								{m.experience_retry()}
+							</Button>
+						{/if}
+					</div>
+				</Alert.Root>
+			{/if}
 		</section>
 		<div bind:this={chatEnd}></div>
 
