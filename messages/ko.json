@@ -74,7 +74,10 @@
 	"account_member_badge": "Folio 독자",
 	"account_bookmarks_count": "북마크됨",
 	"account_language": "언어",
-	"account_theme": "테마"
+	"account_theme": "테마",
+	"legal_privacy_policy": "개인정보 처리방침",
+	"legal_terms_of_service": "이용약관",
+	"login_legal_before_terms": "계속하면 ",
+	"login_legal_between": "에 동의하고 ",
+	"login_legal_after_privacy": "을 확인한 것으로 간주됩니다."
 }
-
-

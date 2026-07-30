@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import type { Pathname } from '$app/types';
 	import CircleX from '@lucide/svelte/icons/circle-x';
 	import { authClient } from '$lib/auth-client';
 	import { m } from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import FolioMark from '$lib/components/folio-mark.svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
@@ -330,5 +333,25 @@
 				</Button>
 			</Dialog.Footer>
 		{/if}
+
+		<p
+			class="flex flex-wrap justify-center border-t border-border/10 pt-3 text-center text-[11px] leading-5 text-muted-foreground/65"
+		>
+			<span>{m.login_legal_before_terms()}</span>
+			<a
+				href={resolve(localizeHref('/terms') as Pathname)}
+				class="underline decoration-border underline-offset-2 transition-colors hover:text-foreground"
+			>
+				{m.legal_terms_of_service()}
+			</a>
+			<span>{m.login_legal_between()}</span>
+			<a
+				href={resolve(localizeHref('/privacy') as Pathname)}
+				class="underline decoration-border underline-offset-2 transition-colors hover:text-foreground"
+			>
+				{m.legal_privacy_policy()}
+			</a>
+			<span>{m.login_legal_after_privacy()}</span>
+		</p>
 	</Dialog.Content>
 </Dialog.Root>

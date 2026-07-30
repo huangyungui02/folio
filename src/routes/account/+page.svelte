@@ -1,11 +1,16 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import type { Pathname } from '$app/types';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import FileText from '@lucide/svelte/icons/file-text';
 	import Languages from '@lucide/svelte/icons/languages';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MoonStar from '@lucide/svelte/icons/moon-star';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import { m } from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
@@ -35,8 +40,6 @@
 			class="flex min-h-screen min-w-0 flex-1 flex-col px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-12 sm:px-8 sm:pt-16 lg:h-screen lg:min-h-0 lg:overflow-y-auto lg:px-12 lg:py-16"
 		>
 			<div class="mx-auto flex w-full max-w-md flex-1 flex-col">
-
-
 				<!-- User Profile / Guest Sign In -->
 				{#if data.user}
 					<div
@@ -97,6 +100,37 @@
 					</div>
 				</div>
 
+				<!-- Legal -->
+				<div
+					class="mt-6 overflow-hidden rounded-2xl border border-border/30 bg-card/30 backdrop-blur-xs"
+				>
+					<a
+						href={resolve(localizeHref('/privacy') as Pathname)}
+						class="group flex h-14 items-center gap-3 px-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+					>
+						<ShieldCheck class="size-4 text-muted-foreground" strokeWidth={1.6} />
+						<span class="text-sm font-normal text-foreground">{m.legal_privacy_policy()}</span>
+						<ChevronRight
+							class="ml-auto size-4 text-muted-foreground/40 transition-transform duration-200 group-hover:translate-x-0.5"
+							strokeWidth={1.6}
+						/>
+					</a>
+
+					<Separator class="bg-border/20" />
+
+					<a
+						href={resolve(localizeHref('/terms') as Pathname)}
+						class="group flex h-14 items-center gap-3 px-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+					>
+						<FileText class="size-4 text-muted-foreground" strokeWidth={1.6} />
+						<span class="text-sm font-normal text-foreground">{m.legal_terms_of_service()}</span>
+						<ChevronRight
+							class="ml-auto size-4 text-muted-foreground/40 transition-transform duration-200 group-hover:translate-x-0.5"
+							strokeWidth={1.6}
+						/>
+					</a>
+				</div>
+
 				<!-- Sign Out (if logged in) -->
 				{#if data.user}
 					<form method="POST" action="?/signOut" use:enhance class="mt-8">
@@ -120,6 +154,3 @@
 {#if !data.user}
 	<AuthDialog bind:open={authOpen} />
 {/if}
-
-
-

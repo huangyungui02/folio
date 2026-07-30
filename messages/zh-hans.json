@@ -74,7 +74,10 @@
 	"account_member_badge": "Folio 读者",
 	"account_bookmarks_count": "已收藏书签",
 	"account_language": "语言",
-	"account_theme": "主题"
+	"account_theme": "主题",
+	"legal_privacy_policy": "隐私政策",
+	"legal_terms_of_service": "用户协议",
+	"login_legal_before_terms": "继续即表示你同意我们的",
+	"login_legal_between": "，并确认你已阅读",
+	"login_legal_after_privacy": "。"
 }
-
-

@@ -74,7 +74,10 @@
 	"account_member_badge": "Folio 読者",
 	"account_bookmarks_count": "ブックマーク",
 	"account_language": "言語",
-	"account_theme": "テーマ"
+	"account_theme": "テーマ",
+	"legal_privacy_policy": "プライバシーポリシー",
+	"legal_terms_of_service": "利用規約",
+	"login_legal_before_terms": "続行することで、",
+	"login_legal_between": "に同意し、",
+	"login_legal_after_privacy": "を確認したものとみなされます。"
 }
-
-

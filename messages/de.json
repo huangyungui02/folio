@@ -74,7 +74,10 @@
 	"account_member_badge": "Folio-Leser",
 	"account_bookmarks_count": "Gespeichert",
 	"account_language": "Sprache",
-	"account_theme": "Design"
+	"account_theme": "Design",
+	"legal_privacy_policy": "Datenschutzerklärung",
+	"legal_terms_of_service": "Nutzungsbedingungen",
+	"login_legal_before_terms": "Indem du fortfährst, stimmst du unseren ",
+	"login_legal_between": " zu und bestätigst unsere ",
+	"login_legal_after_privacy": "."
 }
-
-

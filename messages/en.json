@@ -74,7 +74,10 @@
 	"account_member_badge": "Folio Reader",
 	"account_bookmarks_count": "Bookmarked",
 	"account_language": "Language",
-	"account_theme": "Theme"
+	"account_theme": "Theme",
+	"legal_privacy_policy": "Privacy Policy",
+	"legal_terms_of_service": "Terms of Service",
+	"login_legal_before_terms": "By continuing, you agree to our ",
+	"login_legal_between": " and acknowledge our ",
+	"login_legal_after_privacy": "."
 }
-
-

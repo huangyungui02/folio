@@ -74,7 +74,10 @@
 	"account_member_badge": "Lecteur Folio",
 	"account_bookmarks_count": "Signets",
 	"account_language": "Langue",
-	"account_theme": "Thème"
+	"account_theme": "Thème",
+	"legal_privacy_policy": "Politique de confidentialité",
+	"legal_terms_of_service": "Conditions d’utilisation",
+	"login_legal_before_terms": "En continuant, vous acceptez nos ",
+	"login_legal_between": " et reconnaissez avoir pris connaissance de notre ",
+	"login_legal_after_privacy": "."
 }
-
-

@@ -74,7 +74,10 @@
 	"account_member_badge": "Folio 讀者",
 	"account_bookmarks_count": "已收藏書籤",
 	"account_language": "語言",
-	"account_theme": "主題"
+	"account_theme": "主題",
+	"legal_privacy_policy": "隱私政策",
+	"legal_terms_of_service": "用戶協議",
+	"login_legal_before_terms": "繼續即表示你同意我們的",
+	"login_legal_between": "，並確認你已閱讀",
+	"login_legal_after_privacy": "。"
 }
-
-
