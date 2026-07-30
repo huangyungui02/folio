@@ -28,7 +28,7 @@
 	} = $props();
 </script>
 
-<div class="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+<div class="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-3">
 	{#each folios as folio (folio.id)}
 		<Card.Root
 			class="group relative overflow-hidden rounded-xl border border-border/40 bg-card/60 py-0 backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-border/70 hover:shadow-md"
@@ -37,7 +37,7 @@
 				class="block focus-visible:outline-none"
 				href={resolve(localizeHref(`/folio/${folio.id}`) as Pathname)}
 			>
-				<div class="relative aspect-4/3 w-full overflow-hidden bg-muted">
+				<div class="relative aspect-video w-full overflow-hidden bg-muted">
 					{#if folio.coverUrl}
 						<img
 							src={folio.coverUrl}
