@@ -4,6 +4,7 @@
 	"nav_explore": "Entdecken",
 	"nav_bookmarks": "Lesezeichen",
 	"nav_history": "Verlauf",
+	"nav_my": "Ich",
 	"nav_menu": "Navigation öffnen",
 	"account_sign_in": "Anmelden",
 	"account_sign_out": "Abmelden",
@@ -63,5 +64,17 @@
 	"experience_history_title": "Erlebnisverlauf",
 	"experience_history_empty": "Noch keine Erlebnisse",
 	"experience_turn_unit": "Runden",
-	"experience_error": "Das Erlebnis kann derzeit nicht fortgesetzt werden. Bitte versuche es gleich noch einmal."
+	"experience_error": "Das Erlebnis kann derzeit nicht fortgesetzt werden. Bitte versuche es gleich noch einmal.",
+	"account_subtitle": "Persönlicher Bereich und Einstellungen",
+	"account_library": "Bibliothek & Verlauf",
+	"account_preferences": "Einstellungen",
+	"account_about": "Über Folio",
+	"account_guest_title": "Beginnen Sie Ihre Gedankenreise",
+	"account_guest_desc": "Melden Sie sich an, um Lesezeichen zu synchronisieren und tiefere Dialoge zu erleben.",
+	"account_member_badge": "Folio-Leser",
+	"account_bookmarks_count": "Gespeichert",
+	"account_language": "Sprache",
+	"account_theme": "Design"
 }
+
+

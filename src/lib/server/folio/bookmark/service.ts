@@ -32,3 +32,9 @@ export async function setFolioBookmark(userId: string, folioId: string, bookmark
 
 	return bookmarked;
 }
+
+export async function getBookmarkedCount(userId: string) {
+	const ids = await findAllBookmarkedFolioIds(userId);
+	return ids.length;
+}
+

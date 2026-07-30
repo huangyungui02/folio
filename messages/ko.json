@@ -4,6 +4,7 @@
 	"nav_explore": "탐색",
 	"nav_bookmarks": "북마크",
 	"nav_history": "기록",
+	"nav_my": "내 정보",
 	"nav_menu": "탐색 메뉴 열기",
 	"account_sign_in": "로그인",
 	"account_sign_out": "로그아웃",
@@ -63,5 +64,17 @@
 	"experience_history_title": "체험 기록",
 	"experience_history_empty": "아직 체험 기록이 없습니다",
 	"experience_turn_unit": "회",
-	"experience_error": "현재 체험을 계속할 수 없습니다. 잠시 후 다시 시도해 주세요."
+	"experience_error": "현재 체험을 계속할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+	"account_subtitle": "개인 공간 및 읽기 설정",
+	"account_library": "보관함 및 기록",
+	"account_preferences": "설정",
+	"account_about": "Folio 정보",
+	"account_guest_title": "생각의 여정을 시작하세요",
+	"account_guest_desc": "북마크를 동기화하고 독서 기록을 저장하여 깊이 있는 대화를 경험해 보세요.",
+	"account_member_badge": "Folio 독자",
+	"account_bookmarks_count": "북마크됨",
+	"account_language": "언어",
+	"account_theme": "테마"
 }
+
+

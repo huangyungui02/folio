@@ -4,6 +4,7 @@
 	"nav_explore": "探索",
 	"nav_bookmarks": "書籤",
 	"nav_history": "歷史",
+	"nav_my": "我的",
 	"nav_menu": "開啟導覽",
 	"account_sign_in": "登入",
 	"account_sign_out": "登出",
@@ -63,5 +64,17 @@
 	"experience_history_title": "體驗記錄",
 	"experience_history_empty": "暫無體驗記錄",
 	"experience_turn_unit": "輪",
-	"experience_error": "體驗暫時無法繼續，請稍後再試。"
+	"experience_error": "體驗暫時無法繼續，請稍後再試。",
+	"account_subtitle": "個人空間與閱讀偏好",
+	"account_library": "藏書與記錄",
+	"account_preferences": "閱讀偏好",
+	"account_about": "關於 Folio",
+	"account_guest_title": "開啟屬於你的思想旅程",
+	"account_guest_desc": "登入帳號以同步你的書籤、保存閱讀足跡並體驗深度對話。",
+	"account_member_badge": "Folio 讀者",
+	"account_bookmarks_count": "已收藏書籤",
+	"account_language": "語言",
+	"account_theme": "主題"
 }
+
+

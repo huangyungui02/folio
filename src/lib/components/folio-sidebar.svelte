@@ -22,7 +22,7 @@
 		onunauthenticated
 	}: {
 		user: { email: string } | null;
-		active: 'explore' | 'bookmarks' | 'history';
+		active: 'explore' | 'bookmarks' | 'history' | 'account';
 		onunauthenticated: () => void;
 	} = $props();
 

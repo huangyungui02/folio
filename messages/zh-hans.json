@@ -4,6 +4,7 @@
 	"nav_explore": "探索",
 	"nav_bookmarks": "书签",
 	"nav_history": "历史",
+	"nav_my": "我的",
 	"nav_menu": "打开导航",
 	"account_sign_in": "登录",
 	"account_sign_out": "退出登录",
@@ -63,5 +64,17 @@
 	"experience_history_title": "体验记录",
 	"experience_history_empty": "暂无体验记录",
 	"experience_turn_unit": "轮",
-	"experience_error": "体验暂时无法继续，请稍后再试。"
+	"experience_error": "体验暂时无法继续，请稍后再试。",
+	"account_subtitle": "个人空间与阅读偏好",
+	"account_library": "藏书与记录",
+	"account_preferences": "阅读偏好",
+	"account_about": "关于 Folio",
+	"account_guest_title": "开启属于你的思想旅程",
+	"account_guest_desc": "登录账号以同步你的书签、保存阅读足迹并体验深度对话。",
+	"account_member_badge": "Folio 读者",
+	"account_bookmarks_count": "已收藏书签",
+	"account_language": "语言",
+	"account_theme": "主题"
 }
+
+

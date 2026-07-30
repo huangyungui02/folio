@@ -4,6 +4,7 @@
 	"nav_explore": "探索",
 	"nav_bookmarks": "ブックマーク",
 	"nav_history": "履歴",
+	"nav_my": "マイ",
 	"nav_menu": "ナビゲーションを開く",
 	"account_sign_in": "ログイン",
 	"account_sign_out": "ログアウト",
@@ -63,5 +64,17 @@
 	"experience_history_title": "体験履歴",
 	"experience_history_empty": "体験履歴はまだありません",
 	"experience_turn_unit": "回",
-	"experience_error": "現在、体験を続けることができません。しばらくしてからもう一度お試しください。"
+	"experience_error": "現在、体験を続けることができません。しばらくしてからもう一度お試しください。",
+	"account_subtitle": "個人スペースと閲覧設定",
+	"account_library": "ライブラリと履歴",
+	"account_preferences": "環境設定",
+	"account_about": "Folio について",
+	"account_guest_title": "思索の旅を始めましょう",
+	"account_guest_desc": "ログインしてブックマークを同期し、より深い対話を体験しましょう。",
+	"account_member_badge": "Folio 読者",
+	"account_bookmarks_count": "ブックマーク",
+	"account_language": "言語",
+	"account_theme": "テーマ"
 }
+
+

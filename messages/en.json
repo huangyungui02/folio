@@ -4,6 +4,7 @@
 	"nav_explore": "Explore",
 	"nav_bookmarks": "Bookmarks",
 	"nav_history": "History",
+	"nav_my": "Me",
 	"nav_menu": "Open navigation",
 	"account_sign_in": "Sign in",
 	"account_sign_out": "Sign out",
@@ -63,5 +64,17 @@
 	"experience_history_title": "Experience history",
 	"experience_history_empty": "No previous experiences",
 	"experience_turn_unit": "turns",
-	"experience_error": "The experience cannot continue right now. Please try again shortly."
+	"experience_error": "The experience cannot continue right now. Please try again shortly.",
+	"account_subtitle": "Personal space and reading preferences",
+	"account_library": "Library & History",
+	"account_preferences": "Preferences",
+	"account_about": "About Folio",
+	"account_guest_title": "Begin your journey of thought",
+	"account_guest_desc": "Sign in to sync your bookmarks, save your reading history, and experience deep literary dialogues.",
+	"account_member_badge": "Folio Reader",
+	"account_bookmarks_count": "Bookmarked",
+	"account_language": "Language",
+	"account_theme": "Theme"
 }
+
+

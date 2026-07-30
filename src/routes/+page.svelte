@@ -1,24 +1,17 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { Pathname } from '$app/types';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import Menu from '@lucide/svelte/icons/menu';
 	import { m } from '$lib/paraglide/messages.js';
-	import { localizeHref } from '$lib/paraglide/runtime';
-	import * as Avatar from '$lib/components/ui/avatar';
 	import { Button } from '$lib/components/ui/button';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
 	import FolioCardGrid from '$lib/components/folio-card-grid.svelte';
-	import FolioMark from '$lib/components/folio-mark.svelte';
 	import FolioSidebar from '$lib/components/folio-sidebar.svelte';
+	import MobileBottomNav from '$lib/components/mobile-bottom-nav.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	let authOpen = $state(page.url.searchParams.get('auth') === 'sign-in');
-
-	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
 </script>
 
 <svelte:head>
@@ -31,36 +24,8 @@
 		<FolioSidebar user={data.user} active="explore" onunauthenticated={() => (authOpen = true)} />
 
 		<section
-			class="min-w-0 flex-1 px-4 py-4 sm:px-6 lg:h-screen lg:overflow-y-auto lg:px-8 lg:py-6"
+			class="min-w-0 flex-1 px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:h-screen lg:overflow-y-auto lg:px-8 lg:py-6"
 		>
-			<header
-				class="mb-4 flex h-14 items-center justify-between rounded-xl border bg-card/80 px-4 backdrop-blur lg:hidden"
-			>
-				<a
-					class="flex items-center gap-2.5 font-serif text-3xl font-semibold"
-					href={resolve(localizeHref('/') as Pathname)}
-				>
-					<span class="size-8 p-0.5 text-foreground">
-						<FolioMark />
-					</span>
-					<span>Folio</span></a
-				>
-				<div class="flex items-center gap-2">
-					{#if data.user}
-						<Avatar.Root class="size-8"
-							><Avatar.Fallback>{accountInitial}</Avatar.Fallback></Avatar.Root
-						>
-					{:else}
-						<Button variant="ghost" size="sm" onclick={() => (authOpen = true)}
-							>{m.account_sign_in()}</Button
-						>
-					{/if}
-					<Button variant="glass" size="icon-sm" class="rounded-full" aria-label={m.nav_menu()}
-						><Menu /></Button
-					>
-				</div>
-			</header>
-
 			<section
 				class="relative h-[300px] overflow-hidden rounded-2xl border border-border/40 bg-card/30 backdrop-blur-xs sm:h-[340px] lg:h-[360px]"
 			>
@@ -130,6 +95,8 @@
 		</section>
 	</div>
 </main>
+
+<MobileBottomNav user={data.user} active="explore" onunauthenticated={() => (authOpen = true)} />
 
 {#if !data.user}
 	<AuthDialog bind:open={authOpen} />
