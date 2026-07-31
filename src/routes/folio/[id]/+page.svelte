@@ -4,27 +4,31 @@
 	import type { Pathname } from '$app/types';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
 	import BookmarkButton from '$lib/components/bookmark-button.svelte';
+	import { IsMobile } from '$lib/hooks/is-mobile.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import * as Drawer from '$lib/components/ui/drawer';
 	import type { PageData } from './$types';
 
+	type Souler = PageData['folio']['soulers'][number];
+
 	let { data }: { data: PageData } = $props();
-	let expandedSoulerIds = $state<string[]>([]);
+	const isMobile = new IsMobile();
+	let selectedSouler = $state<Souler | null>(null);
+	let soulerDetailsOpen = $state(false);
 	let authOpen = $state(false);
 	let authIntent = $state<'bookmark' | 'experience'>('experience');
 	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 	const experienceHref = $derived(localizedHref(`/folio/${data.folio.id}/experience`));
 
-	function toggleSoulerIntroduction(id: string) {
-		expandedSoulerIds = expandedSoulerIds.includes(id)
-			? expandedSoulerIds.filter((soulerId) => soulerId !== id)
-			: [...expandedSoulerIds, id];
+	function openSoulerDetails(souler: Souler) {
+		selectedSouler = souler;
+		soulerDetailsOpen = true;
 	}
 
 	function enterExperience() {
@@ -34,6 +38,16 @@
 		if (authIntent === 'experience') enterExperience();
 	}
 </script>
+
+{#snippet soulerIntroduction(souler: Souler)}
+	<div class="min-h-0 overflow-y-auto px-6 pb-8">
+		<p
+			class="whitespace-pre-line text-[15px] font-light leading-8 text-foreground/85 sm:text-base"
+		>
+			{souler.introduction}
+		</p>
+	</div>
+{/snippet}
 
 <svelte:head
 	><title>{data.folio.title} · Folio</title><meta
@@ -128,7 +142,6 @@
 				</h2>
 				<div class="mt-8 flex flex-col gap-5">
 					{#each data.folio.soulers as souler (souler.id)}
-						{@const isExpanded = expandedSoulerIds.includes(souler.id)}
 						<article
 							class="group flex w-full gap-5 rounded-2xl border border-border/30 bg-card/15 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-border/60 hover:shadow-md sm:p-5"
 						>
@@ -150,11 +163,7 @@
 									{souler.name}
 								</h3>
 								{#if souler.introduction}<p
-										id={`souler-introduction-${souler.id}`}
-										class={[
-											'mt-3 whitespace-pre-line text-sm leading-7 text-muted-foreground',
-											!isExpanded && 'line-clamp-3'
-										]}
+										class="mt-3 line-clamp-3 whitespace-pre-line text-sm leading-7 text-muted-foreground"
 									>
 										{souler.introduction}
 									</p>
@@ -162,14 +171,11 @@
 										variant="link"
 										size="sm"
 										class="mt-2 h-auto px-0"
-										onclick={() => toggleSoulerIntroduction(souler.id)}
-										aria-expanded={isExpanded}
-										aria-controls={`souler-introduction-${souler.id}`}
+										onclick={() => openSoulerDetails(souler)}
+										aria-haspopup="dialog"
 									>
-										{isExpanded ? m.folio_collapse() : m.folio_expand()}
-										{#if isExpanded}<ChevronUp data-icon="inline-end" />{:else}<ChevronDown
-												data-icon="inline-end"
-											/>{/if}
+										{m.folio_expand()}
+										<ArrowRight data-icon="inline-end" />
 									</Button>
 								{/if}
 							</div>
@@ -199,5 +205,34 @@
 		>
 	</div>
 </main>
+
+{#if selectedSouler}
+	{#if isMobile.current}
+		<Drawer.Root bind:open={soulerDetailsOpen}>
+			<Drawer.Content class="max-h-[85vh] rounded-t-3xl border-border/25">
+				<Drawer.Header class="px-6 pt-6 pb-5 text-left">
+					<Drawer.Title class="font-serif text-2xl font-semibold tracking-wide">
+						{selectedSouler.name}
+					</Drawer.Title>
+				</Drawer.Header>
+				{@render soulerIntroduction(selectedSouler)}
+			</Drawer.Content>
+		</Drawer.Root>
+	{:else}
+		<Dialog.Root bind:open={soulerDetailsOpen}>
+			<Dialog.Content
+				class="max-h-[80vh] gap-5 overflow-hidden p-0 sm:max-w-xl"
+				closeLabel={m.dialog_close()}
+			>
+				<Dialog.Header class="px-7 pt-7">
+					<Dialog.Title class="font-serif text-2xl font-semibold tracking-wide">
+						{selectedSouler.name}
+					</Dialog.Title>
+				</Dialog.Header>
+				{@render soulerIntroduction(selectedSouler)}
+			</Dialog.Content>
+		</Dialog.Root>
+	{/if}
+{/if}
 
 <AuthDialog bind:open={authOpen} onsuccess={handleAuthSuccess} />
