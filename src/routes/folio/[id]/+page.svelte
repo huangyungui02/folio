@@ -92,7 +92,7 @@
 			{data.folio.title}
 		</h1>
 		<div
-			class="animate-in fade-in slide-in-from-bottom-6 mt-8 flex flex-wrap items-center gap-2.5 border-y border-border/30 py-6 font-serif text-sm text-muted-foreground/90 duration-700 [animation-delay:100ms]"
+			class="animate-in fade-in slide-in-from-bottom-6 mt-6 flex flex-wrap items-center gap-2.5 font-serif text-sm text-muted-foreground/90 duration-700 [animation-delay:100ms]"
 		>
 			<span>{m.folio_themes()}:</span>{#each data.folio.themes as theme (theme.id)}<Badge
 					variant="secondary">{theme.name}</Badge
@@ -100,7 +100,7 @@
 		</div>
 
 		{#if data.folio.subtitle}<blockquote
-				class="animate-in fade-in slide-in-from-bottom-6 my-12 rounded-2xl border border-border/20 bg-secondary/35 p-6 duration-700 [animation-delay:200ms] sm:p-8"
+				class="animate-in fade-in slide-in-from-bottom-6 my-10 rounded-2xl border border-border/20 bg-secondary/35 p-6 duration-700 [animation-delay:200ms] sm:p-8"
 			>
 				<p class="font-serif text-lg italic leading-relaxed text-foreground/90 sm:text-xl">
 					{data.folio.subtitle}
@@ -108,7 +108,7 @@
 			</blockquote>{/if}
 
 		{#if data.folio.description}<section
-				class="animate-in fade-in slide-in-from-bottom-6 mt-12 duration-700 [animation-delay:300ms]"
+				class="animate-in fade-in slide-in-from-bottom-6 mt-10 duration-700 [animation-delay:300ms]"
 			>
 				<h2 class="border-l-2 border-primary/50 pl-3 font-serif text-xl font-bold">
 					{m.folio_about()}
@@ -121,7 +121,7 @@
 			</section>{/if}
 
 		{#if data.folio.soulers.length > 0}<section
-				class="animate-in fade-in slide-in-from-bottom-6 mt-12 border-t border-border/20 pt-8 duration-700 [animation-delay:400ms]"
+				class="animate-in fade-in slide-in-from-bottom-6 mt-10 duration-700 [animation-delay:400ms]"
 			>
 				<h2 class="border-l-2 border-primary/50 pl-3 font-serif text-xl font-bold">
 					{m.folio_related()}
