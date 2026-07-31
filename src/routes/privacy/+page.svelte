@@ -158,7 +158,7 @@
 		<h2>13. Contact</h2>
 		<p>
 			Questions or privacy requests may be sent to
-			<a href="mailto:login@folio.echoversa.com">login@folio.echoversa.com</a>.
+			<a href="mailto:folio@echoversa.com">folio@echoversa.com</a>.
 		</p>
 	</section>
 </LegalPageShell>

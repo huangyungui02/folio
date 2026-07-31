@@ -162,7 +162,7 @@
 		<h2>15. Contact</h2>
 		<p>
 			Questions about these terms may be sent to
-			<a href="mailto:login@folio.echoversa.com">login@folio.echoversa.com</a>.
+			<a href="mailto:folio@echoversa.com">folio@echoversa.com</a>.
 		</p>
 	</section>
 </LegalPageShell>
