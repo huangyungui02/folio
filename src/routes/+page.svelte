@@ -34,7 +34,7 @@
 			class="min-w-0 flex-1 px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:h-screen lg:overflow-y-auto lg:px-8 lg:py-6"
 		>
 			<section
-				class="relative h-[300px] overflow-hidden rounded-2xl border border-border/40 bg-card/30 backdrop-blur-xs sm:h-[340px] lg:h-[360px]"
+				class="relative hidden h-[360px] overflow-hidden rounded-2xl border border-border/40 bg-card/30 backdrop-blur-xs lg:block"
 			>
 				<img
 					class="size-full object-cover object-center transition-transform duration-[10000ms] ease-out hover:scale-105"
@@ -58,7 +58,7 @@
 				</div>
 			</section>
 
-			<section class="mt-7" aria-labelledby="themes-heading">
+			<section class="lg:mt-7" aria-labelledby="themes-heading">
 				<h2 id="themes-heading" class="mb-4 font-serif text-2xl font-semibold">
 					{m.home_topics()}
 				</h2>
