@@ -72,8 +72,7 @@ export const soulerTranslations = pgTable(
 	},
 	(table) => [
 		uniqueIndex('souler_translations_souler_lang_unique').on(table.soulerId, table.lang),
-		index('idx_souler_translations_lang_name').on(table.lang, table.name),
-		index('idx_souler_translations_souler_id').on(table.soulerId)
+		index('idx_souler_translations_lang_name').on(table.lang, table.name)
 	]
 );
 
@@ -114,8 +113,7 @@ export const folioTranslations = pgTable(
 	},
 	(table) => [
 		uniqueIndex('folio_translations_folio_lang_unique').on(table.folioId, table.lang),
-		index('idx_folio_translations_lang_title').on(table.lang, table.title),
-		index('idx_folio_translations_folio_id').on(table.folioId)
+		index('idx_folio_translations_lang_title').on(table.lang, table.title)
 	]
 );
 
@@ -144,8 +142,7 @@ export const themeTranslations = pgTable(
 	},
 	(table) => [
 		uniqueIndex('themes_translations_theme_lang_unique').on(table.themeId, table.lang),
-		index('idx_themes_translations_lang_name').on(table.lang, table.name),
-		index('idx_themes_translations_theme_id').on(table.themeId)
+		index('idx_themes_translations_lang_name').on(table.lang, table.name)
 	]
 );
 
@@ -186,8 +183,7 @@ export const folioPrompts = pgTable(
 		uniqueIndex('folio_prompts_folio_version_unique').on(table.folioId, table.version),
 		uniqueIndex('idx_folio_prompts_one_active_per_folio')
 			.on(table.folioId)
-			.where(sql`${table.isActive} = true`),
-		index('idx_folio_prompts_folio_id').on(table.folioId)
+			.where(sql`${table.isActive} = true`)
 	]
 );
 

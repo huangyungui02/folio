@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { folios, themes } from '$lib/server/folio/schema';
+import { folios } from '$lib/server/folio/schema';
 import { originalMediaUrl } from '$lib/server/media';
 import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
 
@@ -17,24 +17,14 @@ function initials(name: string) {
 }
 
 export async function getPublicHome(language: ContentLanguage) {
-	const fallbackLanguages = contentLanguageFallbacks(language);
-	const themeRows = await db.query.themes.findMany({
-		columns: { id: true },
-		with: {
-			translations: {
-				columns: { lang: true, name: true },
-				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
-			}
-		},
-		orderBy: [asc(themes.key)],
-		limit: 12
-	});
 	const folioCards = await getPublicFolioCards(language);
+	const themes = new Map<string, string>();
+	for (const folio of folioCards) {
+		for (const theme of folio.tags) themes.set(theme.id, theme.name);
+	}
+
 	return {
-		themes: themeRows.flatMap((theme) => {
-			const translation = byLanguage(theme.translations, language);
-			return translation ? [{ id: theme.id, label: translation.name }] : [];
-		}),
+		themes: [...themes].map(([id, label]) => ({ id, label })),
 		folios: folioCards
 	};
 }
@@ -67,15 +57,6 @@ export async function getPublicFolioCards(language: ContentLanguage, folioIds?: 
 					}
 				},
 				orderBy: (item, { asc }) => [asc(item.sortOrder)]
-			},
-			souler: {
-				columns: { id: true },
-				with: {
-					translations: {
-						columns: { lang: true, name: true },
-						where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
-					}
-				}
 			}
 		},
 		orderBy: [desc(folios.featured), desc(folios.createdAt)],
@@ -83,20 +64,17 @@ export async function getPublicFolioCards(language: ContentLanguage, folioIds?: 
 	});
 	const cards = folioRows.flatMap((folio) => {
 		const translation = byLanguage(folio.translations, language);
-		const author = byLanguage(folio.souler.translations, language);
-		if (!translation || !author) return [];
+		if (!translation) return [];
 		return [
 			{
 				id: folio.id,
 				title: translation.title,
 				subtitle: translation.subtitle ?? '',
 				coverUrl: originalMediaUrl(folio.coverImage),
-				tags: folio.themes
-					.flatMap((entry) => {
-						const themeTranslation = byLanguage(entry.theme.translations, language);
-						return themeTranslation ? [themeTranslation.name] : [];
-					})
-					.slice(0, 3)
+				tags: folio.themes.flatMap((entry) => {
+					const themeTranslation = byLanguage(entry.theme.translations, language);
+					return themeTranslation ? [{ id: entry.themeId, name: themeTranslation.name }] : [];
+				})
 			}
 		];
 	});

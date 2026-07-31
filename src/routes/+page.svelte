@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { m } from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
@@ -12,6 +11,14 @@
 
 	let { data }: { data: PageData } = $props();
 	let authOpen = $state(page.url.searchParams.get('auth') === 'sign-in');
+	let selectedThemeId = $state<string | null>(null);
+	let visibleFolios = $derived(
+		selectedThemeId === null
+			? data.content.folios
+			: data.content.folios.filter((folio) =>
+					folio.tags.some((theme) => theme.id === selectedThemeId)
+				)
+	);
 </script>
 
 <svelte:head>
@@ -56,25 +63,26 @@
 					{m.home_topics()}
 				</h2>
 				<div class="flex gap-3 overflow-x-auto pb-2">
+					<Button
+						variant={selectedThemeId === null ? 'default' : 'outline'}
+						aria-pressed={selectedThemeId === null}
+						onclick={() => (selectedThemeId = null)}
+						class="h-10 shrink-0 rounded-full border border-border/30 px-5 shadow-xs transition-all duration-300 hover:-translate-y-0.5"
+					>
+						{m.home_all()}
+					</Button>
 					{#each data.content.themes as theme (theme.id)}
 						<Button
-							variant="secondary"
-							class="h-10 shrink-0 rounded-full border border-border/30 bg-secondary/40 px-5 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:bg-secondary/80"
-							>{theme.label}</Button
+							variant={selectedThemeId === theme.id ? 'default' : 'outline'}
+							aria-pressed={selectedThemeId === theme.id}
+							onclick={() => (selectedThemeId = theme.id)}
+							class="h-10 shrink-0 rounded-full border border-border/30 px-5 shadow-xs transition-all duration-300 hover:-translate-y-0.5"
 						>
+							{theme.label}
+						</Button>
 					{:else}
 						<p class="py-2 text-sm text-muted-foreground">{m.home_empty_themes()}</p>
 					{/each}
-					{#if data.content.themes.length > 0}
-						<Button
-							variant="outline"
-							class="h-10 shrink-0 rounded-full border border-border/30 px-5 shadow-xs transition-all duration-300 hover:-translate-y-0.5"
-							><span>{m.home_more()}</span><ChevronDown
-								data-icon="inline-end"
-								strokeWidth={1.7}
-							/></Button
-						>
-					{/if}
 				</div>
 			</section>
 
@@ -86,9 +94,11 @@
 					>
 				</div>
 				<FolioCardGrid
-					folios={data.content.folios}
+					folios={visibleFolios}
 					authenticated={Boolean(data.user)}
-					emptyLabel={m.home_empty_folios()}
+					emptyLabel={selectedThemeId === null
+						? m.home_empty_folios()
+						: m.home_empty_theme_folios()}
 					onunauthenticated={() => (authOpen = true)}
 				/>
 			</section>

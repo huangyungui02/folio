@@ -19,7 +19,7 @@
 			title: string;
 			subtitle: string;
 			coverUrl: string | null;
-			tags: string[];
+			tags: Array<{ id: string; name: string }>;
 			isBookmarked: boolean;
 		}>;
 		authenticated: boolean;
@@ -84,12 +84,12 @@
 					{/if}
 					{#if columns === 'default' && folio.tags.length}
 						<div class="mt-4 flex flex-nowrap gap-2 overflow-hidden">
-							{#each folio.tags as tag (tag)}
+							{#each folio.tags.slice(0, 3) as tag (tag.id)}
 								<Badge
 									variant="secondary"
 									class="shrink-0 rounded-full border border-border/10 bg-secondary/50 px-2 py-0.5 text-[11px]"
 								>
-									{tag}
+									{tag.name}
 								</Badge>
 							{/each}
 						</div>
