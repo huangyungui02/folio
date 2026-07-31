@@ -11,6 +11,7 @@
 		authenticated,
 		emptyLabel,
 		invalidateBookmarksOnSuccess = false,
+		columns = 'default',
 		onunauthenticated
 	}: {
 		folios: Array<{
@@ -24,11 +25,17 @@
 		authenticated: boolean;
 		emptyLabel: string;
 		invalidateBookmarksOnSuccess?: boolean;
+		columns?: 'default' | 'bookmarks';
 		onunauthenticated: () => void;
 	} = $props();
 </script>
 
-<div class="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-3">
+<div
+	class={[
+		'grid gap-3 sm:gap-5',
+		columns === 'bookmarks' ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 lg:grid-cols-3'
+	]}
+>
 	{#each folios as folio (folio.id)}
 		<Card.Root
 			class="group relative overflow-hidden rounded-xl border border-border/40 bg-card/60 py-0 backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-border/70 hover:shadow-md"
@@ -37,29 +44,43 @@
 				class="block focus-visible:outline-none"
 				href={resolve(localizeHref(`/folio/${folio.id}`) as Pathname)}
 			>
-				<div class="relative aspect-video w-full overflow-hidden bg-muted">
-					{#if folio.coverUrl}
-						<img
-							src={folio.coverUrl}
-							alt={folio.title}
-							class="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-						/>
-					{:else}
-						<div
-							class="flex size-full items-center justify-center bg-secondary/40 px-6 text-center"
-						>
-							<span class="font-serif text-2xl text-muted-foreground">{folio.title}</span>
-						</div>
-					{/if}
+				<div class="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+					<div class="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
+						{#if folio.coverUrl}
+							<img
+								src={folio.coverUrl}
+								alt={folio.title}
+								class={['size-full object-cover', columns === 'default' && 'brightness-[0.92]']}
+							/>
+						{:else}
+							<div
+								class="flex size-full items-center justify-center bg-secondary/40 px-6 text-center"
+							>
+								<span class="font-serif text-2xl text-muted-foreground">{folio.title}</span>
+							</div>
+						{/if}
+						{#if columns === 'default'}
+							<div
+								class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-card via-card/65 to-transparent"
+							></div>
+						{/if}
+					</div>
 				</div>
-				<Card.Content class="pb-5 pt-4">
-					<h3 class="truncate font-serif text-xl font-semibold leading-7">{folio.title}</h3>
+				<Card.Content class={['pb-5', columns === 'default' ? 'relative z-10 -mt-8 pt-2' : 'pt-4']}>
+					<h3
+						class={[
+							'truncate font-serif font-semibold',
+							columns === 'bookmarks' ? 'text-base leading-6 sm:text-lg' : 'text-xl leading-7'
+						]}
+					>
+						{folio.title}
+					</h3>
 					{#if folio.subtitle}
 						<p class="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground">
 							{folio.subtitle}
 						</p>
 					{/if}
-					{#if folio.tags.length}
+					{#if columns === 'default' && folio.tags.length}
 						<div class="mt-4 flex flex-nowrap gap-2 overflow-hidden">
 							{#each folio.tags as tag (tag)}
 								<Badge
