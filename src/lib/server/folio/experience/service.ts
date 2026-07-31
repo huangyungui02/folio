@@ -7,7 +7,7 @@ import { localeNames } from '$lib/language';
 import { originalMediaUrl } from '$lib/server/media';
 import {
 	addAssistantFolioRunMessage,
-	addFolioRunMessage,
+	addUserFolioRunMessageWithContext,
 	createFolioRun,
 	deleteFolioRun,
 	deleteFolioRunMessage,
@@ -15,7 +15,6 @@ import {
 	getLatestFolioRunWithMessages,
 	getLatestFolioRunsByFolio,
 	getFolioRun,
-	getFolioRunMessages,
 	getFolioRuns,
 	getFolioRunWithMessages,
 	type ExperienceFolio
@@ -95,9 +94,16 @@ const publicErrors: Record<Locale, string> = {
 	fr: 'L’expérience ne peut pas continuer pour le moment. Veuillez réessayer dans quelques instants.'
 };
 
-function systemPrompt(prompt: string, language: Locale) {
+function contextSummary(states: string[]) {
+	if (states.length === 0) return '';
+	return `\n\n# 历史状态摘要
+以下是更早对话的状态，已按发生顺序排列。
+${states.map((state, index) => `${index + 1}. ${state}`).join('\n')}`;
+}
+
+function systemPrompt(prompt: string, language: Locale, contextStates: string[]) {
 	const languageName = localeNames[language];
-	return `${prompt.trim()}\n\n${outputFormat}\n\n# 语言\n请全程使用${languageName}进行交互`;
+	return `${prompt.trim()}\n\n${outputFormat}\n\n# 语言\n请全程使用${languageName}进行交互${contextSummary(contextStates)}`;
 }
 
 function sse(event: StreamEvent) {
@@ -203,21 +209,21 @@ async function streamReply({
 			let assistantWritten = false;
 			let userMessageId: string | null = null;
 			try {
-				const history = await getFolioRunMessages(userId, runId);
+				let contextStates: string[] = [];
+				let history: { role: 'user' | 'assistant'; content: string }[] = [];
 				if (userContent) {
-					const message = await addFolioRunMessage(userId, runId, 'user', userContent);
-					userMessageId = message.id;
+					const context = await addUserFolioRunMessageWithContext(userId, runId, userContent);
+					userMessageId = context.userMessageId;
+					contextStates = context.contextStates;
+					history = context.messages;
 				}
 
 				const messages: ChatCompletionMessageParam[] = [
-					{ role: 'system', content: systemPrompt(folio.prompt, language) },
+					{ role: 'system', content: systemPrompt(folio.prompt, language, contextStates) },
 					...history.map(
 						(message) =>
 							({ role: message.role, content: message.content }) as ChatCompletionMessageParam
-					),
-					...(userContent
-						? ([{ role: 'user', content: userContent }] satisfies ChatCompletionMessageParam[])
-						: [])
+					)
 				];
 				controller.enqueue(encoder.encode(sse({ type: 'ready', runId })));
 

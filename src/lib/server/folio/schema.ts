@@ -198,6 +198,10 @@ export const folioRuns = pgTable(
 			.notNull()
 			.references(() => folios.id, { onDelete: 'cascade' }),
 		title: text('title').default('').notNull(),
+		contextStates: text('context_states')
+			.array()
+			.default(sql`'{}'::text[]`)
+			.notNull(),
 		createdAt,
 		updatedAt
 	},
@@ -220,6 +224,7 @@ export const folioRunMessages = pgTable(
 		role: text('role').notNull(),
 		content: text('content').notNull(),
 		state: text('state'),
+		isContextActive: boolean('is_context_active').default(true).notNull(),
 		createdAt
 	},
 	(table) => [
@@ -234,6 +239,9 @@ export const folioRunMessages = pgTable(
 			table.folioRunId,
 			table.createdAt
 		),
+		index('idx_folio_run_messages_active_context')
+			.on(table.userId, table.folioRunId, table.createdAt, table.id)
+			.where(sql`${table.isContextActive} = true`),
 		index('idx_folio_run_messages_run_id').on(table.folioRunId, table.createdAt)
 	]
 );

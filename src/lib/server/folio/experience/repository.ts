@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { folioPrompts, folioRunMessages, folioRuns, folios } from '$lib/server/folio/schema';
 import { originalMediaUrl } from '$lib/server/media';
@@ -10,6 +10,9 @@ export type ExperienceFolio = {
 	coverUrl: string | null;
 	prompt: string;
 };
+
+const contextCompactionThreshold = 40;
+const contextCompactionSize = 20;
 
 export async function getExperienceFolio(id: string, language: ContentLanguage) {
 	const fallbackLanguages = contentLanguageFallbacks(language);
@@ -138,7 +141,7 @@ export async function getFolioRunWithMessages(userId: string, runId: string, fol
 		with: {
 			messages: {
 				columns: { id: true, role: true, content: true },
-				orderBy: [asc(folioRunMessages.createdAt)]
+				orderBy: [asc(folioRunMessages.createdAt), asc(folioRunMessages.id)]
 			}
 		}
 	});
@@ -151,32 +154,79 @@ export async function getLatestFolioRunWithMessages(userId: string, folioId: str
 		with: {
 			messages: {
 				columns: { id: true, role: true, content: true },
-				orderBy: [asc(folioRunMessages.createdAt)]
+				orderBy: [asc(folioRunMessages.createdAt), asc(folioRunMessages.id)]
 			}
 		},
 		orderBy: [desc(folioRuns.updatedAt)]
 	});
 }
 
-export async function getFolioRunMessages(userId: string, runId: string) {
-	return db.query.folioRunMessages.findMany({
-		where: and(eq(folioRunMessages.userId, userId), eq(folioRunMessages.folioRunId, runId)),
-		columns: { role: true, content: true },
-		orderBy: [asc(folioRunMessages.createdAt)]
-	});
-}
-
-export async function addFolioRunMessage(
+export async function addUserFolioRunMessageWithContext(
 	userId: string,
 	runId: string,
-	role: 'user' | 'assistant',
 	content: string
 ) {
-	const [message] = await db
-		.insert(folioRunMessages)
-		.values({ userId, folioRunId: runId, role, content })
-		.returning({ id: folioRunMessages.id, createdAt: folioRunMessages.createdAt });
-	return message;
+	return db.transaction(async (transaction) => {
+		const [run] = await transaction
+			.select({ contextStates: folioRuns.contextStates })
+			.from(folioRuns)
+			.where(and(eq(folioRuns.id, runId), eq(folioRuns.userId, userId)))
+			.for('update');
+		if (!run) throw new Error('Folio run not found');
+
+		const [userMessage] = await transaction
+			.insert(folioRunMessages)
+			.values({ userId, folioRunId: runId, role: 'user', content })
+			.returning({ id: folioRunMessages.id });
+
+		let messages = await transaction
+			.select({
+				id: folioRunMessages.id,
+				role: folioRunMessages.role,
+				content: folioRunMessages.content,
+				state: folioRunMessages.state
+			})
+			.from(folioRunMessages)
+			.where(
+				and(
+					eq(folioRunMessages.userId, userId),
+					eq(folioRunMessages.folioRunId, runId),
+					eq(folioRunMessages.isContextActive, true)
+				)
+			)
+			.orderBy(asc(folioRunMessages.createdAt), asc(folioRunMessages.id));
+
+		const contextStates = [...run.contextStates];
+		const archivedMessageIds: string[] = [];
+		while (messages.length >= contextCompactionThreshold) {
+			const archivedMessages = messages.slice(0, contextCompactionSize);
+			archivedMessageIds.push(...archivedMessages.map((message) => message.id));
+			contextStates.push(
+				...archivedMessages.flatMap((message) => (message.state ? [message.state] : []))
+			);
+			messages = messages.slice(contextCompactionSize);
+		}
+
+		if (archivedMessageIds.length > 0) {
+			await transaction
+				.update(folioRunMessages)
+				.set({ isContextActive: false })
+				.where(inArray(folioRunMessages.id, archivedMessageIds));
+			await transaction
+				.update(folioRuns)
+				.set({ contextStates, updatedAt: sql`${folioRuns.updatedAt}` })
+				.where(and(eq(folioRuns.id, runId), eq(folioRuns.userId, userId)));
+		}
+
+		return {
+			userMessageId: userMessage.id,
+			contextStates,
+			messages: messages.map(({ role, content: messageContent }) => ({
+				role: role as 'user' | 'assistant',
+				content: messageContent
+			}))
+		};
+	});
 }
 
 export async function addAssistantFolioRunMessage(
