@@ -31,7 +31,7 @@
 	const navItems = [
 		{ id: 'explore' as const, label: m.nav_explore(), icon: Compass, href: '/' },
 		{ id: 'bookmarks' as const, label: m.nav_bookmarks(), icon: Bookmark, href: '/bookmarks' },
-		{ id: 'history' as const, label: m.nav_history(), icon: History, href: '/' }
+		{ id: 'history' as const, label: m.nav_history(), icon: History, href: '/history' }
 	];
 </script>
 
@@ -60,7 +60,7 @@
 					? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
 					: 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
 			]}
-			{#if item.id === 'bookmarks' && !user}
+			{#if (item.id === 'bookmarks' || item.id === 'history') && !user}
 				<button type="button" class={classes} onclick={onunauthenticated}>
 					<Icon strokeWidth={1.7} />
 					<span>{item.label}</span>

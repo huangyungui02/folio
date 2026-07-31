@@ -23,7 +23,7 @@
 	const navItems = [
 		{ id: 'explore' as const, label: m.nav_explore(), icon: Compass, href: '/' },
 		{ id: 'bookmarks' as const, label: m.nav_bookmarks(), icon: Bookmark, href: '/bookmarks' },
-		{ id: 'history' as const, label: m.nav_history(), icon: History, href: '/' },
+		{ id: 'history' as const, label: m.nav_history(), icon: History, href: '/history' },
 		{ id: 'account' as const, label: m.nav_my(), icon: UserRound, href: '/account' }
 	];
 
@@ -42,7 +42,7 @@
 		{#each navItems as item (item.id)}
 			{@const Icon = item.icon}
 			{@const isActive = active === item.id}
-			{#if item.id === 'bookmarks' && !user}
+			{#if (item.id === 'bookmarks' || item.id === 'history') && !user}
 				<button
 					type="button"
 					class={itemClasses(isActive)}

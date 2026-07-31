@@ -1,11 +1,13 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { folioPrompts, folioRunMessages, folioRuns, folios } from '$lib/server/folio/schema';
+import { originalMediaUrl } from '$lib/server/media';
 import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
 
 export type ExperienceFolio = {
 	id: string;
 	title: string;
+	coverUrl: string | null;
 	prompt: string;
 };
 
@@ -13,7 +15,7 @@ export async function getExperienceFolio(id: string, language: ContentLanguage) 
 	const fallbackLanguages = contentLanguageFallbacks(language);
 	const folio = await db.query.folios.findFirst({
 		where: and(eq(folios.id, id), eq(folios.isPublic, true)),
-		columns: { id: true },
+		columns: { id: true, coverImage: true },
 		with: {
 			translations: {
 				columns: { lang: true, title: true },
@@ -34,6 +36,7 @@ export async function getExperienceFolio(id: string, language: ContentLanguage) 
 	return {
 		id: folio.id,
 		title: translation.title,
+		coverUrl: originalMediaUrl(folio.coverImage),
 		prompt: prompt.content
 	} satisfies ExperienceFolio;
 }
@@ -57,10 +60,13 @@ export async function getFolioRun(userId: string, runId: string, folioId: string
 	});
 }
 
-export async function getFolioRuns(userId: string, folioId: string) {
+export async function getFolioRuns(userId: string, folioId?: string) {
 	const runSummaries = db
 		.selectDistinctOn([folioRuns.id], {
 			id: folioRuns.id,
+			folioId: folioRuns.folioId,
+			title: folioRuns.title,
+			coverImage: folios.coverImage,
 			updatedAt: folioRuns.updatedAt,
 			turnCount: sql<number>`count(${folioRunMessages.id}) over (partition by ${folioRuns.id})`
 				.mapWith(Number)
@@ -68,15 +74,57 @@ export async function getFolioRuns(userId: string, folioId: string) {
 			state: folioRunMessages.state
 		})
 		.from(folioRuns)
+		.innerJoin(folios, eq(folios.id, folioRuns.folioId))
 		.leftJoin(
 			folioRunMessages,
 			and(eq(folioRunMessages.folioRunId, folioRuns.id), eq(folioRunMessages.role, 'assistant'))
 		)
-		.where(and(eq(folioRuns.userId, userId), eq(folioRuns.folioId, folioId)))
+		.where(and(eq(folioRuns.userId, userId), folioId ? eq(folioRuns.folioId, folioId) : undefined))
 		.orderBy(folioRuns.id, desc(folioRunMessages.createdAt), desc(folioRunMessages.id))
 		.as('run_summaries');
 
 	return db.select().from(runSummaries).orderBy(desc(runSummaries.updatedAt));
+}
+
+export async function getLatestFolioRunsByFolio(userId: string) {
+	const latestRuns = db
+		.selectDistinctOn([folioRuns.folioId], {
+			id: folioRuns.id,
+			folioId: folioRuns.folioId,
+			title: folioRuns.title,
+			coverImage: folios.coverImage,
+			updatedAt: folioRuns.updatedAt
+		})
+		.from(folioRuns)
+		.innerJoin(folios, eq(folios.id, folioRuns.folioId))
+		.where(eq(folioRuns.userId, userId))
+		.orderBy(folioRuns.folioId, desc(folioRuns.updatedAt), desc(folioRuns.id))
+		.as('latest_folio_runs');
+
+	const latestRunSummaries = db
+		.selectDistinctOn([latestRuns.id], {
+			id: latestRuns.id,
+			folioId: latestRuns.folioId,
+			title: latestRuns.title,
+			coverImage: latestRuns.coverImage,
+			updatedAt: latestRuns.updatedAt,
+			turnCount: sql<number>`count(${folioRunMessages.id}) over (partition by ${latestRuns.id})`
+				.mapWith(Number)
+				.as('turn_count'),
+			state: folioRunMessages.state
+		})
+		.from(latestRuns)
+		.leftJoin(
+			folioRunMessages,
+			and(eq(folioRunMessages.folioRunId, latestRuns.id), eq(folioRunMessages.role, 'assistant'))
+		)
+		.orderBy(latestRuns.id, desc(folioRunMessages.createdAt), desc(folioRunMessages.id))
+		.as('latest_folio_run_summaries');
+
+	return db
+		.select()
+		.from(latestRunSummaries)
+		.orderBy(desc(latestRunSummaries.updatedAt), desc(latestRunSummaries.id));
 }
 
 export async function getFolioRunWithMessages(userId: string, runId: string, folioId: string) {

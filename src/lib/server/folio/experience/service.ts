@@ -4,6 +4,7 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import { z } from 'zod';
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
+import { originalMediaUrl } from '$lib/server/media';
 import {
 	addAssistantFolioRunMessage,
 	addFolioRunMessage,
@@ -12,6 +13,7 @@ import {
 	deleteFolioRunMessage,
 	getExperienceFolio,
 	getLatestFolioRunWithMessages,
+	getLatestFolioRunsByFolio,
 	getFolioRun,
 	getFolioRunMessages,
 	getFolioRuns,
@@ -114,6 +116,7 @@ function client() {
 function summarizeRuns(runs: Awaited<ReturnType<typeof getFolioRuns>>) {
 	return runs.map((run) => ({
 		id: run.id,
+		title: run.title,
 		updatedAt: run.updatedAt.toISOString(),
 		turnCount: run.turnCount ?? 0,
 		state: run.state
@@ -145,14 +148,34 @@ export async function listFolioExperienceRuns(userId: string, folioId: string) {
 	return summarizeRuns(await getFolioRuns(userId, folioId));
 }
 
-export async function getFolioExperiencePage(userId: string, folioId: string, language: Locale) {
+export async function listFolioHistory(userId: string) {
+	const runs = await getLatestFolioRunsByFolio(userId);
+	return runs.map((run) => ({
+		id: run.id,
+		folioId: run.folioId,
+		title: run.title,
+		coverUrl: originalMediaUrl(run.coverImage),
+		updatedAt: run.updatedAt.toISOString(),
+		turnCount: run.turnCount ?? 0,
+		state: run.state
+	}));
+}
+
+export async function getFolioExperiencePage(
+	userId: string,
+	folioId: string,
+	language: Locale,
+	runId?: string
+) {
 	const [folio, currentRun] = await Promise.all([
 		getExperienceFolio(folioId, language),
-		getLatestFolioRunWithMessages(userId, folioId)
+		runId
+			? getFolioRunWithMessages(userId, runId, folioId)
+			: getLatestFolioRunWithMessages(userId, folioId)
 	]);
 	if (!folio) return null;
 	return {
-		folio: { id: folio.id, title: folio.title },
+		folio: { id: folio.id, title: folio.title, coverUrl: folio.coverUrl },
 		current: currentRun ? serializeFolioRun(currentRun) : null
 	};
 }

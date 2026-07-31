@@ -27,7 +27,13 @@
 		content: string;
 		failed?: boolean;
 	};
-	type RunSummary = { id: string; updatedAt: string; turnCount: number; state: string | null };
+	type RunSummary = {
+		id: string;
+		title: string;
+		updatedAt: string;
+		turnCount: number;
+		state: string | null;
+	};
 	type SavedRun = {
 		id: string;
 		messages: Message[];
@@ -314,7 +320,7 @@
 			<Drawer.Header>
 				<Drawer.Title class="font-serif text-lg">{m.experience_history_title()}</Drawer.Title>
 			</Drawer.Header>
-			<div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-4">
+			<div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-5">
 				{#if isHistoryLoading && !history.length}
 					<div class="flex flex-1 items-center justify-center py-12">
 						<Spinner />
@@ -326,39 +332,68 @@
 						{m.experience_history_empty()}
 					</p>
 				{:else}
-					{#each history as run, index (run.id)}
-						<Button
-							variant={run.id === runId ? 'secondary' : 'ghost'}
-							class="h-auto w-full items-start justify-start gap-3 px-4 py-5 text-left"
-							onclick={() => loadRun(run.id)}
-							aria-current={run.id === runId ? 'true' : undefined}
-						>
-							<span
-								class="mt-2 size-1.5 shrink-0 rounded-full bg-primary opacity-0 transition-opacity data-[current=true]:opacity-100"
-								data-current={run.id === runId}
-								aria-hidden="true"
-							></span>
-							<span class="min-w-0 flex-1">
-								{#if run.state}
-									<span
-										class="line-clamp-2 block whitespace-normal font-serif text-sm leading-relaxed text-foreground/90"
-									>
-										{run.state}
-									</span>
-								{/if}
+					<div class="grid grid-cols-1 gap-2.5">
+						{#each history as run (run.id)}
+							<Button
+								variant="ghost"
+								class={[
+									'group relative h-auto w-full items-stretch justify-start gap-3 overflow-hidden rounded-xl border px-3 py-3 text-left shadow-none transition-all duration-300',
+									run.id === runId
+										? 'border-primary/20 bg-primary/[0.045] hover:bg-primary/[0.065]'
+										: 'border-border/55 bg-background/35 hover:border-border hover:bg-muted/45'
+								]}
+								onclick={() => loadRun(run.id)}
+								aria-current={run.id === runId ? 'true' : undefined}
+							>
 								<span
-									class={[
-										'flex items-center justify-between gap-4 text-xs text-muted-foreground',
-										run.state && 'mt-2'
-									]}
+									class="relative aspect-[4/3] w-28 shrink-0 self-start overflow-hidden rounded-lg bg-muted"
 								>
-									<span>{formatHistoryTime(run.updatedAt)}</span>
-									<span>{formatTurnCount(run.turnCount)}</span>
+									{#if folio.coverUrl}
+										<img
+											src={folio.coverUrl}
+											alt=""
+											loading="lazy"
+											class="size-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.03] group-hover:opacity-100"
+										/>
+									{:else}
+										<span
+											class="flex size-full items-center justify-center bg-gradient-to-br from-muted to-secondary font-serif text-xl text-muted-foreground/45"
+											aria-hidden="true"
+										>
+											{run.title.slice(0, 1)}
+										</span>
+									{/if}
 								</span>
-							</span>
-						</Button>
-						{#if index < history.length - 1}<Separator />{/if}
-					{/each}
+								<span class="flex min-w-0 flex-1 flex-col self-stretch py-0.5">
+									<span class="flex items-start gap-2">
+										<span
+											class="line-clamp-1 min-w-0 flex-1 whitespace-normal font-serif text-[15px] font-medium tracking-[0.01em] text-foreground"
+										>
+											{run.title}
+										</span>
+										<span
+											class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary opacity-0 transition-opacity data-[current=true]:opacity-100"
+											data-current={run.id === runId}
+											aria-hidden="true"
+										></span>
+									</span>
+									{#if run.state}
+										<span
+											class="mt-1 line-clamp-2 block whitespace-normal text-xs leading-relaxed text-muted-foreground"
+										>
+											{run.state}
+										</span>
+									{/if}
+									<span
+										class="mt-auto flex items-center justify-between gap-3 pt-2 text-[11px] tracking-wide text-muted-foreground/80"
+									>
+										<span>{formatHistoryTime(run.updatedAt)}</span>
+										<span>{formatTurnCount(run.turnCount)}</span>
+									</span>
+								</span>
+							</Button>
+						{/each}
+					</div>
 				{/if}
 			</div>
 		</Drawer.Content>
