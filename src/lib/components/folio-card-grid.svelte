@@ -66,7 +66,9 @@
 						{/if}
 					</div>
 				</div>
-				<Card.Content class={['pb-5', columns === 'default' ? 'relative z-10 -mt-8 pt-2' : 'pt-4']}>
+				<Card.Content
+					class={['pb-5', columns === 'default' ? 'relative z-10 -mt-16 pt-2' : 'pt-4']}
+				>
 					<h3
 						class={[
 							'truncate font-serif font-semibold',
