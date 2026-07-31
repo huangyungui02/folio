@@ -26,7 +26,7 @@ type StreamEvent =
 	| { type: 'done'; runId: string }
 	| { type: 'error'; message: string };
 
-const responseSeparator = '---JSON---';
+const responseSeparator = '---FOLIO_METADATA---';
 const responseMetadata = z.object({
 	options: z.array(z.string().trim().min(1)),
 	state: z.string().trim().min(1)
@@ -64,14 +64,15 @@ function createFolioResponseStreamFilter() {
 
 const outputFormat = `# 输出格式（必须严格遵守）
 每次输出都必须包含正文和 JSON metadata 两部分。
-正文结束后，先输出一个独占一行的 ---JSON--- 标记，再紧接一个合法 JSON 对象。结束后不得输出任何其他内容。
+正文结束后，先输出一个独占一行的 ---FOLIO_METADATA--- 标记，再紧接一个合法 JSON 对象。结束后不得输出任何其他内容。
 JSON 必须包含：
 * options：三个用户可能做出的回应或选择，用于进一步交互
 * state：简短的当前用户状态的一句话概括，用于辅助上下文理解
 
 ## 输出示例
 这是一段纯文本正文内容。
----JSON---
+
+---FOLIO_METADATA---
 {
   "options": [
     "选项1",
@@ -114,7 +115,8 @@ function summarizeRuns(runs: Awaited<ReturnType<typeof getFolioRuns>>) {
 	return runs.map((run) => ({
 		id: run.id,
 		updatedAt: run.updatedAt.toISOString(),
-		turnCount: run.turnCount
+		turnCount: run.turnCount ?? 0,
+		state: run.state
 	}));
 }
 
@@ -226,7 +228,7 @@ async function streamReply({
 
 				const rawContent = rawChunks.join('');
 				const response = parseFolioResponse(rawContent);
-				await addAssistantFolioRunMessage(userId, runId, rawContent);
+				await addAssistantFolioRunMessage(userId, runId, rawContent, response.metadata.state);
 				assistantWritten = true;
 				const options = response.metadata.options;
 				controller.enqueue(encoder.encode(sse({ type: 'options', options })));

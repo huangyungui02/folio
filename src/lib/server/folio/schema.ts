@@ -223,10 +223,16 @@ export const folioRunMessages = pgTable(
 			.references(() => folioRuns.id, { onDelete: 'cascade' }),
 		role: text('role').notNull(),
 		content: text('content').notNull(),
+		state: text('state'),
 		createdAt
 	},
 	(table) => [
 		check('folio_run_messages_role_check', sql`${table.role} in ('user', 'assistant')`),
+		check(
+			'folio_run_messages_state_check',
+			sql`(${table.role} = 'assistant' and ${table.state} is not null)
+				or (${table.role} = 'user' and ${table.state} is null)`
+		),
 		index('idx_folio_run_messages_user_run_created').on(
 			table.userId,
 			table.folioRunId,

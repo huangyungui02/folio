@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { folioPrompts, folioRunMessages, folioRuns, folios } from '$lib/server/folio/schema';
 import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
@@ -58,11 +58,14 @@ export async function getFolioRun(userId: string, runId: string, folioId: string
 }
 
 export async function getFolioRuns(userId: string, folioId: string) {
-	return db
-		.select({
+	const runSummaries = db
+		.selectDistinctOn([folioRuns.id], {
 			id: folioRuns.id,
 			updatedAt: folioRuns.updatedAt,
-			turnCount: count(folioRunMessages.id)
+			turnCount: sql<number>`count(${folioRunMessages.id}) over (partition by ${folioRuns.id})`
+				.mapWith(Number)
+				.as('turn_count'),
+			state: folioRunMessages.state
 		})
 		.from(folioRuns)
 		.leftJoin(
@@ -70,8 +73,10 @@ export async function getFolioRuns(userId: string, folioId: string) {
 			and(eq(folioRunMessages.folioRunId, folioRuns.id), eq(folioRunMessages.role, 'assistant'))
 		)
 		.where(and(eq(folioRuns.userId, userId), eq(folioRuns.folioId, folioId)))
-		.groupBy(folioRuns.id, folioRuns.updatedAt)
-		.orderBy(desc(folioRuns.updatedAt));
+		.orderBy(folioRuns.id, desc(folioRunMessages.createdAt), desc(folioRunMessages.id))
+		.as('run_summaries');
+
+	return db.select().from(runSummaries).orderBy(desc(runSummaries.updatedAt));
 }
 
 export async function getFolioRunWithMessages(userId: string, runId: string, folioId: string) {
@@ -126,11 +131,16 @@ export async function addFolioRunMessage(
 	return message;
 }
 
-export async function addAssistantFolioRunMessage(userId: string, runId: string, content: string) {
+export async function addAssistantFolioRunMessage(
+	userId: string,
+	runId: string,
+	content: string,
+	state: string
+) {
 	await db.transaction(async (transaction) => {
 		await transaction
 			.insert(folioRunMessages)
-			.values({ userId, folioRunId: runId, role: 'assistant', content });
+			.values({ userId, folioRunId: runId, role: 'assistant', content, state });
 		await transaction
 			.update(folioRuns)
 			.set({ updatedAt: new Date() })

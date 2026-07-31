@@ -27,7 +27,7 @@
 		content: string;
 		failed?: boolean;
 	};
-	type RunSummary = { id: string; updatedAt: string; turnCount: number };
+	type RunSummary = { id: string; updatedAt: string; turnCount: number; state: string | null };
 	type SavedRun = {
 		id: string;
 		messages: Message[];
@@ -57,6 +57,7 @@
 	let isHistoryLoading = $state(false);
 	let historyOpen = $state(false);
 	let requestError = $state<string | null>(null);
+	let failedStart = $state(false);
 	let historyError = $state<string | null>(null);
 	let chatEnd = $state<HTMLElement | null>(null);
 	let activeRequest = $state<AbortController | null>(null);
@@ -83,6 +84,7 @@
 	) {
 		isStreaming = true;
 		requestError = null;
+		failedStart = false;
 		options = [];
 		const userMessageId = content ? (retryMessageId ?? crypto.randomUUID()) : null;
 		if (content && userMessageId) {
@@ -130,6 +132,10 @@
 			const userMessage = messages.find((message) => message.id === userMessageId);
 			if (userMessage) userMessage.failed = true;
 			if (!controller.signal.aborted) {
+				if (action === 'start') {
+					runId = null;
+					failedStart = true;
+				}
 				requestError = error instanceof Error ? error.message : m.experience_error();
 			}
 		} finally {
@@ -166,6 +172,7 @@
 		if (isBusy) return;
 		isLoadingRun = true;
 		requestError = null;
+		failedStart = false;
 		try {
 			const response = await fetch(localizedHref(`/api/folio/${folio.id}/experience/runs/${id}`));
 			if (!response.ok) throw new Error(await responseError(response));
@@ -209,9 +216,14 @@
 		void streamReply('messages', message);
 	}
 
-	function retry(message: Message) {
-		if (isStreaming || !runId || !message.failed) return;
-		void streamReply('messages', message.content, message.id);
+	function retry() {
+		if (isStreaming) return;
+		if (failedMessage) {
+			if (!runId) return;
+			void streamReply('messages', failedMessage.content, failedMessage.id);
+			return;
+		}
+		if (failedStart) void streamReply('start');
 	}
 
 	function startNew() {
@@ -317,19 +329,33 @@
 					{#each history as run, index (run.id)}
 						<Button
 							variant={run.id === runId ? 'secondary' : 'ghost'}
-							class="h-auto w-full justify-between px-4 py-5"
+							class="h-auto w-full items-start justify-start gap-3 px-4 py-5 text-left"
 							onclick={() => loadRun(run.id)}
 							aria-current={run.id === runId ? 'true' : undefined}
 						>
-							<span class="flex items-center gap-3">
+							<span
+								class="mt-2 size-1.5 shrink-0 rounded-full bg-primary opacity-0 transition-opacity data-[current=true]:opacity-100"
+								data-current={run.id === runId}
+								aria-hidden="true"
+							></span>
+							<span class="min-w-0 flex-1">
+								{#if run.state}
+									<span
+										class="line-clamp-2 block whitespace-normal font-serif text-sm leading-relaxed text-foreground/90"
+									>
+										{run.state}
+									</span>
+								{/if}
 								<span
-									class="size-1.5 rounded-full bg-primary opacity-0 transition-opacity data-[current=true]:opacity-100"
-									data-current={run.id === runId}
-									aria-hidden="true"
-								></span>
-								<span>{formatHistoryTime(run.updatedAt)}</span>
+									class={[
+										'flex items-center justify-between gap-4 text-xs text-muted-foreground',
+										run.state && 'mt-2'
+									]}
+								>
+									<span>{formatHistoryTime(run.updatedAt)}</span>
+									<span>{formatTurnCount(run.turnCount)}</span>
+								</span>
 							</span>
-							<span class="text-muted-foreground">{formatTurnCount(run.turnCount)}</span>
 						</Button>
 						{#if index < history.length - 1}<Separator />{/if}
 					{/each}
@@ -384,13 +410,13 @@
 						<Alert.Description class="text-sm leading-relaxed text-destructive/85">
 							{requestError}
 						</Alert.Description>
-						{#if failedMessage}
+						{#if failedMessage || failedStart}
 							<Button
 								variant="destructive"
 								size="sm"
 								class="self-start rounded-full bg-destructive px-4 text-white shadow-sm hover:bg-destructive/90 sm:self-auto"
 								disabled={isBusy}
-								onclick={() => retry(failedMessage)}
+								onclick={retry}
 							>
 								<RotateCcw />
 								{m.experience_retry()}
