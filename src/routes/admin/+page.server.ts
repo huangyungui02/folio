@@ -61,23 +61,38 @@ async function saveSoulerImage(
 	return uploaded.key;
 }
 
-async function saveFolioImage(
+type FolioMedia = Pick<typeof folios.$inferSelect, 'coverImage' | 'backgroundImage' | 'bgm'>;
+
+async function saveFolioMedia(
 	event: Parameters<Actions[keyof Actions]>[0],
 	folioId: string,
-	previousKey: string | null,
-	cover: File | null
+	previous: FolioMedia,
+	files: { coverImage: File | null; backgroundImage: File | null; bgm: File | null }
 ) {
-	if (!cover) return previousKey;
+	if (!Object.values(files).some(Boolean)) return;
 	const mediaBucket = bucket(event);
-	const uploaded = await uploadMedia(mediaBucket, 'cover', folioId, cover);
+	const uploads: Partial<Record<keyof FolioMedia, string>> = {};
 	try {
-		await db.update(folios).set({ coverImage: uploaded.key }).where(eq(folios.id, folioId));
+		for (const [field, kind] of [
+			['coverImage', 'cover'],
+			['backgroundImage', 'background'],
+			['bgm', 'bgm']
+		] as const) {
+			const file = files[field];
+			if (file) uploads[field] = (await uploadMedia(mediaBucket, kind, folioId, file)).key;
+		}
+		if (Object.keys(uploads).length) {
+			await db.update(folios).set(uploads).where(eq(folios.id, folioId));
+		}
 	} catch (error) {
-		await deleteMedia(mediaBucket, uploaded.key);
+		await Promise.all(Object.values(uploads).map((key) => deleteMedia(mediaBucket, key)));
 		throw error;
 	}
-	if (previousKey) await deleteMedia(mediaBucket, previousKey);
-	return uploaded.key;
+	await Promise.all(
+		(Object.keys(uploads) as Array<keyof FolioMedia>).map((field) =>
+			deleteMedia(mediaBucket, previous[field])
+		)
+	);
 }
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -91,7 +106,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})),
 		folios: content.folios.map((folio) => ({
 			...folio,
-			coverImageUrl: originalMediaUrl(folio.coverImage)
+			coverImageUrl: originalMediaUrl(folio.coverImage),
+			backgroundImageUrl: originalMediaUrl(folio.backgroundImage),
+			bgmUrl: originalMediaUrl(folio.bgm)
 		})),
 		section: ['themes', 'soulers', 'folios'].includes(url.searchParams.get('section') ?? '')
 			? (url.searchParams.get('section') as 'themes' | 'soulers' | 'folios')
@@ -252,14 +269,14 @@ export const actions: Actions = {
 		if (!soulerId) return failure('saveFolioBase', '请选择思想家。');
 		const folioValues = { soulerId, featured: false, isPublic: false };
 		let folioId = id;
-		let previousCover: string | null = null;
+		let previousMedia: FolioMedia = { coverImage: null, backgroundImage: null, bgm: null };
 		if (id) {
 			const existing = await db.query.folios.findFirst({
 				where: eq(folios.id, id),
-				columns: { coverImage: true }
+				columns: { coverImage: true, backgroundImage: true, bgm: true }
 			});
 			if (!existing) return failure('saveFolioBase', '未找到 Folio。');
-			previousCover = existing.coverImage;
+			previousMedia = existing;
 			await db.update(folios).set(folioValues).where(eq(folios.id, id));
 		} else {
 			const [{ id: createdId }] = await db
@@ -270,7 +287,11 @@ export const actions: Actions = {
 		}
 
 		try {
-			await saveFolioImage(event, folioId, previousCover, uploadedFile(data, 'cover_file'));
+			await saveFolioMedia(event, folioId, previousMedia, {
+				coverImage: uploadedFile(data, 'cover_file'),
+				backgroundImage: uploadedFile(data, 'background_file'),
+				bgm: uploadedFile(data, 'bgm_file')
+			});
 		} catch (error) {
 			if (!id) await db.delete(folios).where(eq(folios.id, folioId));
 			throw error;
@@ -379,11 +400,15 @@ export const actions: Actions = {
 		const id = text(await event.request.formData(), 'id');
 		const folio = await db.query.folios.findFirst({
 			where: eq(folios.id, id),
-			columns: { coverImage: true }
+			columns: { coverImage: true, backgroundImage: true, bgm: true }
 		});
 		if (!folio) return failure('deleteFolio', '未找到 Folio。');
 		await db.delete(folios).where(eq(folios.id, id));
-		await deleteMedia(bucket(event), folio.coverImage);
+		await Promise.all([
+			deleteMedia(bucket(event), folio.coverImage),
+			deleteMedia(bucket(event), folio.backgroundImage),
+			deleteMedia(bucket(event), folio.bgm)
+		]);
 		return redirect(303, '/admin?section=folios');
 	}
 };

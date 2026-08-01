@@ -652,14 +652,65 @@
 						class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors cursor-pointer file:text-xs file:font-medium file:border-0 file:bg-transparent file:text-foreground"
 					/>
 				</Field.Field>
-			</div>
-			{#if folio?.coverImageUrl}
-				<div class="relative group max-w-md">
-					<img
-						class="max-h-48 rounded-xl object-cover border border-border/40 shadow-sm"
-						src={folio.coverImageUrl}
-						alt="Folio 封面"
+				<Field.Field>
+					<Field.FieldLabel
+						for="folio-background"
+						class="text-xs text-muted-foreground uppercase tracking-wider"
+						>背景图片</Field.FieldLabel
+					>
+					<Input
+						id="folio-background"
+						name="background_file"
+						type="file"
+						accept="image/png,image/jpeg,image/webp"
+						class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors cursor-pointer file:text-xs file:font-medium file:border-0 file:bg-transparent file:text-foreground"
 					/>
+				</Field.Field>
+				<Field.Field>
+					<Field.FieldLabel
+						for="folio-bgm"
+						class="text-xs text-muted-foreground uppercase tracking-wider"
+						>背景音乐</Field.FieldLabel
+					>
+					<Input
+						id="folio-bgm"
+						name="bgm_file"
+						type="file"
+						accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.m4a"
+						class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors cursor-pointer file:text-xs file:font-medium file:border-0 file:bg-transparent file:text-foreground"
+					/>
+				</Field.Field>
+			</div>
+			{#if folio?.coverImageUrl || folio?.backgroundImageUrl || folio?.bgmUrl}
+				<div class="grid gap-4 sm:grid-cols-2">
+					{#if folio.coverImageUrl}
+						<figure class="space-y-2">
+							<figcaption class="text-xs text-muted-foreground">当前封面</figcaption>
+							<img
+								class="max-h-48 rounded-xl object-cover border border-border/40 shadow-sm"
+								src={folio.coverImageUrl}
+								alt="Folio 封面"
+							/>
+						</figure>
+					{/if}
+					{#if folio.backgroundImageUrl}
+						<figure class="space-y-2">
+							<figcaption class="text-xs text-muted-foreground">当前背景图片</figcaption>
+							<img
+								class="max-h-48 rounded-xl object-cover border border-border/40 shadow-sm"
+								src={folio.backgroundImageUrl}
+								alt="Folio 背景"
+							/>
+						</figure>
+					{/if}
+					{#if folio.bgmUrl}
+						<div class="space-y-2 sm:col-span-2">
+							<p class="text-xs text-muted-foreground">当前背景音乐</p>
+							<audio class="w-full" controls preload="metadata" src={folio.bgmUrl}>
+								<track kind="captions" />
+							</audio>
+						</div>
+					{/if}
 				</div>
 			{/if}
 			<div class="flex items-center gap-6">

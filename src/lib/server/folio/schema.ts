@@ -84,6 +84,8 @@ export const folios = pgTable(
 			.notNull()
 			.references(() => soulers.id, { onDelete: 'cascade' }),
 		coverImage: text('cover_image'),
+		backgroundImage: text('background_image'),
+		bgm: text('bgm'),
 		featured: boolean('featured').default(false).notNull(),
 		isPublic: boolean('is_public').default(false).notNull(),
 		createdAt,
