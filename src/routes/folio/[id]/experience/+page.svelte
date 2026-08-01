@@ -10,6 +10,7 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import History from '@lucide/svelte/icons/history';
@@ -283,7 +284,7 @@
 <svelte:head><title>{folio.title} · {m.experience_title()}</title></svelte:head>
 
 <main
-	class="relative min-h-screen overflow-x-clip bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground"
+	class="relative min-h-screen overflow-x-clip bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] text-foreground"
 >
 	<div class="fixed inset-0" aria-hidden="true">
 		{#if folio.coverUrl}
@@ -296,7 +297,6 @@
 		{:else}
 			<div class="size-full bg-gradient-to-br from-accent via-background to-muted"></div>
 		{/if}
-		<div class="absolute inset-0 bg-background/20"></div>
 	</div>
 
 	<header class="experience-header fixed inset-x-0 top-0 z-20 pb-4 pt-[env(safe-area-inset-top)]">
@@ -308,18 +308,18 @@
 					variant="glass"
 					size="icon"
 					href={localizedHref(`/folio/${folio.id}`)}
-					class="rounded-full"
+					class="rounded-full transition-transform hover:scale-105"
 					aria-label={m.experience_back()}
 				>
 					<ArrowLeft />
 				</Button>
-				<span class="truncate font-serif text-lg font-semibold tracking-wide">{folio.title}</span>
+				<span class="truncate font-serif text-lg font-normal tracking-widest text-foreground/90">{folio.title}</span>
 			</div>
-			<div class="flex shrink-0 items-center gap-1">
+			<div class="flex shrink-0 items-center gap-1.5">
 				<Button
 					variant="glass"
 					size="icon"
-					class="rounded-full"
+					class="rounded-full transition-transform hover:scale-105"
 					disabled={isBusy || !accessActive}
 					onclick={startNew}
 					aria-label={m.experience_new()}
@@ -330,7 +330,7 @@
 				<Button
 					variant="glass"
 					size="icon"
-					class="rounded-full"
+					class="rounded-full transition-transform hover:scale-105"
 					disabled={isBusy}
 					onclick={openHistory}
 					aria-label={m.experience_history()}
@@ -345,7 +345,7 @@
 	<Drawer.Root bind:open={historyOpen} direction={isMobile.current ? 'bottom' : 'right'}>
 		<Drawer.Content class="w-full">
 			<Drawer.Header>
-				<Drawer.Title class="font-serif text-lg">{m.experience_history_title()}</Drawer.Title>
+				<Drawer.Title class="font-serif text-lg tracking-wide">{m.experience_history_title()}</Drawer.Title>
 			</Drawer.Header>
 			<div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-5">
 				{#if isHistoryLoading && !history.length}
@@ -364,9 +364,9 @@
 							<Button
 								variant="ghost"
 								class={[
-									'relative h-auto w-full items-stretch justify-start overflow-hidden rounded-xl border px-4 py-3.5 text-left shadow-none transition-all duration-300',
+									'relative h-auto w-full items-stretch justify-start overflow-hidden rounded-xl border px-4 py-3.5 text-left font-serif shadow-none transition-all duration-300',
 									run.id === runId
-										? 'border-primary/20 bg-primary/[0.045] hover:bg-primary/[0.065]'
+										? 'border-primary/25 bg-primary/[0.06] hover:bg-primary/[0.08]'
 										: 'border-border/55 bg-background/35 hover:border-border hover:bg-muted/45'
 								]}
 								onclick={() => loadRun(run.id)}
@@ -375,7 +375,7 @@
 								<span class="flex min-w-0 flex-1 flex-col self-stretch">
 									{#if run.state}
 										<span
-											class="line-clamp-2 block whitespace-normal text-sm leading-relaxed text-foreground/80"
+											class="line-clamp-2 block whitespace-normal text-sm leading-relaxed text-foreground/80 font-light"
 										>
 											{run.state}
 										</span>
@@ -399,7 +399,7 @@
 		class="relative mx-auto flex min-h-screen max-w-2xl flex-col px-4 pt-[34svh] sm:px-8 sm:pt-[38vh]"
 	>
 		{#if !accessActive}
-			<Alert.Root class="liquid-glass mb-8 rounded-2xl">
+			<Alert.Root class="readable-pad mb-8 rounded-2xl">
 				<CircleAlert />
 				<Alert.Title>{m.access_required_title()}</Alert.Title>
 				<Alert.Description>{m.access_required_description()}</Alert.Description>
@@ -410,7 +410,7 @@
 				</Alert.Action>
 			</Alert.Root>
 		{/if}
-		<section class="flex flex-col gap-7" aria-live="polite" aria-busy={isStreaming}>
+		<section class="flex flex-col gap-8" aria-live="polite" aria-busy={isStreaming}>
 			{#each messages as message (message.id)}
 				{#if message.role === 'user'}
 					<div
@@ -418,7 +418,7 @@
 					>
 						<div
 							class={[
-								'liquid-glass max-w-[85%] rounded-2xl rounded-tr-sm px-5 py-3.5 text-sm leading-relaxed text-foreground/90',
+								'quiet-capsule max-w-[85%] rounded-[24px] px-5 py-3 font-serif text-[15px] sm:text-base font-light leading-relaxed text-foreground/90 transition-all duration-300',
 								message.failed && 'border-destructive/35'
 							]}
 						>
@@ -427,25 +427,57 @@
 					</div>
 				{:else if message.content}
 					<article
-						class="assistant-markdown liquid-glass animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] px-5 py-5 font-serif text-[17px] leading-[1.85] text-foreground/90 duration-500 sm:px-7 sm:py-6 sm:text-lg sm:leading-[1.95]"
+						class="assistant-markdown readable-pad animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] px-6 py-6 font-serif text-[17px] leading-[2.0] tracking-wide text-foreground/95 duration-500 sm:px-8 sm:py-7 sm:text-lg sm:leading-[2.05] font-light"
 					>
 						{@html renderAssistantContent(message.content)}
-						{#if message.id === lastMessageId && options.length && !isStreaming && accessActive}
-							<div
-								class="animate-in fade-in slide-in-from-bottom-2 mt-5 flex flex-col gap-2.5 duration-500"
-							>
-								{#each options as option (option)}
-									<Button
-										variant="ghost"
-										class="h-auto w-full justify-start whitespace-normal rounded-xl bg-background/55 px-4 py-3 text-left font-serif text-[15px] font-normal leading-relaxed hover:bg-background/75"
-										onclick={() => send(option)}
-									>
-										<span class="flex-1">{option}</span>
-									</Button>
-								{/each}
-							</div>
-						{/if}
 					</article>
+					{#if message.id === lastMessageId && !isStreaming && accessActive}
+						<div
+							class="animate-in fade-in slide-in-from-bottom-2 mt-6 flex flex-col gap-2.5 duration-700"
+						>
+							{#each options as option (option)}
+								<button
+									type="button"
+									class="quiet-capsule group flex w-full items-center justify-between gap-3 rounded-[24px] px-5 py-3 text-left font-serif text-[15px] sm:text-base font-light leading-relaxed text-foreground/90 transition-all duration-300 hover:scale-[1.005] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/30"
+									onclick={() => send(option)}
+								>
+									<span class="flex-1 tracking-wide">{option}</span>
+								</button>
+							{/each}
+
+							<form
+								class="quiet-capsule rounded-[24px] p-1.5 sm:p-2 transition-all duration-300"
+								onsubmit={(event) => {
+									event.preventDefault();
+									send(draft);
+								}}
+							>
+								<div class="flex items-end gap-2.5">
+									<Textarea
+										bind:value={draft}
+										rows={1}
+										placeholder={m.experience_placeholder()}
+										disabled={isBusy || !runId || hasFailedMessage}
+										class="min-h-[38px] max-h-32 flex-1 resize-none border-0 bg-transparent! px-3 py-1.5 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/50 placeholder:font-serif placeholder:font-light"
+									/>
+									{#if isStreaming}<Button
+											type="button"
+											size="icon"
+											variant="outline"
+											class="size-9 shrink-0 rounded-full"
+											onclick={stop}
+											aria-label={m.experience_stop()}><Square class="size-3.5" /></Button
+										>{:else}<Button
+											type="submit"
+											size="icon"
+											disabled={!runId || !draft.trim() || hasFailedMessage}
+											class="size-9 shrink-0 rounded-full"
+											aria-label={m.experience_send()}><ArrowUp class="size-4" /></Button
+										>{/if}
+								</div>
+							</form>
+						</div>
+					{/if}
 				{:else if isStreaming}
 					<div
 						class="liquid-glass animate-in fade-in flex h-11 w-fit items-center gap-1.5 rounded-full px-5 duration-700"
@@ -488,44 +520,6 @@
 		</section>
 		<div bind:this={chatEnd}></div>
 	</div>
-
-	{#if accessActive}
-		<div
-			class="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 mx-auto w-[calc(100%-2rem)] max-w-2xl sm:w-[calc(100%-4rem)]"
-		>
-			<form
-				class="liquid-glass rounded-[30px] p-2.5"
-				onsubmit={(event) => {
-					event.preventDefault();
-					send(draft);
-				}}
-			>
-				<div class="flex items-end gap-3">
-					<Textarea
-						bind:value={draft}
-						rows={1}
-						placeholder={m.experience_placeholder()}
-						disabled={isBusy || !runId || hasFailedMessage}
-						class="min-h-[40px] max-h-32 flex-1 resize-none border-0 bg-transparent! px-2.5 py-2 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
-					/>
-					{#if isStreaming}<Button
-							type="button"
-							size="icon"
-							variant="outline"
-							class="size-10 shrink-0 rounded-full"
-							onclick={stop}
-							aria-label={m.experience_stop()}><Square /></Button
-						>{:else}<Button
-							type="submit"
-							size="icon"
-							disabled={!runId || !draft.trim() || hasFailedMessage}
-							class="size-10 shrink-0 rounded-full"
-							aria-label={m.experience_send()}><ArrowUp /></Button
-						>{/if}
-				</div>
-			</form>
-		</div>
-	{/if}
 </main>
 
 <style>
@@ -554,6 +548,38 @@
 			background: color-mix(in oklab, var(--background) 92%, transparent);
 		}
 	}
+
+	.readable-pad {
+		border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
+		background: var(--background);
+		box-shadow:
+			0 20px 60px oklch(0 0 0 / 0.16),
+			0 2px 8px oklch(0 0 0 / 0.06);
+	}
+
+	.quiet-capsule {
+		border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
+		background: color-mix(in oklab, var(--background) 35%, transparent);
+		box-shadow:
+			inset 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent),
+			0 4px 20px oklch(0 0 0 / 0.05);
+		backdrop-filter: blur(12px) saturate(120%);
+		-webkit-backdrop-filter: blur(12px) saturate(120%);
+	}
+	.quiet-capsule:hover,
+	.quiet-capsule:focus-within {
+		background: color-mix(in oklab, var(--background) 65%, transparent);
+		border-color: color-mix(in oklab, var(--foreground) 18%, transparent);
+		box-shadow:
+			inset 0 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent),
+			0 8px 30px oklch(0 0 0 / 0.08);
+	}
+	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+		.quiet-capsule {
+			background: color-mix(in oklab, var(--background) 75%, transparent);
+		}
+	}
+
 	@keyframes dot-breath {
 		0%,
 		100% {
@@ -596,3 +622,4 @@
 		color: color-mix(in oklab, currentColor 82%, transparent);
 	}
 </style>
+
