@@ -95,9 +95,6 @@
 				<Dialog.Title class="font-serif text-xl font-medium tracking-wide">
 					{m.access_code_label()}
 				</Dialog.Title>
-				<Dialog.Description class="text-sm leading-6 text-muted-foreground">
-					{m.access_code_hint()}
-				</Dialog.Description>
 			</Dialog.Header>
 
 			<form method="POST" action={redeemAction} use:enhance={redeemCode}>

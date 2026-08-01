@@ -74,7 +74,6 @@
 	"access_expired": "你的 Folio 使用期已結束，兌換後即可繼續體驗。",
 	"access_code_label": "兌換碼",
 	"access_code_placeholder": "輸入兌換碼",
-	"access_code_hint": "兌換成功後，天數會在現有使用期限上繼續累加。",
 	"access_redeem": "立即兌換",
 	"access_redeeming": "正在兌換…",
 	"access_redeem_success": "使用期限已延長。",

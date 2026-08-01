@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
@@ -25,13 +26,19 @@
 
 	let { data }: { data: PageData } = $props();
 	let authOpen = $state(false);
+	let browserReady = $state(false);
+
+	onMount(() => {
+		browserReady = true;
+	});
 
 	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
 	const accessExpiresAt = $derived(
-		data.access?.accessExpiresAt
-			? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
-					new Date(data.access.accessExpiresAt)
-				)
+		browserReady && data.access?.accessExpiresAt
+			? new Intl.DateTimeFormat(undefined, {
+					dateStyle: 'medium',
+					timeStyle: 'short'
+				}).format(new Date(data.access.accessExpiresAt))
 			: ''
 	);
 </script>
@@ -93,8 +100,12 @@
 						<div class="flex min-h-14 items-center gap-3 px-5 py-3">
 							<Clock3 class="size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
 							<span class="text-sm font-normal text-foreground">{m.access_period()}</span>
-							<span class="ml-auto text-right text-xs tabular-nums text-muted-foreground">
-								{data.access.active ? accessExpiresAt : m.access_expired_short()}
+							<span class="ml-auto min-w-36 text-right text-xs tabular-nums text-muted-foreground">
+								{#if data.access.active}
+									{#if browserReady}{accessExpiresAt}{/if}
+								{:else}
+									{m.access_expired_short()}
+								{/if}
 							</span>
 						</div>
 					</div>

@@ -74,7 +74,6 @@
 	"access_expired": "Folio の利用期間が終了しました。コードを引き換えると続けられます。",
 	"access_code_label": "引き換えコード",
 	"access_code_placeholder": "引き換えコードを入力",
-	"access_code_hint": "引き換えた日数は現在の利用期間に加算されます。",
 	"access_redeem": "引き換える",
 	"access_redeeming": "引き換え中…",
 	"access_redeem_success": "利用期間を延長しました。",

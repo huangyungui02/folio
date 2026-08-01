@@ -74,7 +74,6 @@
 	"access_expired": "Dein Folio-Zugang ist abgelaufen. Löse einen Code ein, um fortzufahren.",
 	"access_code_label": "Einlösecode",
 	"access_code_placeholder": "Einlösecode eingeben",
-	"access_code_hint": "Die eingelösten Tage werden zu deinem aktuellen Zeitraum hinzugefügt.",
 	"access_redeem": "Einlösen",
 	"access_redeeming": "Wird eingelöst…",
 	"access_redeem_success": "Dein Zugangszeitraum wurde verlängert.",

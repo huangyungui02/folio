@@ -74,7 +74,6 @@
 	"access_expired": "Votre accès à Folio est terminé. Utilisez un code pour continuer.",
 	"access_code_label": "Code d’accès",
 	"access_code_placeholder": "Saisissez votre code",
-	"access_code_hint": "Les jours obtenus s’ajoutent à votre période d’accès actuelle.",
 	"access_redeem": "Utiliser le code",
 	"access_redeeming": "Validation…",
 	"access_redeem_success": "Votre période d’accès a été prolongée.",

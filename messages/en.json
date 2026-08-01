@@ -74,7 +74,6 @@
 	"access_expired": "Your Folio access has ended. Redeem a code to continue the experience.",
 	"access_code_label": "Redemption code",
 	"access_code_placeholder": "Enter your redemption code",
-	"access_code_hint": "A successful redemption extends your current access period.",
 	"access_redeem": "Redeem",
 	"access_redeeming": "Redeeming…",
 	"access_redeem_success": "Your access period has been extended.",
