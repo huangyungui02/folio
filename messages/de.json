@@ -68,6 +68,8 @@
 	"experience_turn_unit": "Runden",
 	"experience_error": "Das Erlebnis kann derzeit nicht fortgesetzt werden. Bitte versuche es gleich noch einmal.",
 	"access_title": "Zugang & Einlösecode",
+	"access_period": "Zugangszeitraum",
+	"access_expired_short": "Abgelaufen",
 	"access_active_until": "Dein Folio-Zugang ist aktiv bis",
 	"access_expired": "Dein Folio-Zugang ist abgelaufen. Löse einen Code ein, um fortzufahren.",
 	"access_code_label": "Einlösecode",

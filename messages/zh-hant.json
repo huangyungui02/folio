@@ -68,6 +68,8 @@
 	"experience_turn_unit": "輪",
 	"experience_error": "體驗暫時無法繼續，請稍後再試。",
 	"access_title": "使用期限與兌換碼",
+	"access_period": "使用期限",
+	"access_expired_short": "已到期",
 	"access_active_until": "你的 Folio 使用期有效至",
 	"access_expired": "你的 Folio 使用期已結束，兌換後即可繼續體驗。",
 	"access_code_label": "兌換碼",

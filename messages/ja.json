@@ -68,6 +68,8 @@
 	"experience_turn_unit": "回",
 	"experience_error": "現在、体験を続けることができません。しばらくしてからもう一度お試しください。",
 	"access_title": "利用期間と引き換えコード",
+	"access_period": "利用期間",
+	"access_expired_short": "期限切れ",
 	"access_active_until": "Folio の利用期限",
 	"access_expired": "Folio の利用期間が終了しました。コードを引き換えると続けられます。",
 	"access_code_label": "引き換えコード",

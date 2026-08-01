@@ -68,6 +68,8 @@
 	"experience_turn_unit": "turns",
 	"experience_error": "The experience cannot continue right now. Please try again shortly.",
 	"access_title": "Access & redemption",
+	"access_period": "Access period",
+	"access_expired_short": "Expired",
 	"access_active_until": "Your Folio access is active until",
 	"access_expired": "Your Folio access has ended. Redeem a code to continue the experience.",
 	"access_code_label": "Redemption code",

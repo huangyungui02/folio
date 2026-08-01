@@ -2,75 +2,38 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
-	import type { SubmitFunction } from '@sveltejs/kit';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import Clock from '@lucide/svelte/icons/clock';
+	import Clock3 from '@lucide/svelte/icons/clock-3';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Languages from '@lucide/svelte/icons/languages';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MoonStar from '@lucide/svelte/icons/moon-star';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
-	import TicketCheck from '@lucide/svelte/icons/ticket-check';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
-	import * as Field from '$lib/components/ui/field';
-	import { Input } from '$lib/components/ui/input';
 	import { Separator } from '$lib/components/ui/separator';
-	import { Spinner } from '$lib/components/ui/spinner';
+	import AccessRedemption from '$lib/components/access-redemption.svelte';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
 	import FolioSidebar from '$lib/components/folio-sidebar.svelte';
 	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import MobileBottomNav from '$lib/components/mobile-bottom-nav.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
-	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	let authOpen = $state(false);
-	let redeeming = $state(false);
 
 	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
 	const accessExpiresAt = $derived(
 		data.access?.accessExpiresAt
-			? new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' }).format(
+			? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
 					new Date(data.access.accessExpiresAt)
 				)
 			: ''
 	);
-
-	const redeemCode: SubmitFunction = () => {
-		redeeming = true;
-		return async ({ result, update }) => {
-			redeeming = false;
-			if (result.type === 'success') {
-				await update({ reset: true, invalidateAll: true });
-				toast.success(m.access_redeem_success());
-				return;
-			}
-			if (result.type === 'failure') {
-				const message =
-					result.data?.code === 'CODE_ALREADY_REDEEMED'
-						? m.access_code_used()
-						: result.data?.code === 'INVALID_CODE'
-							? m.access_code_invalid()
-							: m.access_redeem_error();
-				toast.error(message);
-			}
-		};
-	};
-
-	function formatRedemptionCode(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const compact = input.value
-			.toUpperCase()
-			.replace(/[^0-9A-Z]/g, '')
-			.slice(0, 20);
-		input.value = compact.match(/.{1,5}/g)?.join('-') ?? compact;
-	}
 </script>
 
 <svelte:head>
@@ -125,56 +88,27 @@
 					</button>
 				{/if}
 
-				{#if data.user && data.access}
-					<Card.Root class="mb-6">
-						<Card.Header>
-							<Card.Title class="flex items-center gap-2 font-serif">
-								<Clock />
-								{m.access_title()}
-							</Card.Title>
-							<Card.Description>
-								{data.access.active ? m.access_active_until() : m.access_expired()}
-								<span class="mt-1 block text-foreground">{accessExpiresAt}</span>
-							</Card.Description>
-						</Card.Header>
-						<Card.Content>
-							<form method="POST" action="?/redeemCode" use:enhance={redeemCode}>
-								<Field.FieldGroup>
-									<Field.Field>
-										<Field.FieldLabel for="redemption-code">
-											{m.access_code_label()}
-										</Field.FieldLabel>
-										<Input
-											id="redemption-code"
-											name="code"
-											autocomplete="off"
-											autocapitalize="characters"
-											spellcheck={false}
-											placeholder={m.access_code_placeholder()}
-											maxlength={64}
-											oninput={formatRedemptionCode}
-											required
-										/>
-										<Field.FieldDescription>{m.access_code_hint()}</Field.FieldDescription>
-									</Field.Field>
-									<Field.Field orientation="horizontal">
-										<Button type="submit" disabled={redeeming}>
-											{#if redeeming}
-												<Spinner data-icon="inline-start" />
-											{:else}
-												<TicketCheck data-icon="inline-start" />
-											{/if}
-											{redeeming ? m.access_redeeming() : m.access_redeem()}
-										</Button>
-									</Field.Field>
-								</Field.FieldGroup>
-							</form>
-						</Card.Content>
-					</Card.Root>
+				{#if data.access}
+					<div class="mb-6 rounded-2xl border border-border/30 bg-card/30 backdrop-blur-xs">
+						<div class="flex min-h-14 items-center gap-3 px-5 py-3">
+							<Clock3 class="size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
+							<span class="text-sm font-normal text-foreground">{m.access_period()}</span>
+							<span class="ml-auto text-right text-xs tabular-nums text-muted-foreground">
+								{data.access.active ? accessExpiresAt : m.access_expired_short()}
+							</span>
+						</div>
+					</div>
 				{/if}
 
 				<!-- Preferences (Language & Theme) -->
 				<div class="rounded-2xl border border-border/30 bg-card/30 backdrop-blur-xs">
+					<AccessRedemption
+						authenticated={Boolean(data.user)}
+						onunauthenticated={() => (authOpen = true)}
+					/>
+
+					<Separator class="bg-border/20" />
+
 					<div class="flex h-14 items-center justify-between px-5">
 						<div class="flex items-center gap-3">
 							<Languages class="size-4 text-muted-foreground" strokeWidth={1.6} />

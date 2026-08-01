@@ -1,20 +1,15 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import Compass from '@lucide/svelte/icons/compass';
 	import History from '@lucide/svelte/icons/history';
-	import LogOut from '@lucide/svelte/icons/log-out';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import * as Avatar from '$lib/components/ui/avatar';
-	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
 	import FolioMark from '$lib/components/folio-mark.svelte';
-	import LanguageToggle from '$lib/components/language-toggle.svelte';
-	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 
 	let {
 		user,
@@ -76,58 +71,29 @@
 
 	<Separator class="mt-auto bg-border/25" />
 	<div class="mt-4 flex flex-col gap-2">
-		<div class="flex items-center justify-between px-2">
-			<ThemeToggle variant="ghost" />
-			<LanguageToggle />
-		</div>
-
-		{#if user}
-			<div
-				class="flex items-center justify-between gap-3 rounded-xl p-2 transition-all duration-300 hover:bg-sidebar-accent/60"
-			>
-				<div class="flex min-w-0 items-center gap-2.5 pl-0.5">
-					<Avatar.Root class="size-9 border border-border/20">
-						<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">
-							{accountInitial}
-						</Avatar.Fallback>
-					</Avatar.Root>
-					<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
-				</div>
-				<form method="POST" action="?/signOut" use:enhance class="shrink-0">
-					<Button
-						type="submit"
-						variant="ghost"
-						size="icon"
-						class="size-9 rounded-xl transition-all duration-250 hover:bg-destructive/10 hover:text-destructive"
-						aria-label={m.account_sign_out()}
-					>
-						<LogOut strokeWidth={1.8} />
-					</Button>
-				</form>
+		<a
+			href={resolve(localizeHref('/account') as Pathname)}
+			class={[
+				'group flex items-center justify-between gap-3 rounded-xl p-2 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+				active === 'account' ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent/60'
+			]}
+		>
+			<div class="flex min-w-0 items-center gap-2.5 pl-0.5">
+				<Avatar.Root
+					class="size-9 border border-border/20 transition-transform duration-300 group-hover:scale-105"
+				>
+					<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">
+						{accountInitial}
+					</Avatar.Fallback>
+				</Avatar.Root>
+				<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
 			</div>
-		{:else}
-			<button
-				type="button"
-				onclick={onunauthenticated}
-				class="group flex items-center justify-between gap-3 rounded-xl p-2 transition-all duration-300 hover:bg-sidebar-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-			>
-				<div class="flex min-w-0 items-center gap-2.5 pl-0.5">
-					<Avatar.Root
-						class="size-9 border border-border/20 transition-transform duration-300 group-hover:scale-105"
-					>
-						<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">
-							{accountInitial}
-						</Avatar.Fallback>
-					</Avatar.Root>
-					<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
-				</div>
-				<div class="flex size-9 shrink-0 items-center justify-center">
-					<ArrowRight
-						class="text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground"
-						strokeWidth={1.8}
-					/>
-				</div>
-			</button>
-		{/if}
+			<div class="flex size-9 shrink-0 items-center justify-center">
+				<ArrowRight
+					class="text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground"
+					strokeWidth={1.8}
+				/>
+			</div>
+		</a>
 	</div>
 </aside>

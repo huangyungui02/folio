@@ -68,6 +68,8 @@
 	"experience_turn_unit": "tours",
 	"experience_error": "L’expérience ne peut pas continuer pour le moment. Veuillez réessayer dans quelques instants.",
 	"access_title": "Accès et code",
+	"access_period": "Période d’accès",
+	"access_expired_short": "Expiré",
 	"access_active_until": "Votre accès à Folio est actif jusqu’au",
 	"access_expired": "Votre accès à Folio est terminé. Utilisez un code pour continuer.",
 	"access_code_label": "Code d’accès",
