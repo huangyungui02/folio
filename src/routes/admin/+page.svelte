@@ -6,6 +6,7 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import KeyRound from '@lucide/svelte/icons/key-round';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Badge } from '$lib/components/ui/badge';
@@ -124,6 +125,10 @@
 		</div>
 		<div class="mt-auto pt-6 flex flex-col gap-4 shrink-0">
 			<Separator class="bg-border/30" />
+			<Button variant="ghost" size="sm" href={resolve('/admin/codes')} class="justify-start">
+				<KeyRound data-icon="inline-start" />
+				<span>生成兑换码</span>
+			</Button>
 			<div class="flex items-center gap-2">
 				<Button
 					variant="outline"

@@ -56,9 +56,12 @@
 	let messages = $state<Message[]>(initialCurrent?.messages ?? []);
 	let options = $state<string[]>(initialCurrent?.options ?? []);
 	let runId = $state<string | null>(initialCurrent?.id ?? null);
+	// svelte-ignore state_referenced_locally
+	let accessActive = $state(data.access.active);
 	let history = $state.raw<RunSummary[]>([]);
 	let draft = $state('');
-	let isStreaming = $state(!initialCurrent);
+	// svelte-ignore state_referenced_locally
+	let isStreaming = $state(!initialCurrent && accessActive);
 	let isLoadingRun = $state(false);
 	let isHistoryLoading = $state(false);
 	let historyOpen = $state(false);
@@ -75,7 +78,7 @@
 
 	onMount(() => {
 		relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-		if (!initialCurrent) void streamReply('start');
+		if (!initialCurrent && accessActive) void streamReply('start');
 		return () => activeRequest?.abort();
 	});
 
@@ -142,7 +145,11 @@
 					runId = null;
 					failedStart = true;
 				}
-				requestError = error instanceof Error ? error.message : m.experience_error();
+				requestError = accessActive
+					? error instanceof Error
+						? error.message
+						: m.experience_error()
+					: null;
 			}
 		} finally {
 			if (activeRequest === controller) activeRequest = null;
@@ -151,7 +158,14 @@
 	}
 
 	async function responseError(response: Response) {
-		const body = (await response.json().catch(() => null)) as { message?: string } | null;
+		const body = (await response.json().catch(() => null)) as {
+			code?: string;
+			message?: string;
+		} | null;
+		if (body?.code === 'ACCESS_EXPIRED') {
+			accessActive = false;
+			return m.access_required_description();
+		}
 		return body?.message ?? m.experience_error();
 	}
 
@@ -217,13 +231,13 @@
 
 	function send(content: string) {
 		const message = content.trim();
-		if (!message || isStreaming || !runId || hasFailedMessage) return;
+		if (!message || !accessActive || isStreaming || !runId || hasFailedMessage) return;
 		draft = '';
 		void streamReply('messages', message);
 	}
 
 	function retry() {
-		if (isStreaming) return;
+		if (isStreaming || !accessActive) return;
 		if (failedMessage) {
 			if (!runId) return;
 			void streamReply('messages', failedMessage.content, failedMessage.id);
@@ -233,7 +247,7 @@
 	}
 
 	function startNew() {
-		if (isBusy) return;
+		if (isBusy || !accessActive) return;
 		messages = [];
 		options = [];
 		runId = null;
@@ -293,7 +307,7 @@
 					variant="glass"
 					size="icon"
 					class="rounded-full"
-					disabled={isBusy}
+					disabled={isBusy || !accessActive}
 					onclick={startNew}
 					aria-label={m.experience_new()}
 					title={m.experience_new()}
@@ -400,6 +414,18 @@
 	</Drawer.Root>
 
 	<div class="mx-auto flex min-h-screen max-w-2xl flex-col px-5 pt-24 sm:px-8">
+		{#if !accessActive}
+			<Alert.Root class="mb-8">
+				<CircleAlert />
+				<Alert.Title>{m.access_required_title()}</Alert.Title>
+				<Alert.Description>{m.access_required_description()}</Alert.Description>
+				<Alert.Action>
+					<Button variant="outline" size="sm" href={localizedHref('/account')}>
+						{m.access_go_to_account()}
+					</Button>
+				</Alert.Action>
+			</Alert.Root>
+		{/if}
 		<section class="flex flex-col gap-9" aria-live="polite" aria-busy={isStreaming}>
 			{#each messages as message (message.id)}
 				{#if message.role === 'user'}
@@ -463,7 +489,7 @@
 		</section>
 		<div bind:this={chatEnd}></div>
 
-		{#if options.length && !isStreaming}
+		{#if options.length && !isStreaming && accessActive}
 			<div class="animate-in fade-in slide-in-from-bottom-4 mt-4 grid gap-3.5 duration-500">
 				<div class="flex items-center gap-2">
 					<Separator class="flex-1" />
@@ -490,41 +516,43 @@
 		{/if}
 	</div>
 
-	<div
-		class="fixed inset-x-0 bottom-6 z-30 mx-auto w-[calc(100%-2rem)] max-w-2xl sm:w-[calc(100%-4rem)]"
-	>
-		<form
-			class="rounded-[30px] border border-border/40 bg-background/85 p-2.5 shadow-lg backdrop-blur-md"
-			onsubmit={(event) => {
-				event.preventDefault();
-				send(draft);
-			}}
+	{#if accessActive}
+		<div
+			class="fixed inset-x-0 bottom-6 z-30 mx-auto w-[calc(100%-2rem)] max-w-2xl sm:w-[calc(100%-4rem)]"
 		>
-			<div class="flex items-end gap-3">
-				<Textarea
-					bind:value={draft}
-					rows={1}
-					placeholder={m.experience_placeholder()}
-					disabled={isBusy || !runId || hasFailedMessage}
-					class="min-h-[40px] max-h-32 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
-				/>
-				{#if isStreaming}<Button
-						type="button"
-						size="icon"
-						variant="outline"
-						class="size-10 shrink-0 rounded-full"
-						onclick={stop}
-						aria-label={m.experience_stop()}><Square /></Button
-					>{:else}<Button
-						type="submit"
-						size="icon"
-						disabled={!runId || !draft.trim() || hasFailedMessage}
-						class="size-10 shrink-0 rounded-full"
-						aria-label={m.experience_send()}><ArrowUp /></Button
-					>{/if}
-			</div>
-		</form>
-	</div>
+			<form
+				class="rounded-[30px] border border-border/40 bg-background/85 p-2.5 shadow-lg backdrop-blur-md"
+				onsubmit={(event) => {
+					event.preventDefault();
+					send(draft);
+				}}
+			>
+				<div class="flex items-end gap-3">
+					<Textarea
+						bind:value={draft}
+						rows={1}
+						placeholder={m.experience_placeholder()}
+						disabled={isBusy || !runId || hasFailedMessage}
+						class="min-h-[40px] max-h-32 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
+					/>
+					{#if isStreaming}<Button
+							type="button"
+							size="icon"
+							variant="outline"
+							class="size-10 shrink-0 rounded-full"
+							onclick={stop}
+							aria-label={m.experience_stop()}><Square /></Button
+						>{:else}<Button
+							type="submit"
+							size="icon"
+							disabled={!runId || !draft.trim() || hasFailedMessage}
+							class="size-10 shrink-0 rounded-full"
+							aria-label={m.experience_send()}><ArrowUp /></Button
+						>{/if}
+				</div>
+			</form>
+		</div>
+	{/if}
 </main>
 
 <style>

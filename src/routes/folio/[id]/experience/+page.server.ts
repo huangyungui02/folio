@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 import { getFolioExperiencePage } from '$lib/server/folio/experience/service';
+import { getAccessStatus } from '$lib/server/access/service';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -12,5 +13,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		url.searchParams.get('run') ?? undefined
 	);
 	if (!experience) error(404, 'Folio not found.');
-	return experience;
+	const access = getAccessStatus(locals.user.accessExpiresAt);
+	return {
+		...experience,
+		access: {
+			active: access.active,
+			accessExpiresAt: access.accessExpiresAt?.toISOString() ?? ''
+		}
+	};
 };

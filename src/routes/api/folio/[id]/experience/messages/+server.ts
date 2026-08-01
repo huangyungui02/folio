@@ -1,7 +1,8 @@
-import { error } from '@sveltejs/kit';
+import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { getLocale } from '$lib/paraglide/runtime';
 import { continueFolioExperience } from '$lib/server/folio/experience/service';
+import { getAccessStatus } from '$lib/server/access/service';
 import type { RequestHandler } from './$types';
 
 const messageSchema = z.object({
@@ -11,6 +12,12 @@ const messageSchema = z.object({
 
 export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (!locals.user) error(401, 'Sign in is required.');
+	if (!getAccessStatus(locals.user.accessExpiresAt).active) {
+		return json(
+			{ code: 'ACCESS_EXPIRED', message: 'Your Folio access has expired.' },
+			{ status: 403 }
+		);
+	}
 	const body = await request.json().catch(() => null);
 	const parsed = messageSchema.safeParse(body);
 	if (!parsed.success) error(400, 'A run and message are required.');

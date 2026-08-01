@@ -1,10 +1,17 @@
-import { error } from '@sveltejs/kit';
+import { error, json } from '@sveltejs/kit';
 import { getLocale } from '$lib/paraglide/runtime';
 import { startFolioExperience } from '$lib/server/folio/experience/service';
+import { getAccessStatus } from '$lib/server/access/service';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (!locals.user) error(401, 'Sign in is required.');
+	if (!getAccessStatus(locals.user.accessExpiresAt).active) {
+		return json(
+			{ code: 'ACCESS_EXPIRED', message: 'Your Folio access has expired.' },
+			{ status: 403 }
+		);
+	}
 	const stream = await startFolioExperience({
 		userId: locals.user.id,
 		folioId: params.id,

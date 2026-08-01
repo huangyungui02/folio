@@ -12,6 +12,28 @@ export function getAuth() {
 		baseURL: env.ORIGIN,
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
+		user: {
+			additionalFields: {
+				accessExpiresAt: {
+					type: 'date',
+					required: false,
+					input: false,
+					returned: true
+				}
+			}
+		},
+		databaseHooks: {
+			user: {
+				create: {
+					before: async (user) => ({
+						data: {
+							...user,
+							accessExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+						}
+					})
+				}
+			}
+		},
 		socialProviders: {
 			google: {
 				clientId: env.GOOGLE_CLIENT_ID,
