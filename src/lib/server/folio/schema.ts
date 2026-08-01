@@ -197,7 +197,6 @@ export const folioRuns = pgTable(
 		folioId: uuid('folio_id')
 			.notNull()
 			.references(() => folios.id, { onDelete: 'cascade' }),
-		title: text('title').default('').notNull(),
 		contextStates: text('context_states')
 			.array()
 			.default(sql`'{}'::text[]`)

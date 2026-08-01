@@ -1,6 +1,12 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { folioPrompts, folioRunMessages, folioRuns, folios } from '$lib/server/folio/schema';
+import {
+	folioPrompts,
+	folioRunMessages,
+	folioRuns,
+	folios,
+	folioTranslations
+} from '$lib/server/folio/schema';
 import { originalMediaUrl } from '$lib/server/media';
 import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
 
@@ -47,7 +53,7 @@ export async function getExperienceFolio(id: string, language: ContentLanguage) 
 export async function createFolioRun(userId: string, folio: ExperienceFolio) {
 	const [run] = await db
 		.insert(folioRuns)
-		.values({ userId, folioId: folio.id, title: folio.title })
+		.values({ userId, folioId: folio.id })
 		.returning({ id: folioRuns.id });
 	return run;
 }
@@ -63,12 +69,39 @@ export async function getFolioRun(userId: string, runId: string, folioId: string
 	});
 }
 
-export async function getFolioRuns(userId: string, folioId?: string) {
+function translationPriority(language: ContentLanguage) {
+	const fallbackLanguages = contentLanguageFallbacks(language);
+	return {
+		fallbackLanguages,
+		order: sql<number>`case ${sql.join(
+			fallbackLanguages.map(
+				(fallbackLanguage, index) =>
+					sql`when ${folioTranslations.lang} = ${fallbackLanguage} then ${index}`
+			),
+			sql` `
+		)} end`
+	};
+}
+
+export async function getFolioRuns(userId: string, language: ContentLanguage, folioId?: string) {
+	const translation = translationPriority(language);
+	const localizedTitle = db
+		.select({ title: folioTranslations.title })
+		.from(folioTranslations)
+		.where(
+			and(
+				eq(folioTranslations.folioId, folioRuns.folioId),
+				inArray(folioTranslations.lang, translation.fallbackLanguages)
+			)
+		)
+		.orderBy(translation.order)
+		.limit(1)
+		.as('localized_folio_title');
 	const runSummaries = db
 		.selectDistinctOn([folioRuns.id], {
 			id: folioRuns.id,
 			folioId: folioRuns.folioId,
-			title: folioRuns.title,
+			title: localizedTitle.title,
 			coverImage: folios.coverImage,
 			updatedAt: folioRuns.updatedAt,
 			turnCount: sql<number>`count(${folioRunMessages.id}) over (partition by ${folioRuns.id})`
@@ -78,6 +111,7 @@ export async function getFolioRuns(userId: string, folioId?: string) {
 		})
 		.from(folioRuns)
 		.innerJoin(folios, eq(folios.id, folioRuns.folioId))
+		.innerJoinLateral(localizedTitle, sql`true`)
 		.leftJoin(
 			folioRunMessages,
 			and(eq(folioRunMessages.folioRunId, folioRuns.id), eq(folioRunMessages.role, 'assistant'))
@@ -89,12 +123,11 @@ export async function getFolioRuns(userId: string, folioId?: string) {
 	return db.select().from(runSummaries).orderBy(desc(runSummaries.updatedAt));
 }
 
-export async function getLatestFolioRunsByFolio(userId: string) {
+export async function getLatestFolioRunsByFolio(userId: string, language: ContentLanguage) {
 	const latestRuns = db
 		.selectDistinctOn([folioRuns.folioId], {
 			id: folioRuns.id,
 			folioId: folioRuns.folioId,
-			title: folioRuns.title,
 			coverImage: folios.coverImage,
 			updatedAt: folioRuns.updatedAt
 		})
@@ -103,12 +136,25 @@ export async function getLatestFolioRunsByFolio(userId: string) {
 		.where(eq(folioRuns.userId, userId))
 		.orderBy(folioRuns.folioId, desc(folioRuns.updatedAt), desc(folioRuns.id))
 		.as('latest_folio_runs');
+	const translation = translationPriority(language);
+	const localizedTitle = db
+		.select({ title: folioTranslations.title })
+		.from(folioTranslations)
+		.where(
+			and(
+				eq(folioTranslations.folioId, latestRuns.folioId),
+				inArray(folioTranslations.lang, translation.fallbackLanguages)
+			)
+		)
+		.orderBy(translation.order)
+		.limit(1)
+		.as('localized_folio_title');
 
 	const latestRunSummaries = db
 		.selectDistinctOn([latestRuns.id], {
 			id: latestRuns.id,
 			folioId: latestRuns.folioId,
-			title: latestRuns.title,
+			title: localizedTitle.title,
 			coverImage: latestRuns.coverImage,
 			updatedAt: latestRuns.updatedAt,
 			turnCount: sql<number>`count(${folioRunMessages.id}) over (partition by ${latestRuns.id})`
@@ -117,6 +163,7 @@ export async function getLatestFolioRunsByFolio(userId: string) {
 			state: folioRunMessages.state
 		})
 		.from(latestRuns)
+		.innerJoinLateral(localizedTitle, sql`true`)
 		.leftJoin(
 			folioRunMessages,
 			and(eq(folioRunMessages.folioRunId, latestRuns.id), eq(folioRunMessages.role, 'assistant'))

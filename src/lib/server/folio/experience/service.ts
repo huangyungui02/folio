@@ -150,12 +150,12 @@ export async function getSavedFolioExperience(userId: string, folioId: string, r
 	return run ? serializeFolioRun(run) : null;
 }
 
-export async function listFolioExperienceRuns(userId: string, folioId: string) {
-	return summarizeRuns(await getFolioRuns(userId, folioId));
+export async function listFolioExperienceRuns(userId: string, folioId: string, language: Locale) {
+	return summarizeRuns(await getFolioRuns(userId, language, folioId));
 }
 
-export async function listFolioHistory(userId: string) {
-	const runs = await getLatestFolioRunsByFolio(userId);
+export async function listFolioHistory(userId: string, language: Locale) {
+	const runs = await getLatestFolioRunsByFolio(userId, language);
 	return runs.map((run) => ({
 		id: run.id,
 		folioId: run.folioId,
