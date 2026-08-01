@@ -4,7 +4,6 @@
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer';
-	import { Separator } from '$lib/components/ui/separator';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { IsMobile } from '$lib/hooks/is-mobile.svelte';
@@ -29,7 +28,6 @@
 	};
 	type RunSummary = {
 		id: string;
-		title: string;
 		updatedAt: string;
 		turnCount: number;
 		state: string | null;
@@ -75,6 +73,7 @@
 	const isBusy = $derived(isStreaming || isLoadingRun);
 	const failedMessage = $derived(messages.find((message) => message.failed));
 	const hasFailedMessage = $derived(Boolean(failedMessage));
+	const lastMessageId = $derived(messages.at(-1)?.id ?? null);
 
 	onMount(() => {
 		relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
@@ -283,10 +282,24 @@
 
 <svelte:head><title>{folio.title} · {m.experience_title()}</title></svelte:head>
 
-<main class="min-h-screen bg-background pb-40 text-foreground">
-	<header
-		class="fixed inset-x-0 top-0 z-20 h-24 before:absolute before:inset-0 before:bg-gradient-to-b before:from-background/95 before:via-background/75 before:to-transparent before:backdrop-blur-md before:[mask-image:linear-gradient(to_bottom,black_0%,black_70%,transparent_100%)]"
-	>
+<main
+	class="relative min-h-screen overflow-x-clip bg-background pb-[calc(10rem+env(safe-area-inset-bottom))] text-foreground"
+>
+	<div class="fixed inset-0" aria-hidden="true">
+		{#if folio.coverUrl}
+			<img
+				src={folio.coverUrl}
+				alt=""
+				class="size-full object-cover object-center"
+				fetchpriority="high"
+			/>
+		{:else}
+			<div class="size-full bg-gradient-to-br from-accent via-background to-muted"></div>
+		{/if}
+		<div class="absolute inset-0 bg-background/20"></div>
+	</div>
+
+	<header class="experience-header fixed inset-x-0 top-0 z-20 pb-4 pt-[env(safe-area-inset-top)]">
 		<div
 			class="relative mx-auto flex h-20 w-full max-w-[800px] items-center justify-between gap-4 px-6 sm:px-8"
 		>
@@ -351,7 +364,7 @@
 							<Button
 								variant="ghost"
 								class={[
-									'group relative h-auto w-full items-stretch justify-start gap-3 overflow-hidden rounded-xl border px-3 py-3 text-left shadow-none transition-all duration-300',
+									'relative h-auto w-full items-stretch justify-start overflow-hidden rounded-xl border px-4 py-3.5 text-left shadow-none transition-all duration-300',
 									run.id === runId
 										? 'border-primary/20 bg-primary/[0.045] hover:bg-primary/[0.065]'
 										: 'border-border/55 bg-background/35 hover:border-border hover:bg-muted/45'
@@ -359,41 +372,10 @@
 								onclick={() => loadRun(run.id)}
 								aria-current={run.id === runId ? 'true' : undefined}
 							>
-								<span
-									class="relative aspect-[4/3] w-28 shrink-0 self-start overflow-hidden rounded-lg bg-muted"
-								>
-									{#if folio.coverUrl}
-										<img
-											src={folio.coverUrl}
-											alt=""
-											loading="lazy"
-											class="size-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.03] group-hover:opacity-100"
-										/>
-									{:else}
-										<span
-											class="flex size-full items-center justify-center bg-gradient-to-br from-muted to-secondary font-serif text-xl text-muted-foreground/45"
-											aria-hidden="true"
-										>
-											{run.title.slice(0, 1)}
-										</span>
-									{/if}
-								</span>
-								<span class="flex min-w-0 flex-1 flex-col self-stretch py-0.5">
-									<span class="flex items-start gap-2">
-										<span
-											class="line-clamp-1 min-w-0 flex-1 whitespace-normal font-serif text-[15px] font-medium tracking-[0.01em] text-foreground"
-										>
-											{run.title}
-										</span>
-										<span
-											class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary opacity-0 transition-opacity data-[current=true]:opacity-100"
-											data-current={run.id === runId}
-											aria-hidden="true"
-										></span>
-									</span>
+								<span class="flex min-w-0 flex-1 flex-col self-stretch">
 									{#if run.state}
 										<span
-											class="mt-1 line-clamp-2 block whitespace-normal text-xs leading-relaxed text-muted-foreground"
+											class="line-clamp-2 block whitespace-normal text-sm leading-relaxed text-foreground/80"
 										>
 											{run.state}
 										</span>
@@ -413,9 +395,11 @@
 		</Drawer.Content>
 	</Drawer.Root>
 
-	<div class="mx-auto flex min-h-screen max-w-2xl flex-col px-5 pt-24 sm:px-8">
+	<div
+		class="relative mx-auto flex min-h-screen max-w-2xl flex-col px-4 pt-[34svh] sm:px-8 sm:pt-[38vh]"
+	>
 		{#if !accessActive}
-			<Alert.Root class="mb-8">
+			<Alert.Root class="liquid-glass mb-8 rounded-2xl">
 				<CircleAlert />
 				<Alert.Title>{m.access_required_title()}</Alert.Title>
 				<Alert.Description>{m.access_required_description()}</Alert.Description>
@@ -426,7 +410,7 @@
 				</Alert.Action>
 			</Alert.Root>
 		{/if}
-		<section class="flex flex-col gap-9" aria-live="polite" aria-busy={isStreaming}>
+		<section class="flex flex-col gap-7" aria-live="polite" aria-busy={isStreaming}>
 			{#each messages as message (message.id)}
 				{#if message.role === 'user'}
 					<div
@@ -434,7 +418,7 @@
 					>
 						<div
 							class={[
-								'max-w-[85%] rounded-2xl rounded-tr-sm border border-border/40 bg-secondary/40 px-5 py-3.5 text-sm leading-relaxed text-foreground/90',
+								'liquid-glass max-w-[85%] rounded-2xl rounded-tr-sm px-5 py-3.5 text-sm leading-relaxed text-foreground/90',
 								message.failed && 'border-destructive/35'
 							]}
 						>
@@ -443,13 +427,28 @@
 					</div>
 				{:else if message.content}
 					<article
-						class="assistant-markdown animate-in fade-in slide-in-from-bottom-4 font-serif text-[17px] leading-[1.85] text-foreground/90 duration-500 sm:text-lg sm:leading-[1.95]"
+						class="assistant-markdown liquid-glass animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] px-5 py-5 font-serif text-[17px] leading-[1.85] text-foreground/90 duration-500 sm:px-7 sm:py-6 sm:text-lg sm:leading-[1.95]"
 					>
 						{@html renderAssistantContent(message.content)}
+						{#if message.id === lastMessageId && options.length && !isStreaming && accessActive}
+							<div
+								class="animate-in fade-in slide-in-from-bottom-2 mt-5 flex flex-col gap-2.5 duration-500"
+							>
+								{#each options as option (option)}
+									<Button
+										variant="ghost"
+										class="h-auto w-full justify-start whitespace-normal rounded-xl bg-background/55 px-4 py-3 text-left font-serif text-[15px] font-normal leading-relaxed hover:bg-background/75"
+										onclick={() => send(option)}
+									>
+										<span class="flex-1">{option}</span>
+									</Button>
+								{/each}
+							</div>
+						{/if}
 					</article>
 				{:else if isStreaming}
 					<div
-						class="animate-in fade-in flex h-10 items-center gap-1.5 duration-700"
+						class="liquid-glass animate-in fade-in flex h-11 w-fit items-center gap-1.5 rounded-full px-5 duration-700"
 						aria-hidden="true"
 					>
 						<div class="dot-breath size-[5px] rounded-full bg-foreground/35"></div>
@@ -462,7 +461,7 @@
 			{#if requestError}
 				<Alert.Root
 					variant="destructive"
-					class="animate-in fade-in slide-in-from-bottom-4 rounded-2xl border-destructive/20 bg-destructive/[0.035] px-5 py-4 shadow-none duration-500"
+					class="liquid-glass animate-in fade-in slide-in-from-bottom-4 rounded-2xl px-5 py-4 duration-500"
 				>
 					<CircleAlert class="mt-0.5 size-4" />
 					<div
@@ -475,7 +474,7 @@
 							<Button
 								variant="destructive"
 								size="sm"
-								class="self-start rounded-full bg-destructive px-4 text-white shadow-sm hover:bg-destructive/90 sm:self-auto"
+								class="self-start rounded-full sm:self-auto"
 								disabled={isBusy}
 								onclick={retry}
 							>
@@ -488,40 +487,14 @@
 			{/if}
 		</section>
 		<div bind:this={chatEnd}></div>
-
-		{#if options.length && !isStreaming && accessActive}
-			<div class="animate-in fade-in slide-in-from-bottom-4 mt-4 grid gap-3.5 duration-500">
-				<div class="flex items-center gap-2">
-					<Separator class="flex-1" />
-					<span class="font-serif text-[11px] italic tracking-wider text-muted-foreground/50"
-						>{m.experience_choose()}</span
-					>
-					<Separator class="flex-1" />
-				</div>
-				<div class="grid gap-3">
-					{#each options as option, index (option)}
-						<Button
-							variant="outline"
-							class="group h-auto items-start justify-start gap-4 whitespace-normal rounded-2xl border-border/45 bg-card/45 px-5 py-4 text-left font-serif text-[15px] leading-relaxed hover:-translate-y-0.5 hover:bg-accent/40"
-							onclick={() => send(option)}
-						>
-							<span
-								class="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
-								>{index + 1}</span
-							><span class="flex-1">{option}</span>
-						</Button>
-					{/each}
-				</div>
-			</div>
-		{/if}
 	</div>
 
 	{#if accessActive}
 		<div
-			class="fixed inset-x-0 bottom-6 z-30 mx-auto w-[calc(100%-2rem)] max-w-2xl sm:w-[calc(100%-4rem)]"
+			class="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 mx-auto w-[calc(100%-2rem)] max-w-2xl sm:w-[calc(100%-4rem)]"
 		>
 			<form
-				class="rounded-[30px] border border-border/40 bg-background/85 p-2.5 shadow-lg backdrop-blur-md"
+				class="liquid-glass rounded-[30px] p-2.5"
 				onsubmit={(event) => {
 					event.preventDefault();
 					send(draft);
@@ -533,7 +506,7 @@
 						rows={1}
 						placeholder={m.experience_placeholder()}
 						disabled={isBusy || !runId || hasFailedMessage}
-						class="min-h-[40px] max-h-32 flex-1 resize-none border-0 bg-transparent px-2.5 py-2 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
+						class="min-h-[40px] max-h-32 flex-1 resize-none border-0 bg-transparent! px-2.5 py-2 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0"
 					/>
 					{#if isStreaming}<Button
 							type="button"
@@ -556,6 +529,31 @@
 </main>
 
 <style>
+	.experience-header::before {
+		position: absolute;
+		inset: 0 0 -1.5rem;
+		content: '';
+		pointer-events: none;
+		-webkit-backdrop-filter: blur(10px) saturate(115%);
+		backdrop-filter: blur(10px) saturate(115%);
+		-webkit-mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 100%);
+		mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 100%);
+	}
+
+	.liquid-glass {
+		border: 1px solid color-mix(in oklab, var(--foreground) 13%, transparent);
+		background: color-mix(in oklab, var(--background) 52%, transparent);
+		box-shadow:
+			inset 0 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent),
+			0 18px 56px oklch(0 0 0 / 0.18);
+		backdrop-filter: blur(24px) saturate(135%);
+		-webkit-backdrop-filter: blur(24px) saturate(135%);
+	}
+	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+		.liquid-glass {
+			background: color-mix(in oklab, var(--background) 92%, transparent);
+		}
+	}
 	@keyframes dot-breath {
 		0%,
 		100% {

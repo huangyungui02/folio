@@ -122,7 +122,6 @@ function client() {
 function summarizeRuns(runs: Awaited<ReturnType<typeof getFolioRuns>>) {
 	return runs.map((run) => ({
 		id: run.id,
-		title: run.title,
 		updatedAt: run.updatedAt.toISOString(),
 		turnCount: run.turnCount ?? 0,
 		state: run.state
@@ -150,8 +149,8 @@ export async function getSavedFolioExperience(userId: string, folioId: string, r
 	return run ? serializeFolioRun(run) : null;
 }
 
-export async function listFolioExperienceRuns(userId: string, folioId: string, language: Locale) {
-	return summarizeRuns(await getFolioRuns(userId, language, folioId));
+export async function listFolioExperienceRuns(userId: string, folioId: string) {
+	return summarizeRuns(await getFolioRuns(userId, folioId));
 }
 
 export async function listFolioHistory(userId: string, language: Locale) {

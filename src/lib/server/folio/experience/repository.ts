@@ -83,26 +83,10 @@ function translationPriority(language: ContentLanguage) {
 	};
 }
 
-export async function getFolioRuns(userId: string, language: ContentLanguage, folioId?: string) {
-	const translation = translationPriority(language);
-	const localizedTitle = db
-		.select({ title: folioTranslations.title })
-		.from(folioTranslations)
-		.where(
-			and(
-				eq(folioTranslations.folioId, folioRuns.folioId),
-				inArray(folioTranslations.lang, translation.fallbackLanguages)
-			)
-		)
-		.orderBy(translation.order)
-		.limit(1)
-		.as('localized_folio_title');
+export async function getFolioRuns(userId: string, folioId: string) {
 	const runSummaries = db
 		.selectDistinctOn([folioRuns.id], {
 			id: folioRuns.id,
-			folioId: folioRuns.folioId,
-			title: localizedTitle.title,
-			coverImage: folios.coverImage,
 			updatedAt: folioRuns.updatedAt,
 			turnCount: sql<number>`count(${folioRunMessages.id}) over (partition by ${folioRuns.id})`
 				.mapWith(Number)
@@ -110,13 +94,11 @@ export async function getFolioRuns(userId: string, language: ContentLanguage, fo
 			state: folioRunMessages.state
 		})
 		.from(folioRuns)
-		.innerJoin(folios, eq(folios.id, folioRuns.folioId))
-		.innerJoinLateral(localizedTitle, sql`true`)
 		.leftJoin(
 			folioRunMessages,
 			and(eq(folioRunMessages.folioRunId, folioRuns.id), eq(folioRunMessages.role, 'assistant'))
 		)
-		.where(and(eq(folioRuns.userId, userId), folioId ? eq(folioRuns.folioId, folioId) : undefined))
+		.where(and(eq(folioRuns.userId, userId), eq(folioRuns.folioId, folioId)))
 		.orderBy(folioRuns.id, desc(folioRunMessages.createdAt), desc(folioRunMessages.id))
 		.as('run_summaries');
 
