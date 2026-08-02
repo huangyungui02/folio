@@ -316,8 +316,6 @@
 				class="size-full object-cover object-center"
 				fetchpriority="high"
 			/>
-		{:else}
-			<div class="size-full bg-gradient-to-br from-accent via-background to-muted"></div>
 		{/if}
 	</div>
 	{#if folio.bgmUrl}
