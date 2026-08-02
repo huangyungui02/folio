@@ -510,7 +510,7 @@
 								{#each options as option (option)}
 									<button
 										type="button"
-										class="quiet-capsule group flex w-full items-center justify-between gap-3 rounded-[24px] px-5 py-3 text-left font-serif text-[15px] sm:text-base font-light leading-relaxed text-foreground/90 transition-all duration-300 hover:scale-[1.005] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/30"
+										class="quiet-capsule group flex w-full items-center justify-between gap-3 rounded-[24px] px-5 py-3 text-left font-serif text-base font-light leading-relaxed text-foreground/90 transition-all duration-300 hover:scale-[1.005] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/30"
 										onclick={() => send(option)}
 									>
 										<span class="flex-1 tracking-wide">{option}</span>
@@ -530,7 +530,7 @@
 											rows={1}
 											placeholder={m.experience_placeholder()}
 											disabled={isBusy || !runId || hasFailedMessage}
-											class="min-h-[38px] max-h-32 flex-1 resize-none border-0 bg-transparent! px-3 py-1.5 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/50 placeholder:font-serif placeholder:font-light"
+											class="min-h-[38px] max-h-32 flex-1 resize-none border-0 bg-transparent! px-3 py-1.5 font-serif text-base leading-relaxed shadow-none md:text-base focus-visible:ring-0 placeholder:text-foreground/70 placeholder:font-serif placeholder:font-light"
 										/>
 										{#if isStreaming}<Button
 												type="button"
