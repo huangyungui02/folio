@@ -4,6 +4,7 @@
 	import * as Alert from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import * as Drawer from '$lib/components/ui/drawer';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { IsMobile } from '$lib/hooks/is-mobile.svelte';
@@ -13,6 +14,8 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import History from '@lucide/svelte/icons/history';
+	import Image from '@lucide/svelte/icons/image';
+	import MoreHorizontal from '@lucide/svelte/icons/more-horizontal';
 	import Music2 from '@lucide/svelte/icons/music-2';
 	import Plus from '@lucide/svelte/icons/plus';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -71,6 +74,7 @@
 	let activeRequest = $state<AbortController | null>(null);
 	let bgmElement = $state<HTMLAudioElement | null>(null);
 	let bgmPlaying = $state(false);
+	let backgroundVisible = $state(true);
 	let relativeTimeFormatter = $state.raw<Intl.RelativeTimeFormat | null>(null);
 	const isMobile = new IsMobile();
 	const isBusy = $derived(isStreaming || isLoadingRun);
@@ -305,7 +309,7 @@
 	class="relative min-h-screen overflow-x-clip bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] text-foreground"
 >
 	<div class="fixed inset-0" aria-hidden="true">
-		{#if folio.backgroundUrl}
+		{#if folio.backgroundUrl && backgroundVisible}
 			<img
 				src={folio.backgroundUrl}
 				alt=""
@@ -368,28 +372,40 @@
 						{/if}
 					</Button>
 				{/if}
-				<Button
-					variant="glass"
-					size="icon"
-					class="rounded-full transition-transform hover:scale-105"
-					disabled={isBusy || !accessActive}
-					onclick={startNew}
-					aria-label={m.experience_new()}
-					title={m.experience_new()}
-				>
-					<Plus />
-				</Button>
-				<Button
-					variant="glass"
-					size="icon"
-					class="rounded-full transition-transform hover:scale-105"
-					disabled={isBusy}
-					onclick={openHistory}
-					aria-label={m.experience_history()}
-					title={m.experience_history()}
-				>
-					<History />
-				</Button>
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="glass"
+								size="icon"
+								class="rounded-full transition-transform hover:scale-105"
+								aria-label={m.experience_more()}
+								title={m.experience_more()}
+							>
+								<MoreHorizontal />
+							</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end" class="w-48">
+						<DropdownMenu.Group>
+							<DropdownMenu.Item disabled={isBusy || !accessActive} onSelect={startNew}>
+								<Plus />
+								{m.experience_new()}
+							</DropdownMenu.Item>
+							<DropdownMenu.Item disabled={isBusy} onSelect={openHistory}>
+								<History />
+								{m.experience_history()}
+							</DropdownMenu.Item>
+							{#if folio.backgroundUrl}
+								<DropdownMenu.CheckboxItem bind:checked={backgroundVisible}>
+									<Image />
+									{m.experience_background()}
+								</DropdownMenu.CheckboxItem>
+							{/if}
+						</DropdownMenu.Group>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
 			</div>
 		</div>
 	</header>
@@ -481,7 +497,10 @@
 					</div>
 				{:else if message.content}
 					<article
-						class="assistant-markdown readable-pad animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] px-6 py-6 font-serif text-[17px] leading-[2.0] tracking-wide text-foreground/95 duration-500 sm:px-8 sm:py-7 sm:text-lg sm:leading-[2.05] font-light"
+						class={[
+							'assistant-markdown animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] border border-transparent px-6 py-6 font-serif text-[17px] leading-[2.0] tracking-wide text-foreground/95 duration-500 sm:px-8 sm:py-7 sm:text-lg sm:leading-[2.05] font-light',
+							folio.backgroundUrl && backgroundVisible && 'readable-pad'
+						]}
 					>
 						{@html renderAssistantContent(message.content)}
 					</article>
