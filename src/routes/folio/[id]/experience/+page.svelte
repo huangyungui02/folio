@@ -10,10 +10,10 @@
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import CircleAlert from '@lucide/svelte/icons/circle-alert';
 	import History from '@lucide/svelte/icons/history';
+	import Music2 from '@lucide/svelte/icons/music-2';
 	import Plus from '@lucide/svelte/icons/plus';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Square from '@lucide/svelte/icons/square';
@@ -69,6 +69,8 @@
 	let historyError = $state<string | null>(null);
 	let chatEnd = $state<HTMLElement | null>(null);
 	let activeRequest = $state<AbortController | null>(null);
+	let bgmElement = $state<HTMLAudioElement | null>(null);
+	let bgmPlaying = $state(false);
 	let relativeTimeFormatter = $state.raw<Intl.RelativeTimeFormat | null>(null);
 	const isMobile = new IsMobile();
 	const isBusy = $derived(isStreaming || isLoadingRun);
@@ -79,7 +81,10 @@
 	onMount(() => {
 		relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 		if (!initialCurrent && accessActive) void streamReply('start');
-		return () => activeRequest?.abort();
+		return () => {
+			activeRequest?.abort();
+			bgmElement?.pause();
+		};
 	});
 
 	$effect(() => {
@@ -279,6 +284,19 @@
 	function stop() {
 		activeRequest?.abort();
 	}
+
+	async function toggleBgm() {
+		if (!bgmElement) return;
+		if (bgmPlaying) {
+			bgmElement.pause();
+			return;
+		}
+		try {
+			await bgmElement.play();
+		} catch {
+			bgmPlaying = false;
+		}
+	}
 </script>
 
 <svelte:head><title>{folio.title} · {m.experience_title()}</title></svelte:head>
@@ -287,9 +305,9 @@
 	class="relative min-h-screen overflow-x-clip bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] text-foreground"
 >
 	<div class="fixed inset-0" aria-hidden="true">
-		{#if folio.coverUrl}
+		{#if folio.backgroundUrl}
 			<img
-				src={folio.coverUrl}
+				src={folio.backgroundUrl}
 				alt=""
 				class="size-full object-cover object-center"
 				fetchpriority="high"
@@ -298,6 +316,16 @@
 			<div class="size-full bg-gradient-to-br from-accent via-background to-muted"></div>
 		{/if}
 	</div>
+	{#if folio.bgmUrl}
+		<audio
+			bind:this={bgmElement}
+			src={folio.bgmUrl}
+			loop
+			preload="none"
+			onplay={() => (bgmPlaying = true)}
+			onpause={() => (bgmPlaying = false)}
+		></audio>
+	{/if}
 
 	<header class="experience-header fixed inset-x-0 top-0 z-20 pb-4 pt-[env(safe-area-inset-top)]">
 		<div
@@ -313,9 +341,33 @@
 				>
 					<ArrowLeft />
 				</Button>
-				<span class="truncate font-serif text-lg font-normal tracking-widest text-foreground/90">{folio.title}</span>
+				<span class="truncate font-serif text-lg font-normal tracking-widest text-foreground/90"
+					>{folio.title}</span
+				>
 			</div>
 			<div class="flex shrink-0 items-center gap-1.5">
+				{#if folio.bgmUrl}
+					<Button
+						variant="glass"
+						size="icon"
+						class={[
+							'relative rounded-full transition-all hover:scale-105',
+							bgmPlaying && 'bg-background/70 text-primary'
+						]}
+						onclick={toggleBgm}
+						aria-label={bgmPlaying ? m.experience_music_off() : m.experience_music_on()}
+						aria-pressed={bgmPlaying}
+						title={bgmPlaying ? m.experience_music_off() : m.experience_music_on()}
+					>
+						<Music2 />
+						{#if !bgmPlaying}
+							<span
+								class="pointer-events-none absolute h-px w-5 -rotate-45 bg-current opacity-70"
+								aria-hidden="true"
+							></span>
+						{/if}
+					</Button>
+				{/if}
 				<Button
 					variant="glass"
 					size="icon"
@@ -345,7 +397,9 @@
 	<Drawer.Root bind:open={historyOpen} direction={isMobile.current ? 'bottom' : 'right'}>
 		<Drawer.Content class="w-full">
 			<Drawer.Header>
-				<Drawer.Title class="font-serif text-lg tracking-wide">{m.experience_history_title()}</Drawer.Title>
+				<Drawer.Title class="font-serif text-lg tracking-wide"
+					>{m.experience_history_title()}</Drawer.Title
+				>
 			</Drawer.Header>
 			<div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-5">
 				{#if isHistoryLoading && !history.length}
@@ -622,4 +676,3 @@
 		color: color-mix(in oklab, currentColor 82%, transparent);
 	}
 </style>
-

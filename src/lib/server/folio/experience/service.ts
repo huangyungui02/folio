@@ -180,7 +180,12 @@ export async function getFolioExperiencePage(
 	]);
 	if (!folio) return null;
 	return {
-		folio: { id: folio.id, title: folio.title, coverUrl: folio.coverUrl },
+		folio: {
+			id: folio.id,
+			title: folio.title,
+			backgroundUrl: folio.backgroundUrl,
+			bgmUrl: folio.bgmUrl
+		},
 		current: currentRun ? serializeFolioRun(currentRun) : null
 	};
 }

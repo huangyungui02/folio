@@ -61,6 +61,8 @@
 	"experience_send": "보내기",
 	"experience_retry": "다시 시도",
 	"experience_stop": "생성 중지",
+	"experience_music_on": "배경 음악 재생",
+	"experience_music_off": "배경 음악 일시정지",
 	"experience_new": "새로운 체험",
 	"experience_history": "체험 기록",
 	"experience_history_title": "체험 기록",

@@ -13,7 +13,8 @@ import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-lan
 export type ExperienceFolio = {
 	id: string;
 	title: string;
-	coverUrl: string | null;
+	backgroundUrl: string | null;
+	bgmUrl: string | null;
 	prompt: string;
 };
 
@@ -24,7 +25,7 @@ export async function getExperienceFolio(id: string, language: ContentLanguage) 
 	const fallbackLanguages = contentLanguageFallbacks(language);
 	const folio = await db.query.folios.findFirst({
 		where: and(eq(folios.id, id), eq(folios.isPublic, true)),
-		columns: { id: true, coverImage: true },
+		columns: { id: true, backgroundImage: true, bgm: true },
 		with: {
 			translations: {
 				columns: { lang: true, title: true },
@@ -45,7 +46,8 @@ export async function getExperienceFolio(id: string, language: ContentLanguage) 
 	return {
 		id: folio.id,
 		title: translation.title,
-		coverUrl: originalMediaUrl(folio.coverImage),
+		backgroundUrl: originalMediaUrl(folio.backgroundImage),
+		bgmUrl: originalMediaUrl(folio.bgm),
 		prompt: prompt.content
 	} satisfies ExperienceFolio;
 }

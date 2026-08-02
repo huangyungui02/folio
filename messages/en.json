@@ -61,6 +61,8 @@
 	"experience_send": "Send",
 	"experience_retry": "Retry",
 	"experience_stop": "Stop generating",
+	"experience_music_on": "Play background music",
+	"experience_music_off": "Pause background music",
 	"experience_new": "New experience",
 	"experience_history": "Experience history",
 	"experience_history_title": "Experience history",

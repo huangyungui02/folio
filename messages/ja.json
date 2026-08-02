@@ -61,6 +61,8 @@
 	"experience_send": "送信",
 	"experience_retry": "再試行",
 	"experience_stop": "生成を停止",
+	"experience_music_on": "BGMを再生",
+	"experience_music_off": "BGMを停止",
 	"experience_new": "新しい体験",
 	"experience_history": "体験履歴",
 	"experience_history_title": "体験履歴",

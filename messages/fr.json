@@ -61,6 +61,8 @@
 	"experience_send": "Envoyer",
 	"experience_retry": "Réessayer",
 	"experience_stop": "Arrêter la génération",
+	"experience_music_on": "Lire la musique d’arrière-plan",
+	"experience_music_off": "Mettre la musique d’arrière-plan en pause",
 	"experience_new": "Nouvelle expérience",
 	"experience_history": "Historique des expériences",
 	"experience_history_title": "Historique des expériences",
