@@ -63,9 +63,9 @@ function createFolioResponseStreamFilter() {
 	};
 }
 
-const outputFormat = `# 输出格式（必须严格遵守）
+const outputFormat = `# 输出格式
 每次输出都必须包含正文和 JSON metadata 两部分。
-正文结束后，先输出一个独占一行的 ---FOLIO_METADATA--- 标记，再紧接一个合法 JSON 对象。结束后不得输出任何其他内容。
+正文的内容不超过200字，正文结束后，先输出一个独占一行的 ---FOLIO_METADATA--- 标记，再紧接一个合法 JSON 对象。结束后不得输出任何其他内容。
 JSON 必须包含：
 * options：三个用户可能做出的回应或选择，用于进一步交互
 * state：简短的当前状态的一句话概括，用于辅助上下文理解和前端显示
