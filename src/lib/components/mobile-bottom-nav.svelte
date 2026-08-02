@@ -28,17 +28,23 @@
 	];
 
 	const itemClasses = (isActive: boolean) => [
-		'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-		isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+		'relative z-10 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[10px] font-medium transition-[color,background-color,box-shadow,transform] duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 active:scale-[0.96]',
+		isActive
+			? 'bg-white/68 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_1px_6px_rgba(43,35,24,0.09)] dark:bg-white/13 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_6px_rgba(0,0,0,0.18)]'
+			: 'text-muted-foreground hover:text-foreground'
 	];
 </script>
 
 <nav
-	class="fixed inset-x-3 z-40 mx-auto max-w-md rounded-2xl border border-border/60 bg-background/90 p-1.5 shadow-[0_8px_32px_-12px_color-mix(in_oklab,var(--foreground)_24%,transparent)] backdrop-blur-xl lg:hidden"
+	class="fixed inset-x-5 z-40 isolate mx-auto max-w-sm overflow-hidden rounded-full border border-white/60 bg-white/48 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.72),0_8px_28px_-10px_rgba(46,38,27,0.24)] backdrop-blur-[24px] backdrop-saturate-[170%] dark:border-white/14 dark:bg-[oklch(0.18_0.01_220/0.58)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.13),0_10px_30px_-10px_rgba(0,0,0,0.5)] lg:hidden"
 	style:bottom="max(0.75rem, env(safe-area-inset-bottom))"
 	aria-label="Folio"
 >
-	<div class="flex h-14 items-stretch">
+	<div
+		class="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/35 to-white/5 dark:from-white/6 dark:to-transparent"
+		aria-hidden="true"
+	></div>
+	<div class="relative flex h-12 items-stretch gap-0.5">
 		{#each navItems as item (item.id)}
 			{@const Icon = item.icon}
 			{@const isActive = active === item.id}
@@ -49,7 +55,7 @@
 					aria-current={isActive ? 'page' : undefined}
 					onclick={onunauthenticated}
 				>
-					<Icon class="size-5" strokeWidth={isActive ? 2 : 1.7} />
+					<Icon class="size-5" strokeWidth={isActive ? 2.1 : 1.7} />
 					<span class="truncate">{item.label}</span>
 				</button>
 			{:else}
@@ -58,7 +64,7 @@
 					aria-current={isActive ? 'page' : undefined}
 					href={resolve(localizeHref(item.href) as Pathname)}
 				>
-					<Icon class="size-5" strokeWidth={isActive ? 2 : 1.7} />
+					<Icon class="size-5" strokeWidth={isActive ? 2.1 : 1.7} />
 					<span class="truncate">{item.label}</span>
 				</a>
 			{/if}

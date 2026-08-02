@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Monitor from '@lucide/svelte/icons/monitor';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Sun from '@lucide/svelte/icons/sun';
 	import { m } from '$lib/paraglide/messages.js';
@@ -48,7 +49,7 @@
 	}
 
 	function selectTheme(value: string) {
-		if (value === 'light' || value === 'dark') updateTheme(value);
+		if (value === 'light' || value === 'dark' || value === 'system') updateTheme(value);
 	}
 
 	onMount(() => {
@@ -57,9 +58,8 @@
 			systemTheme = mediaQuery.matches ? 'dark' : 'light';
 
 			const stored = localStorage.getItem('folio-theme-mode') as 'light' | 'dark' | 'system' | null;
-			const oldStored = localStorage.getItem('folio-theme') as 'light' | 'dark' | null;
 
-			mode = stored || oldStored || 'system';
+			mode = stored || 'system';
 			applyTheme();
 
 			const handler = (e: MediaQueryListEvent) => {
@@ -77,7 +77,7 @@
 {#if variant === 'ghost'}
 	<ToggleGroup.Root
 		type="single"
-		value={theme}
+		value={mode}
 		onValueChange={selectTheme}
 		size="sm"
 		spacing={1}
@@ -98,6 +98,14 @@
 			class={themeOptionClass}
 		>
 			<Moon strokeWidth={1.6} />
+		</ToggleGroup.Item>
+		<ToggleGroup.Item
+			value="system"
+			aria-label={m.theme_system()}
+			title={m.theme_system()}
+			class={themeOptionClass}
+		>
+			<Monitor strokeWidth={1.6} />
 		</ToggleGroup.Item>
 	</ToggleGroup.Root>
 {:else}
