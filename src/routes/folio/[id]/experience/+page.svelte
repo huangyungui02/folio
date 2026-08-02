@@ -305,9 +305,7 @@
 
 <svelte:head><title>{folio.title} · {m.experience_title()}</title></svelte:head>
 
-<main
-	class="relative min-h-screen overflow-x-clip bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] text-foreground"
->
+<main class="fixed inset-0 h-svh overflow-hidden bg-background text-foreground">
 	<div class="fixed inset-0" aria-hidden="true">
 		{#if folio.backgroundUrl && backgroundVisible}
 			<img
@@ -464,132 +462,136 @@
 	</Drawer.Root>
 
 	<div
-		class="relative mx-auto flex min-h-screen max-w-2xl flex-col px-4 pt-[34svh] sm:px-8 sm:pt-[38vh]"
+		class="absolute inset-x-0 top-[env(safe-area-inset-top)] bottom-[env(safe-area-inset-bottom)] overflow-y-auto overscroll-y-none"
 	>
-		{#if !accessActive}
-			<Alert.Root class="readable-pad mb-8 rounded-2xl">
-				<CircleAlert />
-				<Alert.Title>{m.access_required_title()}</Alert.Title>
-				<Alert.Description>{m.access_required_description()}</Alert.Description>
-				<Alert.Action>
-					<Button variant="outline" size="sm" href={localizedHref('/account')}>
-						{m.access_go_to_account()}
-					</Button>
-				</Alert.Action>
-			</Alert.Root>
-		{/if}
-		<section class="flex flex-col gap-8" aria-live="polite" aria-busy={isStreaming}>
-			{#each messages as message (message.id)}
-				{#if message.role === 'user'}
-					<div
-						class="animate-in fade-in slide-in-from-bottom-4 flex flex-col items-end gap-1.5 duration-500"
-					>
-						<div
-							class={[
-								'quiet-capsule max-w-[85%] rounded-[24px] px-5 py-3 font-serif text-[15px] sm:text-base font-light leading-relaxed text-foreground/90 transition-all duration-300',
-								message.failed && 'border-destructive/35'
-							]}
-						>
-							{message.content}
-						</div>
-					</div>
-				{:else if message.content}
-					<article
-						class={[
-							'assistant-markdown animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] border border-transparent px-6 py-6 font-serif text-[17px] leading-[2.0] tracking-wide text-foreground/95 duration-500 sm:px-8 sm:py-7 sm:text-lg sm:leading-[2.05] font-light',
-							folio.backgroundUrl && backgroundVisible && 'readable-pad'
-						]}
-					>
-						{@html renderAssistantContent(message.content)}
-					</article>
-					{#if message.id === lastMessageId && !isStreaming && accessActive}
-						<div
-							class="animate-in fade-in slide-in-from-bottom-2 mt-6 flex flex-col gap-2.5 duration-700"
-						>
-							{#each options as option (option)}
-								<button
-									type="button"
-									class="quiet-capsule group flex w-full items-center justify-between gap-3 rounded-[24px] px-5 py-3 text-left font-serif text-[15px] sm:text-base font-light leading-relaxed text-foreground/90 transition-all duration-300 hover:scale-[1.005] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/30"
-									onclick={() => send(option)}
-								>
-									<span class="flex-1 tracking-wide">{option}</span>
-								</button>
-							{/each}
-
-							<form
-								class="quiet-capsule rounded-[24px] p-1.5 sm:p-2 transition-all duration-300"
-								onsubmit={(event) => {
-									event.preventDefault();
-									send(draft);
-								}}
-							>
-								<div class="flex items-end gap-2.5">
-									<Textarea
-										bind:value={draft}
-										rows={1}
-										placeholder={m.experience_placeholder()}
-										disabled={isBusy || !runId || hasFailedMessage}
-										class="min-h-[38px] max-h-32 flex-1 resize-none border-0 bg-transparent! px-3 py-1.5 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/50 placeholder:font-serif placeholder:font-light"
-									/>
-									{#if isStreaming}<Button
-											type="button"
-											size="icon"
-											variant="outline"
-											class="size-9 shrink-0 rounded-full"
-											onclick={stop}
-											aria-label={m.experience_stop()}><Square class="size-3.5" /></Button
-										>{:else}<Button
-											type="submit"
-											size="icon"
-											disabled={!runId || !draft.trim() || hasFailedMessage}
-											class="size-9 shrink-0 rounded-full"
-											aria-label={m.experience_send()}><ArrowUp class="size-4" /></Button
-										>{/if}
-								</div>
-							</form>
-						</div>
-					{/if}
-				{:else if isStreaming}
-					<div
-						class="liquid-glass animate-in fade-in flex h-11 w-fit items-center gap-1.5 rounded-full px-5 duration-700"
-						aria-hidden="true"
-					>
-						<div class="dot-breath size-[5px] rounded-full bg-foreground/35"></div>
-						<div class="dot-breath delay-300 size-[5px] rounded-full bg-foreground/35"></div>
-						<div class="dot-breath delay-600 size-[5px] rounded-full bg-foreground/35"></div>
-					</div>
-				{/if}
-			{/each}
-
-			{#if requestError}
-				<Alert.Root
-					variant="destructive"
-					class="liquid-glass animate-in fade-in slide-in-from-bottom-4 rounded-2xl px-5 py-4 duration-500"
-				>
-					<CircleAlert class="mt-0.5 size-4" />
-					<div
-						class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
-					>
-						<Alert.Description class="text-sm leading-relaxed text-destructive/85">
-							{requestError}
-						</Alert.Description>
-						{#if failedMessage || failedStart}
-							<Button
-								variant="destructive"
-								size="sm"
-								class="self-start rounded-full sm:self-auto"
-								disabled={isBusy}
-								onclick={retry}
-							>
-								<RotateCcw />
-								{m.experience_retry()}
-							</Button>
-						{/if}
-					</div>
+		<div
+			class="relative mx-auto flex min-h-full max-w-2xl flex-col px-4 pb-16 pt-[34svh] sm:px-8 sm:pt-[38svh]"
+		>
+			{#if !accessActive}
+				<Alert.Root class="readable-pad mb-8 rounded-2xl">
+					<CircleAlert />
+					<Alert.Title>{m.access_required_title()}</Alert.Title>
+					<Alert.Description>{m.access_required_description()}</Alert.Description>
+					<Alert.Action>
+						<Button variant="outline" size="sm" href={localizedHref('/account')}>
+							{m.access_go_to_account()}
+						</Button>
+					</Alert.Action>
 				</Alert.Root>
 			{/if}
-		</section>
-		<div bind:this={chatEnd}></div>
+			<section class="flex flex-col gap-8" aria-live="polite" aria-busy={isStreaming}>
+				{#each messages as message (message.id)}
+					{#if message.role === 'user'}
+						<div
+							class="animate-in fade-in slide-in-from-bottom-4 flex flex-col items-end gap-1.5 duration-500"
+						>
+							<div
+								class={[
+									'quiet-capsule max-w-[85%] rounded-[24px] px-5 py-3 font-serif text-[15px] sm:text-base font-light leading-relaxed text-foreground/90 transition-all duration-300',
+									message.failed && 'border-destructive/35'
+								]}
+							>
+								{message.content}
+							</div>
+						</div>
+					{:else if message.content}
+						<article
+							class={[
+								'assistant-markdown animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] border border-transparent px-6 py-6 font-serif text-[17px] leading-[2.0] tracking-wide text-foreground/95 duration-500 sm:px-8 sm:py-7 sm:text-lg sm:leading-[2.05] font-light',
+								folio.backgroundUrl && backgroundVisible && 'readable-pad'
+							]}
+						>
+							{@html renderAssistantContent(message.content)}
+						</article>
+						{#if message.id === lastMessageId && !isStreaming && accessActive}
+							<div
+								class="animate-in fade-in slide-in-from-bottom-2 mt-6 flex flex-col gap-2.5 duration-700"
+							>
+								{#each options as option (option)}
+									<button
+										type="button"
+										class="quiet-capsule group flex w-full items-center justify-between gap-3 rounded-[24px] px-5 py-3 text-left font-serif text-[15px] sm:text-base font-light leading-relaxed text-foreground/90 transition-all duration-300 hover:scale-[1.005] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/30"
+										onclick={() => send(option)}
+									>
+										<span class="flex-1 tracking-wide">{option}</span>
+									</button>
+								{/each}
+
+								<form
+									class="quiet-capsule rounded-[24px] p-1.5 sm:p-2 transition-all duration-300"
+									onsubmit={(event) => {
+										event.preventDefault();
+										send(draft);
+									}}
+								>
+									<div class="flex items-end gap-2.5">
+										<Textarea
+											bind:value={draft}
+											rows={1}
+											placeholder={m.experience_placeholder()}
+											disabled={isBusy || !runId || hasFailedMessage}
+											class="min-h-[38px] max-h-32 flex-1 resize-none border-0 bg-transparent! px-3 py-1.5 font-serif text-[15px] leading-relaxed shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/50 placeholder:font-serif placeholder:font-light"
+										/>
+										{#if isStreaming}<Button
+												type="button"
+												size="icon"
+												variant="outline"
+												class="size-9 shrink-0 rounded-full"
+												onclick={stop}
+												aria-label={m.experience_stop()}><Square class="size-3.5" /></Button
+											>{:else}<Button
+												type="submit"
+												size="icon"
+												disabled={!runId || !draft.trim() || hasFailedMessage}
+												class="size-9 shrink-0 rounded-full"
+												aria-label={m.experience_send()}><ArrowUp class="size-4" /></Button
+											>{/if}
+									</div>
+								</form>
+							</div>
+						{/if}
+					{:else if isStreaming}
+						<div
+							class="liquid-glass animate-in fade-in flex h-11 w-fit items-center gap-1.5 rounded-full px-5 duration-700"
+							aria-hidden="true"
+						>
+							<div class="dot-breath size-[5px] rounded-full bg-foreground/35"></div>
+							<div class="dot-breath delay-300 size-[5px] rounded-full bg-foreground/35"></div>
+							<div class="dot-breath delay-600 size-[5px] rounded-full bg-foreground/35"></div>
+						</div>
+					{/if}
+				{/each}
+
+				{#if requestError}
+					<Alert.Root
+						variant="destructive"
+						class="liquid-glass animate-in fade-in slide-in-from-bottom-4 rounded-2xl px-5 py-4 duration-500"
+					>
+						<CircleAlert class="mt-0.5 size-4" />
+						<div
+							class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+						>
+							<Alert.Description class="text-sm leading-relaxed text-destructive/85">
+								{requestError}
+							</Alert.Description>
+							{#if failedMessage || failedStart}
+								<Button
+									variant="destructive"
+									size="sm"
+									class="self-start rounded-full sm:self-auto"
+									disabled={isBusy}
+									onclick={retry}
+								>
+									<RotateCcw />
+									{m.experience_retry()}
+								</Button>
+							{/if}
+						</div>
+					</Alert.Root>
+				{/if}
+			</section>
+			<div bind:this={chatEnd}></div>
+		</div>
 	</div>
 </main>
 
