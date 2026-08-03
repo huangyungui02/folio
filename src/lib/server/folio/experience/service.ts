@@ -1,10 +1,13 @@
 import { env } from '$env/dynamic/private';
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import { z } from 'zod';
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
 import { originalMediaUrl } from '$lib/server/media';
+import {
+	FOLIO_RESPONSE_SEPARATOR,
+	parseFolioResponse
+} from '$lib/server/folio/experience/response';
 import {
 	addAssistantFolioRunMessage,
 	addUserFolioRunMessageWithContext,
@@ -27,21 +30,6 @@ type StreamEvent =
 	| { type: 'done'; runId: string }
 	| { type: 'error'; message: string };
 
-const responseSeparator = '---FOLIO_METADATA---';
-const responseMetadata = z.object({
-	options: z.array(z.string().trim().min(1)),
-	state: z.string().trim().min(1)
-});
-
-function parseFolioResponse(raw: string) {
-	const [content, json] = raw.split(responseSeparator);
-	if (!content.trim()) throw new Error('AI response content is blank');
-	return {
-		content: content.trim(),
-		metadata: responseMetadata.parse(JSON.parse(json))
-	};
-}
-
 function createFolioResponseStreamFilter() {
 	let buffer = '';
 	let done = false;
@@ -49,14 +37,14 @@ function createFolioResponseStreamFilter() {
 		push(chunk: string) {
 			if (done) return '';
 			buffer += chunk;
-			const index = buffer.indexOf(responseSeparator);
+			const index = buffer.indexOf(FOLIO_RESPONSE_SEPARATOR);
 			if (index >= 0) {
 				done = true;
 				return buffer.slice(0, index);
 			}
-			if (buffer.length < responseSeparator.length) return '';
-			const visible = buffer.slice(0, 1 - responseSeparator.length);
-			buffer = buffer.slice(1 - responseSeparator.length);
+			if (buffer.length < FOLIO_RESPONSE_SEPARATOR.length) return '';
+			const visible = buffer.slice(0, 1 - FOLIO_RESPONSE_SEPARATOR.length);
+			buffer = buffer.slice(1 - FOLIO_RESPONSE_SEPARATOR.length);
 			return visible;
 		},
 		finish: () => (done ? '' : buffer)
@@ -65,7 +53,7 @@ function createFolioResponseStreamFilter() {
 
 const outputFormat = `# 输出格式
 每次输出都必须包含正文和 JSON metadata 两部分。
-正文的内容不超过200字，正文结束后，先输出一个独占一行的 ---FOLIO_METADATA--- 标记，再紧接一个合法 JSON 对象。结束后不得输出任何其他内容。
+正文不超过300字，正文结束后，先输出一个独占一行的 ---FOLIO_METADATA--- 标记，再紧接一个合法 JSON 对象。结束后不得输出任何其他内容。
 JSON 必须包含：
 * options：三个用户可能做出的回应或选择，用于进一步交互
 * state：简短的当前状态的一句话概括，用于辅助上下文理解和前端显示
@@ -138,9 +126,7 @@ function serializeFolioRun(run: NonNullable<Awaited<ReturnType<typeof getFolioRu
 			content:
 				message.role === 'assistant' ? parseFolioResponse(message.content).content : message.content
 		})),
-		options: lastAssistantMessage
-			? parseFolioResponse(lastAssistantMessage.content).metadata.options
-			: []
+		options: lastAssistantMessage ? parseFolioResponse(lastAssistantMessage.content).options : []
 	};
 }
 
@@ -184,7 +170,13 @@ export async function getFolioExperiencePage(
 			id: folio.id,
 			title: folio.title,
 			backgroundUrl: folio.backgroundUrl,
-			bgmUrl: folio.bgmUrl
+			bgmUrl: folio.bgmUrl,
+			opening: folio.opening
+				? {
+						content: folio.opening.content,
+						options: folio.opening.options
+					}
+				: null
 		},
 		current: currentRun ? serializeFolioRun(currentRun) : null
 	};
@@ -261,10 +253,9 @@ async function streamReply({
 
 				const rawContent = rawChunks.join('');
 				const response = parseFolioResponse(rawContent);
-				await addAssistantFolioRunMessage(userId, runId, rawContent, response.metadata.state);
+				await addAssistantFolioRunMessage(userId, runId, rawContent, response.state);
 				assistantWritten = true;
-				const options = response.metadata.options;
-				controller.enqueue(encoder.encode(sse({ type: 'options', options })));
+				controller.enqueue(encoder.encode(sse({ type: 'options', options: response.options })));
 				controller.enqueue(encoder.encode(sse({ type: 'done', runId })));
 			} catch (error) {
 				if (!assistantWritten && userMessageId) {
@@ -288,21 +279,25 @@ export async function startFolioExperience({
 	userId,
 	folioId,
 	language,
+	content,
 	signal
 }: {
 	userId: string;
 	folioId: string;
 	language: Locale;
+	content?: string;
 	signal: AbortSignal;
 }) {
 	const folio = await getExperienceFolio(folioId, language);
 	if (!folio) return null;
+	if (folio.opening && !content) return null;
 	const run = await createFolioRun(userId, folio);
 	return streamReply({
 		userId,
 		runId: run.id,
 		folio,
 		language,
+		userContent: content,
 		deleteRunOnFailure: true,
 		signal
 	});

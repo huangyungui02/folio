@@ -55,15 +55,22 @@
 	// These values seed local, user-editable experience state once when the page opens.
 	// svelte-ignore state_referenced_locally
 	const initialCurrent = data.current;
-	let messages = $state<Message[]>(initialCurrent?.messages ?? []);
-	let options = $state<string[]>(initialCurrent?.options ?? []);
+	// svelte-ignore state_referenced_locally
+	const initialOpening = data.folio.opening;
+	let messages = $state<Message[]>(
+		initialCurrent?.messages ??
+			(initialOpening
+				? [{ id: 'folio-opening', role: 'assistant', content: initialOpening.content }]
+				: [])
+	);
+	let options = $state<string[]>(initialCurrent?.options ?? initialOpening?.options ?? []);
 	let runId = $state<string | null>(initialCurrent?.id ?? null);
 	// svelte-ignore state_referenced_locally
 	let accessActive = $state(data.access.active);
 	let history = $state.raw<RunSummary[]>([]);
 	let draft = $state('');
 	// svelte-ignore state_referenced_locally
-	let isStreaming = $state(!initialCurrent && accessActive);
+	let isStreaming = $state(!initialCurrent && !initialOpening && accessActive);
 	let isLoadingRun = $state(false);
 	let isHistoryLoading = $state(false);
 	let historyOpen = $state(false);
@@ -84,7 +91,7 @@
 
 	onMount(() => {
 		relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-		if (!initialCurrent && accessActive) void streamReply('start');
+		if (!initialCurrent && !folio.opening && accessActive) void streamReply('start');
 		return () => {
 			activeRequest?.abort();
 			bgmElement?.pause();
@@ -123,11 +130,14 @@
 					? `/api/folio/${folio.id}/experience/start`
 					: `/api/folio/${folio.id}/experience/messages`
 			);
+			const hasContent = Boolean(content);
 			const response = await fetch(endpoint, {
 				method: 'POST',
 				signal: controller.signal,
-				headers: action === 'messages' ? { 'content-type': 'application/json' } : undefined,
-				body: action === 'messages' ? JSON.stringify({ runId, content }) : undefined
+				headers: hasContent ? { 'content-type': 'application/json' } : undefined,
+				body: hasContent
+					? JSON.stringify(action === 'messages' ? { runId, content } : { content })
+					: undefined
 			});
 			if (!response.ok || !response.body) throw new Error(await responseError(response));
 
@@ -149,11 +159,11 @@
 			messages = messages.filter((message) => message.id !== assistantId);
 			const userMessage = messages.find((message) => message.id === userMessageId);
 			if (userMessage) userMessage.failed = true;
+			if (action === 'start') {
+				runId = null;
+				failedStart = true;
+			}
 			if (!controller.signal.aborted) {
-				if (action === 'start') {
-					runId = null;
-					failedStart = true;
-				}
 				requestError = accessActive
 					? error instanceof Error
 						? error.message
@@ -240,16 +250,16 @@
 
 	function send(content: string) {
 		const message = content.trim();
-		if (!message || !accessActive || isStreaming || !runId || hasFailedMessage) return;
+		if (!message || !accessActive || isStreaming || (!runId && !folio.opening) || hasFailedMessage)
+			return;
 		draft = '';
-		void streamReply('messages', message);
+		void streamReply(runId ? 'messages' : 'start', message);
 	}
 
 	function retry() {
 		if (isStreaming || !accessActive) return;
 		if (failedMessage) {
-			if (!runId) return;
-			void streamReply('messages', failedMessage.content, failedMessage.id);
+			void streamReply(runId ? 'messages' : 'start', failedMessage.content, failedMessage.id);
 			return;
 		}
 		if (failedStart) void streamReply('start');
@@ -257,13 +267,15 @@
 
 	function startNew() {
 		if (isBusy || !accessActive) return;
-		messages = [];
-		options = [];
+		messages = folio.opening
+			? [{ id: 'folio-opening', role: 'assistant', content: folio.opening.content }]
+			: [];
+		options = folio.opening?.options ?? [];
 		runId = null;
 		draft = '';
 		requestError = null;
 		historyOpen = false;
-		void streamReply('start');
+		if (!folio.opening) void streamReply('start');
 	}
 
 	function formatHistoryTime(value: string) {
@@ -498,8 +510,8 @@
 						<article
 							class={[
 								'assistant-markdown animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] border border-transparent px-6 py-6 font-serif text-[17px] leading-[2.0] tracking-wide text-foreground/95 duration-500 sm:px-8 sm:py-7 sm:text-lg sm:leading-[2.05] font-light',
-								folio.backgroundUrl && backgroundVisible &&
-									'readable-pad assistant-readable-pad'
+				folio.backgroundUrl && backgroundVisible &&
+					'readable-pad assistant-readable-pad'
 							]}
 						>
 							{@html renderAssistantContent(message.content)}
@@ -530,7 +542,7 @@
 											bind:value={draft}
 											rows={1}
 											placeholder={m.experience_placeholder()}
-											disabled={isBusy || !runId || hasFailedMessage}
+											disabled={isBusy || (!runId && !folio.opening) || hasFailedMessage}
 											class="min-h-[38px] max-h-32 flex-1 resize-none border-0 bg-transparent! px-3 py-1.5 font-serif text-base leading-relaxed shadow-none md:text-base focus-visible:ring-0 placeholder:text-foreground/70 placeholder:font-serif placeholder:font-light"
 										/>
 										{#if isStreaming}<Button
@@ -543,7 +555,7 @@
 											>{:else}<Button
 												type="submit"
 												size="icon"
-												disabled={!runId || !draft.trim() || hasFailedMessage}
+												disabled={(!runId && !folio.opening) || !draft.trim() || hasFailedMessage}
 												class="size-9 shrink-0 rounded-full"
 												aria-label={m.experience_send()}><ArrowUp class="size-4" /></Button
 											>{/if}

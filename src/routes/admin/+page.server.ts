@@ -21,6 +21,11 @@ import {
 } from '$lib/server/folio/schema';
 import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/media';
 import { contentLanguageSchema } from '$lib/content-language';
+import {
+	parseFolioOpenings,
+	parseFolioResponse,
+	serializeFolioOpenings
+} from '$lib/server/folio/experience/response';
 import { localeNames } from '$lib/language';
 
 function text(data: FormData, name: string) {
@@ -106,6 +111,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})),
 		folios: content.folios.map((folio) => ({
 			...folio,
+			prompts: folio.prompts.map(({ opening, ...prompt }) => ({
+				...prompt,
+				openings: parseFolioOpenings(opening)
+			})),
 			coverImageUrl: originalMediaUrl(folio.coverImage),
 			backgroundImageUrl: originalMediaUrl(folio.backgroundImage),
 			bgmUrl: originalMediaUrl(folio.bgm)
@@ -393,6 +402,44 @@ export const actions: Actions = {
 			});
 		}
 		return { action: 'saveFolioPrompt', success: true, message: '当前提示词已保存。' };
+	},
+
+	saveFolioOpening: async (event) => {
+		requireAdmin(event.locals.user);
+		const data = await event.request.formData();
+		const folioId = text(data, 'id');
+		const lang = contentLanguageSchema.safeParse(text(data, 'lang'));
+		if (!lang.success) return failure('saveFolioOpening', '语言无效。');
+		const prompt = await db.query.folioPrompts.findFirst({
+			where: (item, { and, eq }) => and(eq(item.folioId, folioId), eq(item.isActive, true)),
+			columns: { id: true, opening: true }
+		});
+		if (!prompt) {
+			return failure('saveFolioOpening', '请先保存系统提示词，再添加体验开场白。');
+		}
+		const openings = parseFolioOpenings(prompt.opening);
+		const opening = text(data, 'opening');
+		if (opening) {
+			try {
+				parseFolioResponse(opening);
+			} catch {
+				return failure(
+					'saveFolioOpening',
+					'开场白需要包含正文，以及 ---FOLIO_METADATA--- 后合法的 options 和 state。'
+				);
+			}
+		}
+		if (opening) openings[lang.data] = opening;
+		else delete openings[lang.data];
+		await db
+			.update(folioPrompts)
+			.set({ opening: serializeFolioOpenings(openings) })
+			.where(eq(folioPrompts.id, prompt.id));
+		return {
+			action: 'saveFolioOpening',
+			success: true,
+			message: `${localeNames[lang.data]}开场白已保存。`
+		};
 	},
 
 	deleteFolio: async (event) => {

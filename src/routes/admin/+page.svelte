@@ -906,6 +906,53 @@
 					保存提示词
 				</Button>
 			</form>
+			{#if prompt}
+				<div class="mt-8 flex max-w-xl flex-col gap-4 pt-2">
+					<Separator />
+					<div class="flex flex-col gap-1 pt-4">
+						<h4 class="font-serif text-base font-medium text-foreground/90">体验开场白</h4>
+						<p class="text-xs leading-relaxed text-muted-foreground">
+							按完整 AI 消息格式填写正文、options 与 state；用户首次输入后才会创建体验记录。
+						</p>
+					</div>
+					<Tabs.Root value="zh-Hans" class="w-full">
+						<Tabs.List variant="line" class="h-auto w-full justify-start gap-5 p-0 pb-1">
+							{#each CONTENT_LANGUAGES as lang (lang)}
+								<Tabs.Trigger value={lang}>
+									{localeNames[lang]}
+								</Tabs.Trigger>
+							{/each}
+						</Tabs.List>
+						{#each CONTENT_LANGUAGES as lang (lang)}
+							<Tabs.Content value={lang} class="pt-4 outline-none">
+								<form method="POST" action="?/saveFolioOpening" use:enhance={saveWithoutNavigation}>
+									<input type="hidden" name="id" value={folio.id} />
+									<input type="hidden" name="lang" value={lang} />
+									<Field.FieldGroup>
+										<Field.Field>
+											<Field.FieldLabel class="sr-only" for={`folio-opening-${lang}`}
+												>{localeNames[lang]}开场白</Field.FieldLabel
+											>
+											<Textarea
+												id={`folio-opening-${lang}`}
+												name="opening"
+												rows={10}
+												value={prompt.openings[lang] ?? ''}
+												placeholder={`请输入${localeNames[lang]}开场白；留空则首次进入时由 AI 生成。`}
+											/>
+										</Field.Field>
+										<Field.Field orientation="horizontal">
+											<Button type="submit" size="sm">
+												保存 {localeNames[lang]}开场白
+											</Button>
+										</Field.Field>
+									</Field.FieldGroup>
+								</form>
+							</Tabs.Content>
+						{/each}
+					</Tabs.Root>
+				</div>
+			{/if}
 		</div>
 
 		<div class="mt-16 pt-6 border-t border-destructive/20 space-y-4">
