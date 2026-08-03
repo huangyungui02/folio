@@ -498,7 +498,8 @@
 						<article
 							class={[
 								'assistant-markdown animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] border border-transparent px-6 py-6 font-serif text-[17px] leading-[2.0] tracking-wide text-foreground/95 duration-500 sm:px-8 sm:py-7 sm:text-lg sm:leading-[2.05] font-light',
-								folio.backgroundUrl && backgroundVisible && 'readable-pad'
+								folio.backgroundUrl && backgroundVisible &&
+									'readable-pad assistant-readable-pad'
 							]}
 						>
 							{@html renderAssistantContent(message.content)}
@@ -628,6 +629,16 @@
 		box-shadow:
 			0 20px 60px oklch(0 0 0 / 0.16),
 			0 2px 8px oklch(0 0 0 / 0.06);
+	}
+	.assistant-readable-pad {
+		background: color-mix(in oklab, var(--background) 60%, transparent);
+		backdrop-filter: blur(14px) saturate(115%);
+		-webkit-backdrop-filter: blur(14px) saturate(115%);
+	}
+	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+		.assistant-readable-pad {
+			background: color-mix(in oklab, var(--background) 92%, transparent);
+		}
 	}
 
 	.quiet-capsule {
