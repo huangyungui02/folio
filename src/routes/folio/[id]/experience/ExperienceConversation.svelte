@@ -22,7 +22,7 @@
 	class="absolute inset-x-0 top-[env(safe-area-inset-top)] bottom-[env(safe-area-inset-bottom)] overflow-y-auto overscroll-y-none"
 >
 	<div
-		class="relative mx-auto flex min-h-full max-w-2xl flex-col px-4 pt-[34svh] pb-16 sm:px-8 sm:pt-[38svh]"
+		class="relative mx-auto flex min-h-full max-w-2xl flex-col px-3 pt-[34svh] pb-16 sm:px-8 sm:pt-[38svh]"
 	>
 		{#if !state.accessActive}
 			<Alert.Root class="readable-pad mb-8 rounded-2xl">
@@ -36,7 +36,14 @@
 				</Alert.Action>
 			</Alert.Root>
 		{/if}
-		<section class="flex flex-col gap-8" aria-live="polite" aria-busy={state.isStreaming}>
+		<section
+			class={[
+				'flex flex-col gap-8',
+				state.folio.backgroundUrl && state.backgroundVisible && 'has-background'
+			]}
+			aria-live="polite"
+			aria-busy={state.isStreaming}
+		>
 			{#each state.messages as message (message.id)}
 				{#if message.role === 'user'}
 					<div
@@ -54,7 +61,7 @@
 				{:else if message.content}
 					<article
 						class={[
-							'assistant-markdown animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] border border-transparent px-6 py-6 font-serif text-[17px] leading-[2] font-light tracking-wide text-foreground/95 duration-500 sm:px-8 sm:py-7 sm:text-lg sm:leading-[2.05]',
+							'assistant-markdown animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] border border-transparent px-5 py-6 font-serif text-[17px] leading-[2] font-light tracking-wide text-foreground/95 duration-500 sm:px-6 sm:py-7 sm:text-lg sm:leading-[2.05]',
 							state.folio.backgroundUrl &&
 								state.backgroundVisible &&
 								'readable-pad assistant-readable-pad'
@@ -71,7 +78,7 @@
 							{#each state.options as option (option)}
 								<button
 									type="button"
-									class="quiet-capsule group flex w-full items-center justify-between gap-3 rounded-[24px] px-5 py-3 text-left font-serif text-base leading-relaxed font-light text-foreground/90 transition-all duration-300 hover:scale-[1.005] focus-visible:ring-1 focus-visible:ring-ring/30 focus-visible:outline-none"
+									class="quiet-capsule group flex w-full items-center justify-between gap-3 rounded-[24px] px-5 py-3 text-left font-serif text-base leading-relaxed font-light text-foreground/90 transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring/30 focus-visible:outline-none"
 									onclick={() => state.send(option)}
 								>
 									<span class="flex-1 tracking-wide">{option}</span>
@@ -125,7 +132,7 @@
 					{/if}
 				{:else if state.isStreaming}
 					<div
-						class="liquid-glass animate-in fade-in flex h-11 w-fit items-center gap-1.5 rounded-full px-5 duration-700"
+						class="waiting-indicator animate-in fade-in flex h-11 w-fit items-center gap-1.5 rounded-full px-4 duration-700"
 						aria-hidden="true"
 					>
 						<div class="size-[5px] animate-pulse rounded-full bg-foreground/35"></div>
@@ -142,7 +149,7 @@
 			{#if state.requestError}
 				<Alert.Root
 					variant="destructive"
-					class="liquid-glass animate-in fade-in slide-in-from-bottom-4 rounded-2xl px-5 py-4 duration-500"
+					class="animate-in fade-in slide-in-from-bottom-4 rounded-2xl border-foreground/10 bg-background/75 px-5 py-4 shadow-none backdrop-blur-xl duration-500"
 				>
 					<CircleAlert class="mt-0.5 size-4" />
 					<div
@@ -172,44 +179,46 @@
 </div>
 
 <style>
-	.liquid-glass {
-		border: 1px solid color-mix(in oklab, var(--foreground) 13%, transparent);
-		background: color-mix(in oklab, var(--background) 52%, transparent);
-		box-shadow:
-			inset 0 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent),
-			0 18px 56px oklch(0 0 0 / 0.18);
-		backdrop-filter: blur(24px) saturate(135%);
-	}
-
 	.readable-pad {
-		border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
+		border: 1px solid color-mix(in oklab, var(--foreground) 7%, transparent);
 		background: var(--background);
-		box-shadow:
-			0 20px 60px oklch(0 0 0 / 0.16),
-			0 2px 8px oklch(0 0 0 / 0.06);
 	}
 
 	.assistant-readable-pad {
-		background: color-mix(in oklab, var(--background) 60%, transparent);
-		backdrop-filter: blur(14px) saturate(115%);
+		background: color-mix(in oklab, var(--background) 74%, transparent);
+		backdrop-filter: blur(18px) saturate(110%);
 	}
 
 	.quiet-capsule {
-		border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
-		background: color-mix(in oklab, var(--background) 35%, transparent);
-		box-shadow:
-			inset 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent),
-			0 4px 20px oklch(0 0 0 / 0.05);
-		backdrop-filter: blur(12px) saturate(120%);
+		border: 1px solid color-mix(in oklab, var(--foreground) 6%, transparent);
+		background: transparent;
 	}
 
 	.quiet-capsule:hover,
 	.quiet-capsule:focus-within {
-		border-color: color-mix(in oklab, var(--foreground) 18%, transparent);
-		background: color-mix(in oklab, var(--background) 65%, transparent);
-		box-shadow:
-			inset 0 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent),
-			0 8px 30px oklch(0 0 0 / 0.08);
+		border-color: color-mix(in oklab, var(--foreground) 13%, transparent);
+		background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+	}
+
+	.has-background .quiet-capsule {
+		border-color: color-mix(in oklab, var(--foreground) 9%, transparent);
+		background: color-mix(in oklab, var(--background) 50%, transparent);
+		backdrop-filter: blur(16px) saturate(110%);
+	}
+
+	.has-background .quiet-capsule:hover,
+	.has-background .quiet-capsule:focus-within {
+		border-color: color-mix(in oklab, var(--foreground) 16%, transparent);
+		background: color-mix(in oklab, var(--background) 58%, transparent);
+	}
+
+	.waiting-indicator {
+		background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+	}
+
+	.has-background .waiting-indicator {
+		background: color-mix(in oklab, var(--background) 58%, transparent);
+		backdrop-filter: blur(14px) saturate(110%);
 	}
 
 	.assistant-markdown :global(p + p),
