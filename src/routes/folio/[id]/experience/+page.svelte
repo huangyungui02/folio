@@ -77,6 +77,7 @@
 	let requestError = $state<string | null>(null);
 	let failedStart = $state(false);
 	let historyError = $state<string | null>(null);
+	let chatViewport = $state<HTMLElement | null>(null);
 	let chatEnd = $state<HTMLElement | null>(null);
 	let activeRequest = $state<AbortController | null>(null);
 	let bgmElement = $state<HTMLAudioElement | null>(null);
@@ -99,7 +100,9 @@
 	});
 
 	$effect(() => {
-		if (messages.length) chatEnd?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+		if (lastMessageId && lastMessageId !== 'folio-opening') {
+			chatEnd?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+		}
 	});
 
 	async function streamReply(
@@ -275,6 +278,7 @@
 		draft = '';
 		requestError = null;
 		historyOpen = false;
+		chatViewport?.scrollTo({ top: 0 });
 		if (!folio.opening) void streamReply('start');
 	}
 
@@ -474,6 +478,7 @@
 	</Drawer.Root>
 
 	<div
+		bind:this={chatViewport}
 		class="absolute inset-x-0 top-[env(safe-area-inset-top)] bottom-[env(safe-area-inset-bottom)] overflow-y-auto overscroll-y-none"
 	>
 		<div
