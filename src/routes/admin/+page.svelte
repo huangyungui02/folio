@@ -912,7 +912,8 @@
 					<div class="flex flex-col gap-1 pt-4">
 						<h4 class="font-serif text-base font-medium text-foreground/90">体验开场白</h4>
 						<p class="text-xs leading-relaxed text-muted-foreground">
-							按完整 AI 消息格式填写正文、options 与 state；用户首次输入后才会创建体验记录。
+							按完整 AI 消息格式填写正文，并将 options 与 state 放入 &lt;metadata&gt;
+							标签；用户首次输入后才会创建体验记录。
 						</p>
 					</div>
 					<Tabs.Root value="zh-Hans" class="w-full">

@@ -425,7 +425,7 @@ export const actions: Actions = {
 			} catch {
 				return failure(
 					'saveFolioOpening',
-					'开场白需要包含正文，以及 ---FOLIO_METADATA--- 后合法的 options 和 state。'
+					'开场白需要包含正文，以及 <metadata> 标签内合法的 options 和 state。'
 				);
 			}
 		}

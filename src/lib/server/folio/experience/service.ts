@@ -4,10 +4,7 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
 import { originalMediaUrl } from '$lib/server/media';
-import {
-	FOLIO_RESPONSE_SEPARATOR,
-	parseFolioResponse
-} from '$lib/server/folio/experience/response';
+import { FOLIO_METADATA_OPEN_TAG, parseFolioResponse } from '$lib/server/folio/experience/response';
 import {
 	addAssistantFolioRunMessage,
 	addUserFolioRunMessageWithContext,
@@ -37,14 +34,14 @@ function createFolioResponseStreamFilter() {
 		push(chunk: string) {
 			if (done) return '';
 			buffer += chunk;
-			const index = buffer.indexOf(FOLIO_RESPONSE_SEPARATOR);
+			const index = buffer.indexOf(FOLIO_METADATA_OPEN_TAG);
 			if (index >= 0) {
 				done = true;
 				return buffer.slice(0, index);
 			}
-			if (buffer.length < FOLIO_RESPONSE_SEPARATOR.length) return '';
-			const visible = buffer.slice(0, 1 - FOLIO_RESPONSE_SEPARATOR.length);
-			buffer = buffer.slice(1 - FOLIO_RESPONSE_SEPARATOR.length);
+			if (buffer.length < FOLIO_METADATA_OPEN_TAG.length) return '';
+			const visible = buffer.slice(0, 1 - FOLIO_METADATA_OPEN_TAG.length);
+			buffer = buffer.slice(1 - FOLIO_METADATA_OPEN_TAG.length);
 			return visible;
 		},
 		finish: () => (done ? '' : buffer)
@@ -53,7 +50,7 @@ function createFolioResponseStreamFilter() {
 
 const outputFormat = `# 输出格式
 每次输出都必须包含正文和 JSON metadata 两部分。
-正文不超过300字，正文结束后，先输出一个独占一行的 ---FOLIO_METADATA--- 标记，再紧接一个合法 JSON 对象。结束后不得输出任何其他内容。
+正文不超过300字。正文结束后，输出一个 <metadata> 标签，将合法 JSON 对象完整放在标签内，并以 </metadata> 闭合。结束后不得输出任何其他内容。
 JSON 必须包含：
 * options：三个用户可能做出的回应或选择，用于进一步交互
 * state：简短的当前状态的一句话概括，用于辅助上下文理解和前端显示
@@ -61,7 +58,7 @@ JSON 必须包含：
 ## 输出示例
 这是一段纯文本正文内容。
 
----FOLIO_METADATA---
+<metadata>
 {
   "options": [
     "选项1",
@@ -70,6 +67,7 @@ JSON 必须包含：
   ],
   "state": "当前状态的一句话概括"
 }
+</metadata>
 `;
 
 const publicErrors: Record<Locale, string> = {
@@ -252,7 +250,13 @@ async function streamReply({
 				}
 
 				const rawContent = rawChunks.join('');
-				const response = parseFolioResponse(rawContent);
+				let response: ReturnType<typeof parseFolioResponse>;
+				try {
+					response = parseFolioResponse(rawContent);
+				} catch (error) {
+					console.error('Failed to parse Folio model response', { error, rawContent });
+					throw error;
+				}
 				await addAssistantFolioRunMessage(userId, runId, rawContent, response.state);
 				assistantWritten = true;
 				controller.enqueue(encoder.encode(sse({ type: 'options', options: response.options })));
