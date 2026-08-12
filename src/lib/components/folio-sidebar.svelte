@@ -35,11 +35,11 @@
 >
 	<div class="flex flex-col">
 		<a
-			class="flex items-center gap-2.5 font-serif text-4xl font-semibold tracking-normal"
+			class="flex items-center gap-3 font-serif text-[1.75rem] font-normal tracking-[0.16em]"
 			href={resolve(localizeHref('/') as Pathname)}
 		>
 			<span class="flex size-9 items-center justify-center text-foreground"><FolioMark /></span>
-			<span>Folio</span>
+			<span>FOLIO</span>
 		</a>
 		<p class="mt-2.5 pl-0.5 text-[13px] tracking-widest text-muted-foreground/80">
 			{m.site_tagline()}
@@ -88,12 +88,10 @@
 				</Avatar.Root>
 				<span class="truncate text-xs font-semibold text-foreground/90">{accountLabel}</span>
 			</div>
-			<div class="flex size-9 shrink-0 items-center justify-center">
-				<ArrowRight
-					class="text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-foreground"
-					strokeWidth={1.8}
-				/>
-			</div>
+			<ArrowRight
+				class="size-4 shrink-0 text-muted-foreground/50 transition-colors duration-300 group-hover:text-foreground"
+				strokeWidth={1.7}
+			/>
 		</a>
 	</div>
 </aside>

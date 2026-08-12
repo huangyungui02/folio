@@ -4,7 +4,7 @@ import { env } from '$env/dynamic/private';
 import { getAuth } from '$lib/server/auth';
 import { createRequestDb, getLocalDb } from '$lib/server/db';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
-import type { Handle } from '@sveltejs/kit';
+import { redirect, type Handle } from '@sveltejs/kit';
 import {
 	cookieMaxAge,
 	cookieName,
@@ -54,6 +54,12 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	return svelteKitHandler({ event, resolve, auth, building });
 };
 
+const handleAdmin: Handle = ({ event, resolve }) => {
+	const isAdminRoute = event.url.pathname === '/admin' || event.url.pathname.startsWith('/admin/');
+	if (isAdminRoute && event.locals.user?.role !== 'admin') redirect(303, '/');
+	return resolve(event);
+};
+
 const handleDatabase: Handle = async ({ event, resolve }) => {
 	if (dev) {
 		if (!env.DATABASE_URL) throw new Error('DATABASE_URL is not set for local development.');
@@ -65,4 +71,9 @@ const handleDatabase: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handle: Handle = sequence(handleParaglide, handleDatabase, handleBetterAuth);
+export const handle: Handle = sequence(
+	handleParaglide,
+	handleDatabase,
+	handleBetterAuth,
+	handleAdmin
+);

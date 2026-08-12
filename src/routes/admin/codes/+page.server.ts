@@ -1,19 +1,12 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import { requireAdmin } from '$lib/server/admin/access';
 import { generateAccessCode } from '$lib/server/access/service';
-import type { Actions, PageServerLoad } from './$types';
+import type { Actions } from './$types';
 
 const daysSchema = z.coerce.number().int().min(1).max(365);
 
-export const load: PageServerLoad = ({ locals }) => {
-	requireAdmin(locals.user);
-	return {};
-};
-
 export const actions: Actions = {
 	generateCode: async (event) => {
-		requireAdmin(event.locals.user);
 		const formData = await event.request.formData();
 		const days = daysSchema.safeParse(formData.get('days'));
 		if (!days.success) {

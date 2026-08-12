@@ -8,6 +8,7 @@
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import type { Snippet } from 'svelte';
+	import FolioMark from '$lib/components/folio-mark.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
@@ -16,9 +17,7 @@
 	let { children }: { children: Snippet } = $props();
 
 	const publicSiteHref = resolve(localizeHref('/', { locale: 'zh-Hans' }) as Pathname);
-	let activeSection = $derived(
-		page.route.id === '/admin' ? (page.url.searchParams.get('section') ?? 'themes') : null
-	);
+	let activeSection = $derived(page.route.id?.split('/')[2] ?? null);
 	let codesActive = $derived(page.route.id === '/admin/codes');
 </script>
 
@@ -27,13 +26,10 @@
 		class="hidden h-full w-64 shrink-0 justify-between border-r border-border/30 bg-sidebar/50 px-6 py-10 backdrop-blur-xs lg:flex lg:flex-col"
 	>
 		<div class="flex min-h-0 flex-1 flex-col">
-			<a
-				class="shrink-0 font-serif text-3xl font-normal tracking-tight text-foreground"
-				href={publicSiteHref}>Folio</a
-			>
-			<p class="mt-4 max-w-40 shrink-0 text-xs leading-5 text-muted-foreground/80">
-				为思想构建一个安静的双语空间。
-			</p>
+			<div class="flex shrink-0 items-center gap-3 text-foreground">
+				<span class="flex size-9 items-center justify-center"><FolioMark /></span>
+				<span class="font-serif text-base font-normal tracking-[0.12em]">FOLIO ADMIN</span>
+			</div>
 			<nav class="mt-10 flex flex-col gap-1.5 overflow-y-auto pr-1" aria-label="内容分区">
 				<a
 					class={[
@@ -42,7 +38,7 @@
 							? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-2xs'
 							: 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
 					]}
-					href={resolve('/admin?section=themes')}
+					href={resolve('/admin/themes')}
 				>
 					<LayoutGrid class="size-4" />
 					<span>主题</span>
@@ -54,7 +50,7 @@
 							? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-2xs'
 							: 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
 					]}
-					href={resolve('/admin?section=soulers')}
+					href={resolve('/admin/soulers')}
 				>
 					<UserRound class="size-4" />
 					<span>思想家</span>
@@ -66,7 +62,7 @@
 							? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-2xs'
 							: 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
 					]}
-					href={resolve('/admin?section=folios')}
+					href={resolve('/admin/folios')}
 				>
 					<BookOpen class="size-4" />
 					<span>Folios</span>

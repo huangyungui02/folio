@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { m } from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
@@ -87,12 +86,9 @@
 			</section>
 
 			<section id="folios" class="mt-5" aria-labelledby="folios-heading">
-				<div class="mb-3 flex items-center justify-between">
-					<h2 id="folios-heading" class="font-serif text-2xl font-semibold">{m.home_folios()}</h2>
-					<Button variant="link" href="#folios" class="px-0"
-						>{m.home_view_all()}<ArrowRight data-icon="inline-end" strokeWidth={1.7} /></Button
-					>
-				</div>
+				<h2 id="folios-heading" class="mb-3 font-serif text-2xl font-semibold">
+					{m.home_folios()}
+				</h2>
 				<FolioCardGrid
 					folios={visibleFolios}
 					authenticated={Boolean(data.user)}
