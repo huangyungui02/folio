@@ -87,10 +87,15 @@ export async function getPublicFolioCards(language: ContentLanguage, folioIds?: 
 	});
 }
 
-export async function getPublicFolio(id: string, language: ContentLanguage) {
+export async function getFolioDetail(
+	id: string,
+	language: ContentLanguage,
+	includeUnpublished = false
+) {
 	const fallbackLanguages = contentLanguageFallbacks(language);
 	const folio = await db.query.folios.findFirst({
-		where: (item, { and, eq }) => and(eq(item.id, id), eq(item.isPublic, true)),
+		where: (item, { and, eq }) =>
+			includeUnpublished ? eq(item.id, id) : and(eq(item.id, id), eq(item.isPublic, true)),
 		columns: { id: true, coverImage: true },
 		with: {
 			translations: {

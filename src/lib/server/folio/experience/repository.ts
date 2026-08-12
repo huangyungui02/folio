@@ -26,10 +26,16 @@ export type ExperienceFolio = {
 const contextCompactionThreshold = 40;
 const contextCompactionSize = 20;
 
-export async function getExperienceFolio(id: string, language: ContentLanguage) {
+export async function getExperienceFolio(
+	id: string,
+	language: ContentLanguage,
+	includeUnpublished = false
+) {
 	const fallbackLanguages = contentLanguageFallbacks(language);
 	const folio = await db.query.folios.findFirst({
-		where: and(eq(folios.id, id), eq(folios.isPublic, true)),
+		where: includeUnpublished
+			? eq(folios.id, id)
+			: and(eq(folios.id, id), eq(folios.isPublic, true)),
 		columns: { id: true, backgroundImage: true, bgm: true },
 		with: {
 			translations: {
@@ -56,6 +62,17 @@ export async function getExperienceFolio(id: string, language: ContentLanguage) 
 		prompt: prompt.content,
 		opening: parseLocalizedFolioOpening(prompt.opening, language)
 	} satisfies ExperienceFolio;
+}
+
+export async function folioExperienceExists(id: string, includeUnpublished = false) {
+	return Boolean(
+		await db.query.folios.findFirst({
+			where: includeUnpublished
+				? eq(folios.id, id)
+				: and(eq(folios.id, id), eq(folios.isPublic, true)),
+			columns: { id: true }
+		})
+	);
 }
 
 export async function createFolioRun(userId: string, folio: ExperienceFolio) {

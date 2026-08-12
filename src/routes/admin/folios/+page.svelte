@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
+	import Play from '@lucide/svelte/icons/play';
 	import { Button } from '$lib/components/ui/button';
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
@@ -10,6 +11,7 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
 	import { localeNames } from '$lib/language';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import { saveWithoutNavigation } from '../save-with-toast';
 	import type { PageData } from './$types';
 
@@ -80,10 +82,20 @@
 {#snippet FolioEditor(folio: PageData['folios'][number] | undefined)}
 	{@const selectedThemeIds = new Set(folio?.themes.map((theme) => theme.themeId) ?? [])}
 	{@const prompt = folio?.prompts.find((item) => item.isActive)}
-	<div class="space-y-1 mb-6">
+	<div class="mb-6 flex items-center justify-between gap-4">
 		<h2 class="font-serif text-2xl font-normal text-foreground">
 			{folio ? `编辑 ${folioTitle(folio)}` : '新建 Folio'}
 		</h2>
+		{#if folio}
+			<Button
+				variant="outline"
+				size="sm"
+				href={resolve(localizeHref(`/folio/${folio.id}/experience`) as Pathname)}
+			>
+				<Play data-icon="inline-start" />
+				在线测试
+			</Button>
+		{/if}
 	</div>
 
 	<div class="space-y-6 mt-8">

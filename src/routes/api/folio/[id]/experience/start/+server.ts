@@ -1,7 +1,10 @@
 import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { getLocale } from '$lib/paraglide/runtime';
-import { startFolioExperience } from '$lib/server/folio/experience/service';
+import {
+	canAccessFolioExperience,
+	startFolioExperience
+} from '$lib/server/folio/experience/service';
 import { getAccessStatus } from '$lib/server/access/service';
 import type { RequestHandler } from './$types';
 
@@ -9,7 +12,9 @@ const startSchema = z.object({ content: z.string().trim().min(1).max(10_000).opt
 
 export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (!locals.user) error(401, 'Sign in is required.');
-	if (!getAccessStatus(locals.user.accessExpiresAt).active) {
+	const isAdmin = locals.user.role === 'admin';
+	if (!(await canAccessFolioExperience(params.id, isAdmin))) error(404, 'Folio not found.');
+	if (!isAdmin && !getAccessStatus(locals.user.accessExpiresAt).active) {
 		return json(
 			{ code: 'ACCESS_EXPIRED', message: 'Your Folio access has expired.' },
 			{ status: 403 }
@@ -23,7 +28,8 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		folioId: params.id,
 		language: getLocale(),
 		content: parsed.data.content,
-		signal: request.signal
+		signal: request.signal,
+		includeUnpublished: isAdmin
 	});
 	if (!stream) error(404, 'Folio not found.');
 	return new Response(stream, {

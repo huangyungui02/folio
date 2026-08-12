@@ -11,6 +11,7 @@ import {
 	createFolioRun,
 	deleteFolioRun,
 	deleteFolioRunMessage,
+	folioExperienceExists,
 	getExperienceFolio,
 	getLatestFolioRunWithMessages,
 	getLatestFolioRunsByFolio,
@@ -128,12 +129,27 @@ function serializeFolioRun(run: NonNullable<Awaited<ReturnType<typeof getFolioRu
 	};
 }
 
-export async function getSavedFolioExperience(userId: string, folioId: string, runId: string) {
+export function canAccessFolioExperience(folioId: string, includeUnpublished = false) {
+	return folioExperienceExists(folioId, includeUnpublished);
+}
+
+export async function getSavedFolioExperience(
+	userId: string,
+	folioId: string,
+	runId: string,
+	includeUnpublished = false
+) {
+	if (!(await folioExperienceExists(folioId, includeUnpublished))) return null;
 	const run = await getFolioRunWithMessages(userId, runId, folioId);
 	return run ? serializeFolioRun(run) : null;
 }
 
-export async function listFolioExperienceRuns(userId: string, folioId: string) {
+export async function listFolioExperienceRuns(
+	userId: string,
+	folioId: string,
+	includeUnpublished = false
+) {
+	if (!(await folioExperienceExists(folioId, includeUnpublished))) return null;
 	return summarizeRuns(await getFolioRuns(userId, folioId));
 }
 
@@ -154,10 +170,11 @@ export async function getFolioExperiencePage(
 	userId: string,
 	folioId: string,
 	language: Locale,
-	runId?: string
+	runId?: string,
+	includeUnpublished = false
 ) {
 	const [folio, currentRun] = await Promise.all([
-		getExperienceFolio(folioId, language),
+		getExperienceFolio(folioId, language, includeUnpublished),
 		runId
 			? getFolioRunWithMessages(userId, runId, folioId)
 			: getLatestFolioRunWithMessages(userId, folioId)
@@ -284,15 +301,17 @@ export async function startFolioExperience({
 	folioId,
 	language,
 	content,
-	signal
+	signal,
+	includeUnpublished = false
 }: {
 	userId: string;
 	folioId: string;
 	language: Locale;
 	content?: string;
 	signal: AbortSignal;
+	includeUnpublished?: boolean;
 }) {
-	const folio = await getExperienceFolio(folioId, language);
+	const folio = await getExperienceFolio(folioId, language, includeUnpublished);
 	if (!folio) return null;
 	if (folio.opening && !content) return null;
 	const run = await createFolioRun(userId, folio);
@@ -313,7 +332,8 @@ export async function continueFolioExperience({
 	runId,
 	content,
 	language,
-	signal
+	signal,
+	includeUnpublished = false
 }: {
 	userId: string;
 	folioId: string;
@@ -321,8 +341,9 @@ export async function continueFolioExperience({
 	content: string;
 	language: Locale;
 	signal: AbortSignal;
+	includeUnpublished?: boolean;
 }) {
-	const folio = await getExperienceFolio(folioId, language);
+	const folio = await getExperienceFolio(folioId, language, includeUnpublished);
 	const run = await getFolioRun(userId, runId, folioId);
 	if (!folio || !run) return null;
 	return streamReply({

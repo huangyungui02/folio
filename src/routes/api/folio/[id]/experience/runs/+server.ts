@@ -4,5 +4,11 @@ import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, params }) => {
 	if (!locals.user) error(401, 'Sign in is required.');
-	return json(await listFolioExperienceRuns(locals.user.id, params.id));
+	const runs = await listFolioExperienceRuns(
+		locals.user.id,
+		params.id,
+		locals.user.role === 'admin'
+	);
+	if (!runs) error(404, 'Folio not found.');
+	return json(runs);
 };
