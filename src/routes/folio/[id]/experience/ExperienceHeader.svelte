@@ -1,8 +1,8 @@
 <script lang="ts">
+	import BackButton from '$lib/components/back-button.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { m } from '$lib/paraglide/messages.js';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import History from '@lucide/svelte/icons/history';
 	import Image from '@lucide/svelte/icons/image';
 	import MoreHorizontal from '@lucide/svelte/icons/more-horizontal';
@@ -13,7 +13,6 @@
 
 	let {
 		folio,
-		backHref,
 		isBusy,
 		accessActive,
 		backgroundVisible = $bindable(),
@@ -21,7 +20,6 @@
 		onOpenHistory
 	}: {
 		folio: ExperienceFolio;
-		backHref: string;
 		isBusy: boolean;
 		accessActive: boolean;
 		backgroundVisible: boolean;
@@ -64,15 +62,12 @@
 		class="relative mx-auto flex h-20 w-full max-w-[800px] items-center justify-between gap-4 px-6 sm:px-8"
 	>
 		<div class="flex min-w-0 items-center gap-4">
-			<Button
+			<BackButton
 				variant="glass"
 				size="icon"
-				href={backHref}
 				class="rounded-full transition-transform hover:scale-105"
 				aria-label={m.experience_back()}
-			>
-				<ArrowLeft />
-			</Button>
+			/>
 			<span class="truncate font-serif text-lg font-normal tracking-widest text-foreground/90">
 				{folio.title}
 			</span>

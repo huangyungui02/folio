@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { resolve } from '$app/paths';
 	import type { SubmitFunction } from '@sveltejs/kit';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Check from '@lucide/svelte/icons/check';
 	import Clipboard from '@lucide/svelte/icons/clipboard';
 	import KeyRound from '@lucide/svelte/icons/key-round';
@@ -41,16 +39,11 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<main class="min-h-screen bg-background px-5 py-10 text-foreground sm:px-8 sm:py-16">
+<section class="h-full min-w-0 flex-1 overflow-y-auto bg-background px-5 py-10 sm:px-8 sm:py-16">
 	<div class="mx-auto flex w-full max-w-2xl flex-col gap-8">
-		<header class="flex items-center gap-4">
-			<Button variant="ghost" size="icon" href={resolve('/admin')} aria-label="返回工作室">
-				<ArrowLeft />
-			</Button>
-			<div>
-				<p class="text-xs tracking-[0.2em] text-muted-foreground uppercase">Folio 工作室</p>
-				<h1 class="mt-1 font-serif text-3xl">生成兑换码</h1>
-			</div>
+		<header>
+			<p class="text-xs tracking-[0.2em] text-muted-foreground uppercase">Folio 工作室</p>
+			<h1 class="mt-1 font-serif text-3xl">生成兑换码</h1>
 		</header>
 
 		<Card.Root>
@@ -121,4 +114,4 @@
 			</Card.Root>
 		{/if}
 	</div>
-</main>
+</section>

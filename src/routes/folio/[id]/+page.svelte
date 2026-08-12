@@ -2,9 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
+	import BackButton from '$lib/components/back-button.svelte';
 	import BookmarkButton from '$lib/components/bookmark-button.svelte';
 	import { IsMobile } from '$lib/hooks/is-mobile.svelte';
 	import { m } from '$lib/paraglide/messages.js';
@@ -61,13 +61,12 @@
 		<div
 			class="mx-auto flex h-20 w-full max-w-[800px] items-center justify-between gap-4 px-6 sm:px-8"
 		>
-			<Button
+			<BackButton
 				variant="glass"
 				size="icon"
-				href={localizedHref('/')}
 				class="rounded-full"
-				aria-label={m.folio_back()}><ArrowLeft /></Button
-			>
+				aria-label={m.folio_back()}
+			/>
 			<BookmarkButton
 				folioId={data.folio.id}
 				initialBookmarked={data.folio.isBookmarked}

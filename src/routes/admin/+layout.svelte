@@ -1,0 +1,108 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import type { Pathname } from '$app/types';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import KeyRound from '@lucide/svelte/icons/key-round';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import UserRound from '@lucide/svelte/icons/user-round';
+	import type { Snippet } from 'svelte';
+	import ThemeToggle from '$lib/components/theme-toggle.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { Separator } from '$lib/components/ui/separator';
+	import { localizeHref } from '$lib/paraglide/runtime';
+
+	let { children }: { children: Snippet } = $props();
+
+	const publicSiteHref = resolve(localizeHref('/', { locale: 'zh-Hans' }) as Pathname);
+	let activeSection = $derived(
+		page.route.id === '/admin' ? (page.url.searchParams.get('section') ?? 'themes') : null
+	);
+	let codesActive = $derived(page.route.id === '/admin/codes');
+</script>
+
+<main class="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+	<aside
+		class="hidden h-full w-64 shrink-0 justify-between border-r border-border/30 bg-sidebar/50 px-6 py-10 backdrop-blur-xs lg:flex lg:flex-col"
+	>
+		<div class="flex min-h-0 flex-1 flex-col">
+			<a
+				class="shrink-0 font-serif text-3xl font-normal tracking-tight text-foreground"
+				href={publicSiteHref}>Folio</a
+			>
+			<p class="mt-4 max-w-40 shrink-0 text-xs leading-5 text-muted-foreground/80">
+				为思想构建一个安静的双语空间。
+			</p>
+			<nav class="mt-10 flex flex-col gap-1.5 overflow-y-auto pr-1" aria-label="内容分区">
+				<a
+					class={[
+						'flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200',
+						activeSection === 'themes'
+							? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-2xs'
+							: 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
+					]}
+					href={resolve('/admin?section=themes')}
+				>
+					<LayoutGrid class="size-4" />
+					<span>主题</span>
+				</a>
+				<a
+					class={[
+						'flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200',
+						activeSection === 'soulers'
+							? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-2xs'
+							: 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
+					]}
+					href={resolve('/admin?section=soulers')}
+				>
+					<UserRound class="size-4" />
+					<span>思想家</span>
+				</a>
+				<a
+					class={[
+						'flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200',
+						activeSection === 'folios'
+							? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-2xs'
+							: 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
+					]}
+					href={resolve('/admin?section=folios')}
+				>
+					<BookOpen class="size-4" />
+					<span>Folios</span>
+				</a>
+			</nav>
+		</div>
+		<div class="mt-auto flex shrink-0 flex-col gap-4 pt-6">
+			<Separator class="bg-border/30" />
+			<Button
+				variant={codesActive ? 'secondary' : 'ghost'}
+				size="sm"
+				href={resolve('/admin/codes')}
+				class="justify-start"
+				aria-current={codesActive ? 'page' : undefined}
+			>
+				<KeyRound data-icon="inline-start" />
+				<span>生成兑换码</span>
+			</Button>
+			<div class="flex items-center gap-2">
+				<Button
+					variant="outline"
+					size="sm"
+					href={publicSiteHref}
+					class="h-9 flex-1 gap-2 rounded-xl border border-border/30 bg-secondary/15 text-xs text-muted-foreground transition-all duration-300 hover:bg-secondary/30 hover:text-foreground"
+				>
+					<ArrowLeft />
+					<span>查看网站</span>
+				</Button>
+				<ThemeToggle
+					class="size-9 shrink-0 rounded-xl border border-border/30 bg-secondary/15 transition-all duration-300 hover:bg-secondary/30 [&_svg]:size-4"
+					toLightLabel="切换到日间模式"
+					toDarkLabel="切换到夜间模式"
+				/>
+			</div>
+		</div>
+	</aside>
+
+	{@render children()}
+</main>

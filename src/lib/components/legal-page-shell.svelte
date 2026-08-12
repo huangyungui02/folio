@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
 	import type { Snippet } from 'svelte';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import FolioMark from '$lib/components/folio-mark.svelte';
 
@@ -19,7 +18,7 @@
 
 <main class="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8 sm:py-12">
 	<div class="mx-auto w-full max-w-3xl">
-		<header class="mb-14 flex items-center justify-between">
+		<header class="mb-14 flex items-center">
 			<a
 				href={resolve(localizeHref('/') as Pathname)}
 				class="flex items-center gap-2 font-serif text-2xl font-semibold tracking-normal"
@@ -27,14 +26,6 @@
 			>
 				<span class="flex size-7 items-center justify-center"><FolioMark /></span>
 				<span>Folio</span>
-			</a>
-
-			<a
-				href={resolve(localizeHref('/account') as Pathname)}
-				class="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-			>
-				<ArrowLeft class="size-3.5" strokeWidth={1.7} />
-				Back
 			</a>
 		</header>
 

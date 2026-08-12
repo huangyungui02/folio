@@ -3,27 +3,18 @@
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
 	import type { SubmitFunction } from '@sveltejs/kit';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-	import BookOpen from '@lucide/svelte/icons/book-open';
-	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
-	import KeyRound from '@lucide/svelte/icons/key-round';
-	import UserRound from '@lucide/svelte/icons/user-round';
-	import { localizeHref } from '$lib/paraglide/runtime';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
 	import { Separator } from '$lib/components/ui/separator';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { Textarea } from '$lib/components/ui/textarea';
-	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
 	import { localeNames } from '$lib/language';
 	import { toast } from 'svelte-sonner';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
-	const publicSiteHref = resolve(localizeHref('/', { locale: 'zh-Hans' }) as Pathname);
 
 	const translation = <T extends { lang: ContentLanguage }>(items: T[], lang: ContentLanguage) =>
 		items.find((item) => item.lang === lang);
@@ -59,209 +50,113 @@
 
 <svelte:head><title>Folio 工作室 · Folio</title></svelte:head>
 
-<main class="h-screen w-screen overflow-hidden bg-background text-foreground flex">
-	<!-- Panel 1: Sidebar -->
-	<aside
-		class="hidden w-64 shrink-0 border-r border-border/30 bg-sidebar/50 px-6 py-10 lg:flex lg:flex-col backdrop-blur-xs h-full justify-between"
-	>
-		<div class="flex flex-col flex-1 min-h-0">
-			<a
-				class="font-serif text-3xl font-normal tracking-tight text-foreground shrink-0"
-				href={publicSiteHref}>Folio</a
+<!-- Panel 2: List Column -->
+<section class="flex h-full min-h-0 w-72 shrink-0 flex-col border-r border-border/30 bg-card/5">
+	<div class="p-6 pb-3 shrink-0">
+		{#if data.section === 'themes'}
+			<Button
+				class="w-full justify-start gap-2 border border-dashed border-border/60 bg-transparent hover:bg-accent/40 text-muted-foreground hover:text-foreground rounded-xl transition-all duration-200 text-xs h-9"
+				variant="outline"
+				href={resolve('/admin?section=themes')}
 			>
-			<p class="mt-4 max-w-40 text-xs leading-5 text-muted-foreground/80 shrink-0">
-				为思想构建一个安静的双语空间。
-			</p>
-			<nav class="mt-10 flex flex-col gap-1.5 overflow-y-auto pr-1" aria-label="内容分区">
-				<a
-					class={[
-						'flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200 shrink-0',
-						data.section === 'themes'
-							? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium shadow-2xs'
-							: 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
-					]}
-					href={resolve('/admin?section=themes')}
-				>
-					<LayoutGrid class="size-4" />
-					<span>主题</span>
-					<Badge
-						class="ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-normal"
-						variant="secondary">{data.themes.length}</Badge
-					>
-				</a>
-				<a
-					class={[
-						'flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200 shrink-0',
-						data.section === 'soulers'
-							? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium shadow-2xs'
-							: 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
-					]}
-					href={resolve('/admin?section=soulers')}
-				>
-					<UserRound class="size-4" />
-					<span>思想家</span>
-					<Badge
-						class="ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-normal"
-						variant="secondary">{data.soulers.length}</Badge
-					>
-				</a>
-				<a
-					class={[
-						'flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200 shrink-0',
-						data.section === 'folios'
-							? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium shadow-2xs'
-							: 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground'
-					]}
-					href={resolve('/admin?section=folios')}
-				>
-					<BookOpen class="size-4" />
-					<span>Folios</span>
-					<Badge
-						class="ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-normal"
-						variant="secondary">{data.folios.length}</Badge
-					>
-				</a>
-			</nav>
-		</div>
-		<div class="mt-auto pt-6 flex flex-col gap-4 shrink-0">
-			<Separator class="bg-border/30" />
-			<Button variant="ghost" size="sm" href={resolve('/admin/codes')} class="justify-start">
-				<KeyRound data-icon="inline-start" />
-				<span>生成兑换码</span>
+				<span>+ 新建主题</span>
 			</Button>
-			<div class="flex items-center gap-2">
-				<Button
-					variant="outline"
-					size="sm"
-					href={publicSiteHref}
-					class="flex-1 gap-2 rounded-xl border border-border/30 bg-secondary/15 hover:bg-secondary/30 text-muted-foreground hover:text-foreground text-xs transition-all duration-300 h-9"
-				>
-					<ArrowLeft class="size-3.5" strokeWidth={1.8} />
-					<span>查看网站</span>
-				</Button>
-				<ThemeToggle
-					class="shrink-0 size-9 rounded-xl border border-border/30 bg-secondary/15 hover:bg-secondary/30 transition-all duration-300 [&_svg]:size-4"
-					toLightLabel="切换到日间模式"
-					toDarkLabel="切换到夜间模式"
-				/>
-			</div>
-		</div>
-	</aside>
+		{:else if data.section === 'soulers'}
+			<Button
+				class="w-full justify-start gap-2 border border-dashed border-border/60 bg-transparent hover:bg-accent/40 text-muted-foreground hover:text-foreground rounded-xl transition-all duration-200 text-xs h-9"
+				variant="outline"
+				href={resolve('/admin?section=soulers')}
+			>
+				<span>+ 新建思想家</span>
+			</Button>
+		{:else}
+			<Button
+				class="w-full justify-start gap-2 border border-dashed border-border/60 bg-transparent hover:bg-accent/40 text-muted-foreground hover:text-foreground rounded-xl transition-all duration-200 text-xs h-9"
+				variant="outline"
+				href={resolve('/admin?section=folios')}
+			>
+				<span>+ 新建 Folio</span>
+			</Button>
+		{/if}
+	</div>
 
-	<!-- Panel 2: List Column -->
-	<section class="w-72 shrink-0 border-r border-border/30 bg-card/5 flex flex-col h-full min-h-0">
-		<div class="p-6 pb-3 shrink-0">
-			{#if data.section === 'themes'}
-				<Button
-					class="w-full justify-start gap-2 border border-dashed border-border/60 bg-transparent hover:bg-accent/40 text-muted-foreground hover:text-foreground rounded-xl transition-all duration-200 text-xs h-9"
-					variant="outline"
-					href={resolve('/admin?section=themes')}
+	<div class="flex-1 overflow-y-auto px-6 pb-6 space-y-1">
+		{#if data.section === 'themes'}
+			{#each data.themes as theme (theme.id)}
+				<a
+					class={[
+						'flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-all duration-200',
+						selectedTheme?.id === theme.id
+							? 'bg-accent/60 text-accent-foreground font-medium'
+							: 'text-muted-foreground hover:bg-accent/30 hover:text-foreground'
+					]}
+					href={resolve(`/admin?section=themes&id=${theme.id}` as Pathname)}
 				>
-					<span>+ 新建主题</span>
-				</Button>
-			{:else if data.section === 'soulers'}
-				<Button
-					class="w-full justify-start gap-2 border border-dashed border-border/60 bg-transparent hover:bg-accent/40 text-muted-foreground hover:text-foreground rounded-xl transition-all duration-200 text-xs h-9"
-					variant="outline"
-					href={resolve('/admin?section=soulers')}
-				>
-					<span>+ 新建思想家</span>
-				</Button>
-			{:else}
-				<Button
-					class="w-full justify-start gap-2 border border-dashed border-border/60 bg-transparent hover:bg-accent/40 text-muted-foreground hover:text-foreground rounded-xl transition-all duration-200 text-xs h-9"
-					variant="outline"
-					href={resolve('/admin?section=folios')}
-				>
-					<span>+ 新建 Folio</span>
-				</Button>
+					<strong class="text-sm font-medium">{themeName(theme)}</strong>
+					<small class="text-[10px] uppercase tracking-wider text-muted-foreground/80"
+						>{theme.key}</small
+					>
+				</a>
+			{/each}
+			{#if data.themes.length === 0}
+				<p class="py-4 text-xs text-muted-foreground">这里暂时没有内容，创建第一项内容来开始吧。</p>
 			{/if}
-		</div>
+		{:else if data.section === 'soulers'}
+			{#each data.soulers as souler (souler.id)}
+				<a
+					class={[
+						'flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-all duration-200',
+						selectedSouler?.id === souler.id
+							? 'bg-accent/60 text-accent-foreground font-medium'
+							: 'text-muted-foreground hover:bg-accent/30 hover:text-foreground'
+					]}
+					href={resolve(`/admin?section=soulers&id=${souler.id}` as Pathname)}
+				>
+					<strong class="text-sm font-medium">{soulerName(souler)}</strong>
+					<small class="text-[10px] uppercase tracking-wider text-muted-foreground/80">
+						{souler.checked ? '已确认' : '草稿'}
+					</small>
+				</a>
+			{/each}
+			{#if data.soulers.length === 0}
+				<p class="py-4 text-xs text-muted-foreground">这里暂时没有内容，创建第一项内容来开始吧。</p>
+			{/if}
+		{:else}
+			{#each data.folios as folio (folio.id)}
+				<a
+					class={[
+						'flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-all duration-200',
+						selectedFolio?.id === folio.id
+							? 'bg-accent/60 text-accent-foreground font-medium'
+							: 'text-muted-foreground hover:bg-accent/30 hover:text-foreground'
+					]}
+					href={resolve(`/admin?section=folios&id=${folio.id}` as Pathname)}
+				>
+					<strong class="text-sm font-medium">{folioTitle(folio)}</strong>
+					<small class="text-[10px] uppercase tracking-wider text-muted-foreground/80 font-mono">
+						{folio.isPublic ? '已发布' : '草稿'}
+					</small>
+				</a>
+			{/each}
+			{#if data.folios.length === 0}
+				<p class="py-4 text-xs text-muted-foreground">这里暂时没有内容，创建第一项内容来开始吧。</p>
+			{/if}
+		{/if}
+	</div>
+</section>
 
-		<div class="flex-1 overflow-y-auto px-6 pb-6 space-y-1">
-			{#if data.section === 'themes'}
-				{#each data.themes as theme (theme.id)}
-					<a
-						class={[
-							'flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-all duration-200',
-							selectedTheme?.id === theme.id
-								? 'bg-accent/60 text-accent-foreground font-medium'
-								: 'text-muted-foreground hover:bg-accent/30 hover:text-foreground'
-						]}
-						href={resolve(`/admin?section=themes&id=${theme.id}` as Pathname)}
-					>
-						<strong class="text-sm font-medium">{themeName(theme)}</strong>
-						<small class="text-[10px] uppercase tracking-wider text-muted-foreground/80"
-							>{theme.key}</small
-						>
-					</a>
-				{/each}
-				{#if data.themes.length === 0}
-					<p class="py-4 text-xs text-muted-foreground">
-						这里暂时没有内容，创建第一项内容来开始吧。
-					</p>
-				{/if}
-			{:else if data.section === 'soulers'}
-				{#each data.soulers as souler (souler.id)}
-					<a
-						class={[
-							'flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-all duration-200',
-							selectedSouler?.id === souler.id
-								? 'bg-accent/60 text-accent-foreground font-medium'
-								: 'text-muted-foreground hover:bg-accent/30 hover:text-foreground'
-						]}
-						href={resolve(`/admin?section=soulers&id=${souler.id}` as Pathname)}
-					>
-						<strong class="text-sm font-medium">{soulerName(souler)}</strong>
-						<small class="text-[10px] uppercase tracking-wider text-muted-foreground/80">
-							{souler.checked ? '已确认' : '草稿'}
-						</small>
-					</a>
-				{/each}
-				{#if data.soulers.length === 0}
-					<p class="py-4 text-xs text-muted-foreground">
-						这里暂时没有内容，创建第一项内容来开始吧。
-					</p>
-				{/if}
-			{:else}
-				{#each data.folios as folio (folio.id)}
-					<a
-						class={[
-							'flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-all duration-200',
-							selectedFolio?.id === folio.id
-								? 'bg-accent/60 text-accent-foreground font-medium'
-								: 'text-muted-foreground hover:bg-accent/30 hover:text-foreground'
-						]}
-						href={resolve(`/admin?section=folios&id=${folio.id}` as Pathname)}
-					>
-						<strong class="text-sm font-medium">{folioTitle(folio)}</strong>
-						<small class="text-[10px] uppercase tracking-wider text-muted-foreground/80 font-mono">
-							{folio.isPublic ? '已发布' : '草稿'}
-						</small>
-					</a>
-				{/each}
-				{#if data.folios.length === 0}
-					<p class="py-4 text-xs text-muted-foreground">
-						这里暂时没有内容，创建第一项内容来开始吧。
-					</p>
-				{/if}
-			{/if}
-		</div>
-	</section>
-
-	<!-- Panel 3: Editor Column -->
-	<section class="flex-1 h-full overflow-y-auto p-10 bg-background min-w-0">
-		<div class="max-w-4xl">
-			{#if data.section === 'themes'}
-				{@render ThemeEditor(selectedTheme)}
-			{:else if data.section === 'soulers'}
-				{@render SoulerEditor(selectedSouler)}
-			{:else}
-				{@render FolioEditor(selectedFolio)}
-			{/if}
-		</div>
-	</section>
-</main>
+<!-- Panel 3: Editor Column -->
+<section class="h-full min-w-0 flex-1 overflow-y-auto bg-background p-10">
+	<div class="max-w-4xl">
+		{#if data.section === 'themes'}
+			{@render ThemeEditor(selectedTheme)}
+		{:else if data.section === 'soulers'}
+			{@render SoulerEditor(selectedSouler)}
+		{:else}
+			{@render FolioEditor(selectedFolio)}
+		{/if}
+	</div>
+</section>
 
 {#snippet ThemeEditor(theme: PageData['themes'][number] | undefined)}
 	<div class="space-y-1 mb-6">

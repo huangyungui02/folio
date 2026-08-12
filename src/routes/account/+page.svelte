@@ -145,6 +145,8 @@
 				>
 					<a
 						href={resolve(localizeHref('/privacy') as Pathname)}
+						target="_blank"
+						rel="noopener"
 						class="group flex h-14 items-center gap-3 px-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
 					>
 						<ShieldCheck class="size-4 text-muted-foreground" strokeWidth={1.6} />
@@ -159,6 +161,8 @@
 
 					<a
 						href={resolve(localizeHref('/terms') as Pathname)}
+						target="_blank"
+						rel="noopener"
 						class="group flex h-14 items-center gap-3 px-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
 					>
 						<FileText class="size-4 text-muted-foreground" strokeWidth={1.6} />

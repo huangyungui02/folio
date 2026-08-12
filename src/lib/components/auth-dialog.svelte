@@ -340,6 +340,8 @@
 			<span>{m.login_legal_before_terms()}</span>
 			<a
 				href={resolve(localizeHref('/terms') as Pathname)}
+				target="_blank"
+				rel="noopener"
 				class="underline decoration-border underline-offset-2 transition-colors hover:text-foreground"
 			>
 				{m.legal_terms_of_service()}
@@ -347,6 +349,8 @@
 			<span>{m.login_legal_between()}</span>
 			<a
 				href={resolve(localizeHref('/privacy') as Pathname)}
+				target="_blank"
+				rel="noopener"
 				class="underline decoration-border underline-offset-2 transition-colors hover:text-foreground"
 			>
 				{m.legal_privacy_policy()}

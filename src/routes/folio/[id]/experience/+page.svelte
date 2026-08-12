@@ -44,7 +44,6 @@
 
 	<ExperienceHeader
 		folio={state.folio}
-		backHref={localizedHref(`/folio/${state.folio.id}`)}
 		isBusy={state.isBusy}
 		accessActive={state.accessActive}
 		bind:backgroundVisible={state.backgroundVisible}
