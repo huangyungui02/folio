@@ -21,7 +21,7 @@
 	let codesActive = $derived(page.route.id === '/admin/codes');
 </script>
 
-<main class="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+<main class="flex h-dvh w-screen overflow-hidden overscroll-none bg-background text-foreground">
 	<aside
 		class="hidden h-full w-64 shrink-0 justify-between border-r border-border/30 bg-sidebar/50 px-6 py-10 backdrop-blur-xs lg:flex lg:flex-col"
 	>
@@ -30,7 +30,10 @@
 				<span class="flex size-9 items-center justify-center"><FolioMark /></span>
 				<span class="font-serif text-base font-normal tracking-[0.12em]">FOLIO ADMIN</span>
 			</div>
-			<nav class="mt-10 flex flex-col gap-1.5 overflow-y-auto pr-1" aria-label="内容分区">
+			<nav
+				class="mt-10 flex flex-col gap-1.5 overflow-y-auto overscroll-y-contain pr-1"
+				aria-label="内容分区"
+			>
 				<a
 					class={[
 						'flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200',

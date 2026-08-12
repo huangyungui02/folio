@@ -39,7 +39,9 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<section class="h-full min-w-0 flex-1 overflow-y-auto bg-background px-5 py-10 sm:px-8 sm:py-16">
+<section
+	class="h-full min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-background px-5 py-10 sm:px-8 sm:py-16"
+>
 	<div class="mx-auto flex w-full max-w-2xl flex-col gap-8">
 		<header>
 			<p class="text-xs tracking-[0.2em] text-muted-foreground uppercase">Folio 工作室</p>

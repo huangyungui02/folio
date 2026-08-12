@@ -39,7 +39,7 @@
 			<span>+ 新建思想家</span>
 		</Button>
 	</div>
-	<div class="flex flex-1 flex-col gap-1 overflow-y-auto px-6 pb-6">
+	<div class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-y-contain px-6 pb-6">
 		{#each data.soulers as souler (souler.id)}
 			<a
 				class={[
@@ -62,7 +62,7 @@
 	</div>
 </section>
 
-<section class="h-full min-w-0 flex-1 overflow-y-auto bg-background p-10">
+<section class="h-full min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-background p-10">
 	<div class="max-w-4xl">
 		{@render SoulerEditor(selectedSouler)}
 	</div>
