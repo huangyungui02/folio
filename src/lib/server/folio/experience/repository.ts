@@ -26,6 +26,32 @@ export type ExperienceFolio = {
 const contextCompactionThreshold = 40;
 const contextCompactionSize = 20;
 
+type ContextMessage = {
+	id: string | null;
+	role: string;
+	content: string;
+	state: string | null;
+};
+
+function compactFolioContext(contextStates: string[], sourceMessages: ContextMessage[]) {
+	const nextContextStates = [...contextStates];
+	const archivedMessageIds: string[] = [];
+	let messages = sourceMessages;
+
+	while (messages.length >= contextCompactionThreshold) {
+		const archivedMessages = messages.slice(0, contextCompactionSize);
+		archivedMessageIds.push(
+			...archivedMessages.flatMap((message) => (message.id ? [message.id] : []))
+		);
+		nextContextStates.push(
+			...archivedMessages.flatMap((message) => (message.state ? [message.state] : []))
+		);
+		messages = messages.slice(contextCompactionSize);
+	}
+
+	return { contextStates: nextContextStates, archivedMessageIds, messages };
+}
+
 export async function getExperienceFolio(
 	id: string,
 	language: ContentLanguage,
@@ -226,12 +252,51 @@ export async function getLatestFolioRunWithMessages(userId: string, folioId: str
 	});
 }
 
-export async function addUserFolioRunMessageWithContext(
+export async function getFolioRunContext(userId: string, runId: string, userContent?: string) {
+	const [run] = await db
+		.select({ contextStates: folioRuns.contextStates })
+		.from(folioRuns)
+		.where(and(eq(folioRuns.id, runId), eq(folioRuns.userId, userId)));
+	if (!run) throw new Error('Folio run not found');
+
+	const messages: ContextMessage[] = await db
+		.select({
+			id: folioRunMessages.id,
+			role: folioRunMessages.role,
+			content: folioRunMessages.content,
+			state: folioRunMessages.state
+		})
+		.from(folioRunMessages)
+		.where(
+			and(
+				eq(folioRunMessages.userId, userId),
+				eq(folioRunMessages.folioRunId, runId),
+				eq(folioRunMessages.isContextActive, true)
+			)
+		)
+		.orderBy(asc(folioRunMessages.createdAt), asc(folioRunMessages.id));
+
+	if (userContent) {
+		messages.push({ id: null, role: 'user', content: userContent, state: null });
+	}
+	const context = compactFolioContext(run.contextStates, messages);
+	return {
+		contextStates: context.contextStates,
+		messages: context.messages.map(({ role, content }) => ({
+			role: role as 'user' | 'assistant',
+			content
+		}))
+	};
+}
+
+export async function completeFolioRunTurn(
 	userId: string,
 	runId: string,
-	content: string
+	assistantContent: string,
+	assistantState: string,
+	userContent?: string
 ) {
-	return db.transaction(async (transaction) => {
+	await db.transaction(async (transaction) => {
 		const [run] = await transaction
 			.select({ contextStates: folioRuns.contextStates })
 			.from(folioRuns)
@@ -239,12 +304,26 @@ export async function addUserFolioRunMessageWithContext(
 			.for('update');
 		if (!run) throw new Error('Folio run not found');
 
-		const [userMessage] = await transaction
-			.insert(folioRunMessages)
-			.values({ userId, folioRunId: runId, role: 'user', content })
-			.returning({ id: folioRunMessages.id });
+		const completedAt = new Date();
+		if (userContent) {
+			await transaction.insert(folioRunMessages).values({
+				userId,
+				folioRunId: runId,
+				role: 'user',
+				content: userContent,
+				createdAt: completedAt
+			});
+		}
+		await transaction.insert(folioRunMessages).values({
+			userId,
+			folioRunId: runId,
+			role: 'assistant',
+			content: assistantContent,
+			state: assistantState,
+			createdAt: userContent ? new Date(completedAt.getTime() + 1) : completedAt
+		});
 
-		let messages = await transaction
+		const messages: ContextMessage[] = await transaction
 			.select({
 				id: folioRunMessages.id,
 				role: folioRunMessages.role,
@@ -260,67 +339,19 @@ export async function addUserFolioRunMessageWithContext(
 				)
 			)
 			.orderBy(asc(folioRunMessages.createdAt), asc(folioRunMessages.id));
+		const context = compactFolioContext(run.contextStates, messages);
 
-		const contextStates = [...run.contextStates];
-		const archivedMessageIds: string[] = [];
-		while (messages.length >= contextCompactionThreshold) {
-			const archivedMessages = messages.slice(0, contextCompactionSize);
-			archivedMessageIds.push(...archivedMessages.map((message) => message.id));
-			contextStates.push(
-				...archivedMessages.flatMap((message) => (message.state ? [message.state] : []))
-			);
-			messages = messages.slice(contextCompactionSize);
-		}
-
-		if (archivedMessageIds.length > 0) {
+		if (context.archivedMessageIds.length > 0) {
 			await transaction
 				.update(folioRunMessages)
 				.set({ isContextActive: false })
-				.where(inArray(folioRunMessages.id, archivedMessageIds));
-			await transaction
-				.update(folioRuns)
-				.set({ contextStates, updatedAt: sql`${folioRuns.updatedAt}` })
-				.where(and(eq(folioRuns.id, runId), eq(folioRuns.userId, userId)));
+				.where(inArray(folioRunMessages.id, context.archivedMessageIds));
 		}
-
-		return {
-			userMessageId: userMessage.id,
-			contextStates,
-			messages: messages.map(({ role, content: messageContent }) => ({
-				role: role as 'user' | 'assistant',
-				content: messageContent
-			}))
-		};
-	});
-}
-
-export async function addAssistantFolioRunMessage(
-	userId: string,
-	runId: string,
-	content: string,
-	state: string
-) {
-	await db.transaction(async (transaction) => {
-		await transaction
-			.insert(folioRunMessages)
-			.values({ userId, folioRunId: runId, role: 'assistant', content, state });
 		await transaction
 			.update(folioRuns)
-			.set({ updatedAt: new Date() })
+			.set({ contextStates: context.contextStates, updatedAt: completedAt })
 			.where(and(eq(folioRuns.id, runId), eq(folioRuns.userId, userId)));
 	});
-}
-
-export async function deleteFolioRunMessage(userId: string, runId: string, messageId: string) {
-	await db
-		.delete(folioRunMessages)
-		.where(
-			and(
-				eq(folioRunMessages.id, messageId),
-				eq(folioRunMessages.userId, userId),
-				eq(folioRunMessages.folioRunId, runId)
-			)
-		);
 }
 
 export async function deleteFolioRun(userId: string, runId: string) {

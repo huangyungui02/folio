@@ -6,13 +6,12 @@ import { localeNames } from '$lib/language';
 import { originalMediaUrl } from '$lib/server/media';
 import { FOLIO_METADATA_OPEN_TAG, parseFolioResponse } from '$lib/server/folio/experience/response';
 import {
-	addAssistantFolioRunMessage,
-	addUserFolioRunMessageWithContext,
+	completeFolioRunTurn,
 	createFolioRun,
 	deleteFolioRun,
-	deleteFolioRunMessage,
 	folioExperienceExists,
 	getExperienceFolio,
+	getFolioRunContext,
 	getLatestFolioRunWithMessages,
 	getLatestFolioRunsByFolio,
 	getFolioRun,
@@ -217,21 +216,16 @@ async function streamReply({
 	const encoder = new TextEncoder();
 	return new ReadableStream<Uint8Array>({
 		async start(controller) {
-			let assistantWritten = false;
-			let userMessageId: string | null = null;
+			let turnWritten = false;
 			try {
-				let contextStates: string[] = [];
-				let history: { role: 'user' | 'assistant'; content: string }[] = [];
-				if (userContent) {
-					const context = await addUserFolioRunMessageWithContext(userId, runId, userContent);
-					userMessageId = context.userMessageId;
-					contextStates = context.contextStates;
-					history = context.messages;
-				}
+				const context = await getFolioRunContext(userId, runId, userContent);
 
 				const messages: ChatCompletionMessageParam[] = [
-					{ role: 'system', content: systemPrompt(folio.prompt, language, contextStates) },
-					...history.map(
+					{
+						role: 'system',
+						content: systemPrompt(folio.prompt, language, context.contextStates)
+					},
+					...context.messages.map(
 						(message) =>
 							({ role: message.role, content: message.content }) as ChatCompletionMessageParam
 					)
@@ -274,15 +268,12 @@ async function streamReply({
 					console.error('Failed to parse Folio model response', { error, rawContent });
 					throw error;
 				}
-				await addAssistantFolioRunMessage(userId, runId, rawContent, response.state);
-				assistantWritten = true;
+				await completeFolioRunTurn(userId, runId, rawContent, response.state, userContent);
+				turnWritten = true;
 				controller.enqueue(encoder.encode(sse({ type: 'options', options: response.options })));
 				controller.enqueue(encoder.encode(sse({ type: 'done', runId })));
 			} catch (error) {
-				if (!assistantWritten && userMessageId) {
-					await deleteFolioRunMessage(userId, runId, userMessageId);
-				}
-				if (deleteRunOnFailure && !assistantWritten) await deleteFolioRun(userId, runId);
+				if (deleteRunOnFailure && !turnWritten) await deleteFolioRun(userId, runId);
 				if (!signal.aborted) {
 					console.error('Folio experience failed', error);
 					controller.enqueue(
