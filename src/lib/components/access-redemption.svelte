@@ -28,6 +28,8 @@
 	let open = $state(false);
 	let redeeming = $state(false);
 	const redeemAction = $derived(`${resolve(localizeHref('/account') as Pathname)}?/redeemCode`);
+	const CODE_LENGTH = 20;
+	const CODE_GROUP_LENGTH = 5;
 
 	function beginRedemption() {
 		if (!authenticated) {
@@ -60,13 +62,73 @@
 		};
 	};
 
-	function formatRedemptionCode(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const compact = input.value
+	function normalizeRedemptionCode(value: string) {
+		return value
 			.toUpperCase()
 			.replace(/[^0-9A-Z]/g, '')
-			.slice(0, 20);
-		input.value = compact.match(/.{1,5}/g)?.join('-') ?? compact;
+			.slice(0, CODE_LENGTH);
+	}
+
+	function formatRedemptionCode(value: string) {
+		const compact = normalizeRedemptionCode(value);
+		const grouped = compact.match(/.{1,5}/g)?.join('-') ?? compact;
+
+		return compact.length > 0 &&
+			compact.length < CODE_LENGTH &&
+			compact.length % CODE_GROUP_LENGTH === 0
+			? `${grouped}-`
+			: grouped;
+	}
+
+	function caretAfterCharacters(characterCount: number, formattedLength: number) {
+		return Math.min(
+			characterCount + Math.floor(characterCount / CODE_GROUP_LENGTH),
+			formattedLength
+		);
+	}
+
+	function handleCodeInput(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const cursor = input.selectionStart ?? input.value.length;
+		const charactersBeforeCursor = normalizeRedemptionCode(input.value.slice(0, cursor)).length;
+		const formatted = formatRedemptionCode(input.value);
+
+		input.value = formatted;
+		const nextCursor = caretAfterCharacters(charactersBeforeCursor, formatted.length);
+		input.setSelectionRange(nextCursor, nextCursor);
+	}
+
+	function removeCodeCharacter(input: HTMLInputElement, characterIndex: number) {
+		const compact = normalizeRedemptionCode(input.value);
+		if (characterIndex < 0 || characterIndex >= compact.length) return;
+
+		const formatted = formatRedemptionCode(
+			compact.slice(0, characterIndex) + compact.slice(characterIndex + 1)
+		);
+		input.value = formatted;
+		const nextCursor = caretAfterCharacters(characterIndex, formatted.length);
+		input.setSelectionRange(nextCursor, nextCursor);
+	}
+
+	function handleCodeKeydown(event: KeyboardEvent) {
+		if (event.isComposing) return;
+
+		const input = event.currentTarget as HTMLInputElement;
+		const start = input.selectionStart;
+		const end = input.selectionEnd;
+		if (start === null || end === null || start !== end) return;
+
+		if (event.key === 'Backspace' && input.value[start - 1] === '-') {
+			event.preventDefault();
+			const characterIndex = normalizeRedemptionCode(input.value.slice(0, start - 1)).length - 1;
+			removeCodeCharacter(input, characterIndex);
+		}
+
+		if (event.key === 'Delete' && input.value[start] === '-') {
+			event.preventDefault();
+			const characterIndex = normalizeRedemptionCode(input.value.slice(0, start)).length;
+			removeCodeCharacter(input, characterIndex);
+		}
 	}
 </script>
 
@@ -109,8 +171,9 @@
 							autocapitalize="characters"
 							spellcheck={false}
 							placeholder={m.access_code_placeholder()}
-							maxlength={64}
-							oninput={formatRedemptionCode}
+							maxlength={23}
+							oninput={handleCodeInput}
+							onkeydown={handleCodeKeydown}
 							required
 						/>
 						<Button type="submit" class="mt-2 w-full" disabled={redeeming}>
