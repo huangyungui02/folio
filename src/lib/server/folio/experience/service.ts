@@ -101,8 +101,11 @@ function publicError(language: Locale) {
 }
 
 function client() {
-	if (!env.DEEPSEEK_API_KEY) throw new Error('DEEPSEEK_API_KEY is not set');
-	return new OpenAI({ apiKey: env.DEEPSEEK_API_KEY, baseURL: 'https://api.deepseek.com' });
+	if (!env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is not set');
+	return new OpenAI({
+		apiKey: env.GEMINI_API_KEY,
+		baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/'
+	});
 }
 
 function summarizeRuns(runs: Awaited<ReturnType<typeof getFolioRuns>>) {
@@ -234,12 +237,10 @@ async function streamReply({
 
 				const completion = await client().chat.completions.create(
 					{
-						model: 'deepseek-v4-flash',
+						model: 'gemini-3.6-flash',
 						messages,
-						temperature: 0.5,
-						top_p: 0.8,
 						stream: true,
-						extra_body: { thinking: { type: 'disabled' } }
+						reasoning_effort: 'minimal'
 					},
 					{ signal }
 				);
