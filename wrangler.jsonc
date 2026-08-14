@@ -33,7 +33,7 @@
 	],
 	"routes": [
 		{
-			"pattern": "folios.echoversa.com",
+			"pattern": "folio.echoversa.com",
 			"custom_domain": true
 		}
 	],
