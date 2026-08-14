@@ -102,6 +102,27 @@ function publicError(language: Locale) {
 	return publicErrors[language];
 }
 
+function logExperienceError(error: unknown) {
+	if (error instanceof OpenAI.APIError) {
+		console.error({
+			message: 'Folio model request failed',
+			status: error.status,
+			requestId: error.requestID,
+			sdkMessage: error.message,
+			error: error.error ?? null
+		});
+		return;
+	}
+
+	console.error({
+		message: 'Folio experience failed',
+		error:
+			error instanceof Error
+				? { name: error.name, message: error.message, stack: error.stack }
+				: error
+	});
+}
+
 function client() {
 	if (!env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is not set');
 	return new OpenAI({
@@ -265,9 +286,7 @@ async function streamReply({
 				controller.enqueue(encoder.encode(sse({ type: 'done', runId })));
 			} catch (error) {
 				if (!signal.aborted) {
-					console.error(
-						`Folio experience failed: ${error instanceof Error ? error.message : String(error)}`
-					);
+					logExperienceError(error);
 				}
 				if (deleteRunOnFailure && !turnWritten) {
 					await deleteFolioRun(userId, runId).catch((cleanupError) =>
