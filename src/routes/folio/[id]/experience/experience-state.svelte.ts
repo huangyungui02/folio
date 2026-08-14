@@ -5,6 +5,7 @@ import type { ExperienceFolio, ExperienceMessage, RunSummary, SavedRun } from '.
 
 const relativeTimeUnits = ['second', 'minute', 'hour', 'day', 'week', 'month', 'year'] as const;
 const relativeTimeDivisors = [60, 60, 24, 7, 4.345, 12] as const;
+const initialUserMessage = '开始';
 
 export class ExperienceState {
 	messages = $state<ExperienceMessage[]>([]);
@@ -33,15 +34,11 @@ export class ExperienceState {
 		accessActive: boolean,
 		private readonly localizedHref: (path: string) => string
 	) {
-		this.messages =
-			current?.messages ??
-			(folio.opening
-				? [{ id: 'folio-opening', role: 'assistant', content: folio.opening.content }]
-				: []);
-		this.options = current?.options ?? folio.opening?.options ?? [];
+		this.messages = current?.messages ?? [];
+		this.options = current?.options ?? [];
 		this.runId = current?.id ?? null;
 		this.accessActive = accessActive;
-		this.isStreaming = !current && !folio.opening && accessActive;
+		this.isStreaming = !current && accessActive;
 	}
 
 	get isBusy() {
@@ -62,7 +59,7 @@ export class ExperienceState {
 
 	initialize() {
 		this.relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-		if (!this.runId && !this.folio.opening && this.accessActive) void this.streamReply('start');
+		if (!this.runId && this.accessActive) void this.streamReply('start', initialUserMessage);
 	}
 
 	destroy() {
@@ -106,13 +103,12 @@ export class ExperienceState {
 					? `/api/folio/${this.folio.id}/experience/start`
 					: `/api/folio/${this.folio.id}/experience/messages`
 			);
+			const isMessage = action === 'messages';
 			const response = await fetch(endpoint, {
 				method: 'POST',
 				signal: controller.signal,
-				headers: content ? { 'content-type': 'application/json' } : undefined,
-				body: content
-					? JSON.stringify(action === 'messages' ? { runId: this.runId, content } : { content })
-					: undefined
+				headers: isMessage ? { 'content-type': 'application/json' } : undefined,
+				body: isMessage ? JSON.stringify({ runId: this.runId, content }) : undefined
 			});
 			if (!response.ok || !response.body) throw new Error(await this.getError(response));
 
@@ -192,13 +188,7 @@ export class ExperienceState {
 
 	send(content: string) {
 		const message = content.trim();
-		if (
-			!message ||
-			!this.accessActive ||
-			this.isStreaming ||
-			(!this.runId && !this.folio.opening) ||
-			this.hasFailedMessage
-		)
+		if (!message || !this.accessActive || this.isStreaming || !this.runId || this.hasFailedMessage)
 			return;
 		this.draft = '';
 		void this.streamReply(this.runId ? 'messages' : 'start', message);
@@ -214,21 +204,19 @@ export class ExperienceState {
 			);
 			return;
 		}
-		if (this.failedStart) void this.streamReply('start');
+		if (this.failedStart) void this.streamReply('start', initialUserMessage);
 	}
 
 	startNew() {
 		if (this.isBusy || !this.accessActive) return;
-		this.messages = this.folio.opening
-			? [{ id: 'folio-opening', role: 'assistant', content: this.folio.opening.content }]
-			: [];
-		this.options = this.folio.opening?.options ?? [];
+		this.messages = [];
+		this.options = [];
 		this.runId = null;
 		this.draft = '';
 		this.requestError = null;
 		this.historyOpen = false;
 		this.chatViewport?.scrollTo({ top: 0 });
-		if (!this.folio.opening) void this.streamReply('start');
+		void this.streamReply('start', initialUserMessage);
 	}
 
 	stop() {

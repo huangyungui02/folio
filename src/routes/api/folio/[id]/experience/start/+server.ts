@@ -1,5 +1,4 @@
 import { error, json } from '@sveltejs/kit';
-import { z } from 'zod';
 import { getLocale } from '$lib/paraglide/runtime';
 import {
 	canAccessFolioExperience,
@@ -7,8 +6,6 @@ import {
 } from '$lib/server/folio/experience/service';
 import { getAccessStatus } from '$lib/server/access/service';
 import type { RequestHandler } from './$types';
-
-const startSchema = z.object({ content: z.string().trim().min(1).max(10_000).optional() });
 
 export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (!locals.user) error(401, 'Sign in is required.');
@@ -20,14 +17,10 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			{ status: 403 }
 		);
 	}
-	const body = await request.json().catch(() => ({}));
-	const parsed = startSchema.safeParse(body);
-	if (!parsed.success) error(400, 'The opening response is invalid.');
 	const stream = await startFolioExperience({
 		userId: locals.user.id,
 		folioId: params.id,
 		language: getLocale(),
-		content: parsed.data.content,
 		signal: request.signal,
 		includeUnpublished: isAdmin
 	});

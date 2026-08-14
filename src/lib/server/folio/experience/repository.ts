@@ -9,10 +9,6 @@ import {
 } from '$lib/server/folio/schema';
 import { originalMediaUrl } from '$lib/server/media';
 import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
-import {
-	parseLocalizedFolioOpening,
-	type FolioOpening
-} from '$lib/server/folio/experience/response';
 
 export type ExperienceFolio = {
 	id: string;
@@ -20,7 +16,6 @@ export type ExperienceFolio = {
 	backgroundUrl: string | null;
 	bgmUrl: string | null;
 	prompt: string;
-	opening: FolioOpening | null;
 };
 
 const contextCompactionThreshold = 40;
@@ -69,7 +64,7 @@ export async function getExperienceFolio(
 				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
 			},
 			prompts: {
-				columns: { content: true, opening: true },
+				columns: { content: true },
 				where: eq(folioPrompts.isActive, true),
 				limit: 1
 			}
@@ -85,8 +80,7 @@ export async function getExperienceFolio(
 		title: translation.title,
 		backgroundUrl: originalMediaUrl(folio.backgroundImage),
 		bgmUrl: originalMediaUrl(folio.bgm),
-		prompt: prompt.content,
-		opening: parseLocalizedFolioOpening(prompt.opening, language)
+		prompt: prompt.content
 	} satisfies ExperienceFolio;
 }
 
@@ -102,22 +96,11 @@ export async function folioExperienceExists(id: string, includeUnpublished = fal
 }
 
 export async function createFolioRun(userId: string, folio: ExperienceFolio) {
-	return db.transaction(async (transaction) => {
-		const [run] = await transaction
-			.insert(folioRuns)
-			.values({ userId, folioId: folio.id })
-			.returning({ id: folioRuns.id });
-		if (folio.opening) {
-			await transaction.insert(folioRunMessages).values({
-				userId,
-				folioRunId: run.id,
-				role: 'assistant',
-				content: folio.opening.raw,
-				state: folio.opening.state
-			});
-		}
-		return run;
-	});
+	const [run] = await db
+		.insert(folioRuns)
+		.values({ userId, folioId: folio.id })
+		.returning({ id: folioRuns.id });
+	return run;
 }
 
 export async function getFolioRun(userId: string, runId: string, folioId: string) {

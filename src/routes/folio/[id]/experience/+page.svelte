@@ -22,7 +22,7 @@
 	});
 
 	$effect(() => {
-		if (state.lastMessageId && state.lastMessageId !== 'folio-opening') {
+		if (state.lastMessageId) {
 			state.chatEnd?.scrollIntoView({ behavior: 'smooth', block: 'end' });
 		}
 	});

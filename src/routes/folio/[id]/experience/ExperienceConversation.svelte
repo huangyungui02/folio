@@ -97,9 +97,7 @@
 										bind:value={state.draft}
 										rows={1}
 										placeholder={m.experience_placeholder()}
-										disabled={state.isBusy ||
-											(!state.runId && !state.folio.opening) ||
-											state.hasFailedMessage}
+										disabled={state.isBusy || !state.runId || state.hasFailedMessage}
 										class="min-h-[38px] max-h-32 flex-1 resize-none border-0 bg-transparent! px-3 py-1.5 font-serif text-base leading-relaxed shadow-none placeholder:font-serif placeholder:font-light placeholder:text-foreground/70 focus-visible:ring-0 md:text-base"
 									/>
 									{#if state.isStreaming}
@@ -117,9 +115,7 @@
 										<Button
 											type="submit"
 											size="icon"
-											disabled={(!state.runId && !state.folio.opening) ||
-												!state.draft.trim() ||
-												state.hasFailedMessage}
+											disabled={!state.runId || !state.draft.trim() || state.hasFailedMessage}
 											class="size-9 shrink-0 rounded-full"
 											aria-label={m.experience_send()}
 										>

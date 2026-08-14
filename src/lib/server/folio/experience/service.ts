@@ -80,6 +80,8 @@ const publicErrors: Record<Locale, string> = {
 	fr: 'L’expérience ne peut pas continuer pour le moment. Veuillez réessayer dans quelques instants.'
 };
 
+const initialUserMessage = '开始';
+
 function contextSummary(states: string[]) {
 	if (states.length === 0) return '';
 	return `\n\n# 历史状态摘要
@@ -187,13 +189,7 @@ export async function getFolioExperiencePage(
 			id: folio.id,
 			title: folio.title,
 			backgroundUrl: folio.backgroundUrl,
-			bgmUrl: folio.bgmUrl,
-			opening: folio.opening
-				? {
-						content: folio.opening.content,
-						options: folio.opening.options
-					}
-				: null
+			bgmUrl: folio.bgmUrl
 		},
 		current: currentRun ? serializeFolioRun(currentRun) : null
 	};
@@ -292,27 +288,24 @@ export async function startFolioExperience({
 	userId,
 	folioId,
 	language,
-	content,
 	signal,
 	includeUnpublished = false
 }: {
 	userId: string;
 	folioId: string;
 	language: Locale;
-	content?: string;
 	signal: AbortSignal;
 	includeUnpublished?: boolean;
 }) {
 	const folio = await getExperienceFolio(folioId, language, includeUnpublished);
 	if (!folio) return null;
-	if (folio.opening && !content) return null;
 	const run = await createFolioRun(userId, folio);
 	return streamReply({
 		userId,
 		runId: run.id,
 		folio,
 		language,
-		userContent: content,
+		userContent: initialUserMessage,
 		deleteRunOnFailure: true,
 		signal
 	});

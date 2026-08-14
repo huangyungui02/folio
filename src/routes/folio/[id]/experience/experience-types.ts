@@ -23,7 +23,6 @@ export type ExperienceFolio = {
 	title: string;
 	backgroundUrl: string | null;
 	bgmUrl: string | null;
-	opening: { content: string; options: string[] } | null;
 };
 
 export type StreamEvent =
