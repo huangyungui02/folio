@@ -69,7 +69,7 @@ export class ExperienceState {
 		const error = await requestError(response, m.experience_error());
 		if (error.accessExpired) {
 			this.accessActive = false;
-			return m.access_required_description();
+			return m.access_required_title();
 		}
 		return error.message;
 	}

@@ -24,18 +24,6 @@
 	<div
 		class="relative mx-auto flex min-h-full max-w-2xl flex-col px-3 pt-[34svh] pb-16 sm:px-8 sm:pt-[38svh]"
 	>
-		{#if !state.accessActive}
-			<Alert.Root class="readable-pad mb-8 rounded-2xl">
-				<CircleAlert />
-				<Alert.Title>{m.access_required_title()}</Alert.Title>
-				<Alert.Description>{m.access_required_description()}</Alert.Description>
-				<Alert.Action>
-					<Button variant="outline" size="sm" href={accountHref}>
-						{m.access_go_to_account()}
-					</Button>
-				</Alert.Action>
-			</Alert.Root>
-		{/if}
 		<section
 			class={[
 				'flex flex-col gap-8',
@@ -170,6 +158,19 @@
 				</Alert.Root>
 			{/if}
 		</section>
+		{#if !state.accessActive}
+			<Alert.Root
+				class="quiet-capsule animate-in fade-in slide-in-from-bottom-2 mt-8 flex items-center gap-3 rounded-[24px] px-4 py-3 shadow-none backdrop-blur-xl duration-500"
+			>
+				<CircleAlert class="size-4 shrink-0 text-muted-foreground" />
+				<Alert.Title class="min-w-0 flex-1 text-sm leading-snug text-foreground/90">
+					{m.access_required_title()}
+				</Alert.Title>
+				<Button variant="outline" size="xs" class="rounded-full" href={accountHref}>
+					{m.access_go_to_account()}
+				</Button>
+			</Alert.Root>
+		{/if}
 		<div bind:this={state.chatEnd}></div>
 	</div>
 </div>
