@@ -1,22 +1,27 @@
 import { env } from '$env/dynamic/private';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { admin, emailOTP } from 'better-auth/plugins';
+import { admin } from 'better-auth/plugins/admin';
+import { emailOTP } from 'better-auth/plugins/email-otp';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
 import { sendSignInCode } from '$lib/server/email/service';
 
+const AUTH_HOSTS = ['folio.echoversa.com', 'dev-folio.brucehuang9909.workers.dev', 'localhost:*'];
+
 export function getAuth() {
 	return betterAuth({
-		baseURL: env.ORIGIN,
+		baseURL: {
+			allowedHosts: AUTH_HOSTS
+		},
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
 		user: {
 			additionalFields: {
 				accessExpiresAt: {
 					type: 'date',
-					required: false,
+					required: true,
 					input: false,
 					returned: true
 				}
