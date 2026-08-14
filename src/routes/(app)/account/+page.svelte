@@ -1,0 +1,182 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import type { Pathname } from '$app/types';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Clock3 from '@lucide/svelte/icons/clock-3';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Languages from '@lucide/svelte/icons/languages';
+	import LogOut from '@lucide/svelte/icons/log-out';
+	import MoonStar from '@lucide/svelte/icons/moon-star';
+	import ShieldCheck from '@lucide/svelte/icons/shield-check';
+	import UserRound from '@lucide/svelte/icons/user-round';
+	import { m } from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
+	import * as Avatar from '$lib/components/ui/avatar';
+	import { Button } from '$lib/components/ui/button';
+	import { Separator } from '$lib/components/ui/separator';
+	import AccessRedemption from '$lib/components/access-redemption.svelte';
+	import LanguageToggle from '$lib/components/language-toggle.svelte';
+	import ThemeToggle from '$lib/components/theme-toggle.svelte';
+	import { getAppShellContext } from '../app-shell-context.svelte';
+	import type { PageData } from './$types';
+
+	let { data }: { data: PageData } = $props();
+	let browserReady = $state(false);
+	const { openAuth } = getAppShellContext();
+
+	onMount(() => {
+		browserReady = true;
+	});
+
+	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
+	const accessExpiresAt = $derived(
+		browserReady && data.access?.accessExpiresAt
+			? new Intl.DateTimeFormat(undefined, {
+					dateStyle: 'medium',
+					timeStyle: 'short'
+				}).format(new Date(data.access.accessExpiresAt))
+			: ''
+	);
+</script>
+
+<svelte:head>
+	<title>{m.nav_my()} · Folio</title>
+	<meta name="robots" content="noindex, nofollow" />
+</svelte:head>
+
+<section
+	class="flex min-h-screen min-w-0 flex-1 flex-col px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-12 sm:px-8 sm:pt-16 lg:h-screen lg:min-h-0 lg:overflow-y-auto lg:px-12 lg:py-16"
+>
+	<div class="mx-auto flex w-full max-w-md flex-1 flex-col">
+		<!-- User Profile / Guest Sign In -->
+		{#if data.user}
+			<div
+				class="mb-6 flex items-center gap-4 rounded-2xl border border-border/30 bg-card/30 p-4 backdrop-blur-xs"
+			>
+				<Avatar.Root class="size-11 border border-border/40 bg-secondary/30">
+					<Avatar.Fallback class="bg-background font-serif text-sm font-medium text-foreground">
+						{accountInitial}
+					</Avatar.Fallback>
+				</Avatar.Root>
+				<div class="min-w-0 flex-1">
+					<p class="truncate font-sans text-sm font-medium text-foreground">
+						{data.user.email}
+					</p>
+				</div>
+			</div>
+		{:else}
+			<button
+				type="button"
+				onclick={openAuth}
+				class="group mb-6 flex w-full items-center justify-between gap-4 rounded-2xl border border-border/30 bg-card/30 p-4 text-left backdrop-blur-xs transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			>
+				<div class="flex items-center gap-4 min-w-0">
+					<Avatar.Root class="size-11 border border-border/40 bg-secondary/30">
+						<Avatar.Fallback class="bg-background text-muted-foreground">
+							<UserRound class="size-5" strokeWidth={1.6} />
+						</Avatar.Fallback>
+					</Avatar.Root>
+					<span class="truncate font-sans text-sm font-medium text-foreground">
+						{m.account_sign_in()}
+					</span>
+				</div>
+				<ChevronRight
+					class="size-4 text-muted-foreground/40 transition-transform duration-200 group-hover:translate-x-0.5"
+					strokeWidth={1.6}
+				/>
+			</button>
+		{/if}
+
+		{#if data.access}
+			<div class="mb-6 rounded-2xl border border-border/30 bg-card/30 backdrop-blur-xs">
+				<div class="flex min-h-14 items-center gap-3 px-5 py-3">
+					<Clock3 class="size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
+					<span class="text-sm font-normal text-foreground">{m.access_period()}</span>
+					<span class="ml-auto min-w-36 text-right text-xs tabular-nums text-muted-foreground">
+						{#if data.access.active}
+							{#if browserReady}{accessExpiresAt}{/if}
+						{:else}
+							{m.access_expired_short()}
+						{/if}
+					</span>
+				</div>
+			</div>
+		{/if}
+
+		<!-- Preferences (Language & Theme) -->
+		<div class="rounded-2xl border border-border/30 bg-card/30 backdrop-blur-xs">
+			<AccessRedemption authenticated={Boolean(data.user)} onunauthenticated={openAuth} />
+
+			<Separator class="bg-border/20" />
+
+			<div class="flex h-14 items-center justify-between px-5">
+				<div class="flex items-center gap-3">
+					<Languages class="size-4 text-muted-foreground" strokeWidth={1.6} />
+					<span class="text-sm font-normal text-foreground">{m.account_language()}</span>
+				</div>
+				<LanguageToggle class="ml-auto" />
+			</div>
+
+			<Separator class="bg-border/20" />
+
+			<div class="flex h-14 items-center justify-between px-5">
+				<div class="flex items-center gap-3">
+					<MoonStar class="size-4 text-muted-foreground" strokeWidth={1.6} />
+					<span class="text-sm font-normal text-foreground">{m.account_theme()}</span>
+				</div>
+				<ThemeToggle variant="ghost" class="ml-auto" />
+			</div>
+		</div>
+
+		<!-- Legal -->
+		<div
+			class="mt-6 overflow-hidden rounded-2xl border border-border/30 bg-card/30 backdrop-blur-xs"
+		>
+			<a
+				href={resolve(localizeHref('/privacy') as Pathname)}
+				target="_blank"
+				rel="noopener"
+				class="group flex h-14 items-center gap-3 px-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+			>
+				<ShieldCheck class="size-4 text-muted-foreground" strokeWidth={1.6} />
+				<span class="text-sm font-normal text-foreground">{m.legal_privacy_policy()}</span>
+				<ChevronRight
+					class="ml-auto size-4 text-muted-foreground/40 transition-transform duration-200 group-hover:translate-x-0.5"
+					strokeWidth={1.6}
+				/>
+			</a>
+
+			<Separator class="bg-border/20" />
+
+			<a
+				href={resolve(localizeHref('/terms') as Pathname)}
+				target="_blank"
+				rel="noopener"
+				class="group flex h-14 items-center gap-3 px-5 transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+			>
+				<FileText class="size-4 text-muted-foreground" strokeWidth={1.6} />
+				<span class="text-sm font-normal text-foreground">{m.legal_terms_of_service()}</span>
+				<ChevronRight
+					class="ml-auto size-4 text-muted-foreground/40 transition-transform duration-200 group-hover:translate-x-0.5"
+					strokeWidth={1.6}
+				/>
+			</a>
+		</div>
+
+		<!-- Sign Out (if logged in) -->
+		{#if data.user}
+			<form method="POST" action="?/signOut" use:enhance class="mt-8">
+				<Button
+					type="submit"
+					variant="ghost"
+					class="h-10 w-full rounded-xl text-xs font-normal text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
+				>
+					<LogOut data-icon="inline-start" class="size-3.5" strokeWidth={1.6} />
+					{m.account_sign_out()}
+				</Button>
+			</form>
+		{/if}
+	</div>
+</section>

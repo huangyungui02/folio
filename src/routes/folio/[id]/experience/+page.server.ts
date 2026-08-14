@@ -25,7 +25,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	return {
 		...experience,
 		access: {
-			active: isAdmin || access.active,
+			active: access.active,
 			accessExpiresAt: access.accessExpiresAt?.toISOString() ?? ''
 		}
 	};

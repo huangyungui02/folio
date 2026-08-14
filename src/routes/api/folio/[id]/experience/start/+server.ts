@@ -11,7 +11,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	if (!locals.user) error(401, 'Sign in is required.');
 	const isAdmin = locals.user.role === 'admin';
 	if (!(await canAccessFolioExperience(params.id, isAdmin))) error(404, 'Folio not found.');
-	if (!isAdmin && !getAccessStatus(locals.user.accessExpiresAt).active) {
+	if (!getAccessStatus(locals.user.accessExpiresAt).active) {
 		return json(
 			{ code: 'ACCESS_EXPIRED', message: 'Your Folio access has expired.' },
 			{ status: 403 }

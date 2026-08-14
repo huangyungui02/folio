@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
-	import RouteLoadingSkeleton from '$lib/components/route-loading-skeleton.svelte';
+	import RouteLoadingIndicator from '$lib/components/route-loading-indicator.svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.svg';
@@ -14,7 +14,7 @@
 <svelte:head><link rel="icon" href={favicon} /></svelte:head>
 <Toaster position="bottom-right" richColors />
 {@render children()}
-<RouteLoadingSkeleton />
+<RouteLoadingIndicator />
 
 <div class="hidden">
 	{#each locales as locale (locale)}
