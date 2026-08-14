@@ -258,21 +258,25 @@ async function streamReply({
 				}
 
 				const rawContent = rawChunks.join('');
-				let response: ReturnType<typeof parseFolioResponse>;
-				try {
-					response = parseFolioResponse(rawContent);
-				} catch (error) {
-					console.error('Failed to parse Folio model response', { error, rawContent });
-					throw error;
-				}
+				const response = parseFolioResponse(rawContent);
 				await completeFolioRunTurn(userId, runId, rawContent, response.state, userContent);
 				turnWritten = true;
 				controller.enqueue(encoder.encode(sse({ type: 'options', options: response.options })));
 				controller.enqueue(encoder.encode(sse({ type: 'done', runId })));
 			} catch (error) {
-				if (deleteRunOnFailure && !turnWritten) await deleteFolioRun(userId, runId);
 				if (!signal.aborted) {
-					console.error('Folio experience failed', error);
+					console.error(
+						`Folio experience failed: ${error instanceof Error ? error.message : String(error)}`
+					);
+				}
+				if (deleteRunOnFailure && !turnWritten) {
+					await deleteFolioRun(userId, runId).catch((cleanupError) =>
+						console.error(
+							`Failed to clean up Folio run: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`
+						)
+					);
+				}
+				if (!signal.aborted) {
 					controller.enqueue(
 						encoder.encode(sse({ type: 'error', message: publicError(language) }))
 					);
