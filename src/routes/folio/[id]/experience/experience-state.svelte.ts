@@ -5,7 +5,6 @@ import type { ExperienceFolio, ExperienceMessage, RunSummary, SavedRun } from '.
 
 const relativeTimeUnits = ['second', 'minute', 'hour', 'day', 'week', 'month', 'year'] as const;
 const relativeTimeDivisors = [60, 60, 24, 7, 4.345, 12] as const;
-const initialUserMessage = '开始';
 
 export class ExperienceState {
 	messages = $state<ExperienceMessage[]>([]);
@@ -59,7 +58,7 @@ export class ExperienceState {
 
 	initialize() {
 		this.relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-		if (!this.runId && this.accessActive) void this.streamReply('start', initialUserMessage);
+		if (!this.runId && this.accessActive) void this.streamReply('start');
 	}
 
 	destroy() {
@@ -204,7 +203,7 @@ export class ExperienceState {
 			);
 			return;
 		}
-		if (this.failedStart) void this.streamReply('start', initialUserMessage);
+		if (this.failedStart) void this.streamReply('start');
 	}
 
 	startNew() {
@@ -216,7 +215,7 @@ export class ExperienceState {
 		this.requestError = null;
 		this.historyOpen = false;
 		this.chatViewport?.scrollTo({ top: 0 });
-		void this.streamReply('start', initialUserMessage);
+		void this.streamReply('start');
 	}
 
 	stop() {

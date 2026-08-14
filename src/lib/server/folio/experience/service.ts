@@ -238,7 +238,7 @@ async function streamReply({
 		async start(controller) {
 			let turnWritten = false;
 			try {
-				const context = await getFolioRunContext(userId, runId, userContent);
+				const context = await getFolioRunContext(userId, runId, userContent ?? initialUserMessage);
 
 				const messages: ChatCompletionMessageParam[] = [
 					{
@@ -328,7 +328,6 @@ export async function startFolioExperience({
 		runId: run.id,
 		folio,
 		language,
-		userContent: initialUserMessage,
 		deleteRunOnFailure: true,
 		signal
 	});
