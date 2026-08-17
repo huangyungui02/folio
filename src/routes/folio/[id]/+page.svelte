@@ -11,6 +11,7 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
+	import { Separator } from '$lib/components/ui/separator';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Drawer from '$lib/components/ui/drawer';
 	import type { PageData } from './$types';
@@ -139,13 +140,12 @@
 				<h2 class="border-l-2 border-primary/50 pl-3 font-serif text-xl font-bold">
 					{m.folio_related()}
 				</h2>
-				<div class="mt-8 flex flex-col gap-5">
-					{#each data.folio.soulers as souler (souler.id)}
-						<article
-							class="group flex w-full gap-5 rounded-2xl border border-border/30 bg-card/15 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-border/60 hover:shadow-md sm:p-5"
-						>
+				<div class="mt-7">
+					{#each data.folio.soulers as souler, index (souler.id)}
+						{#if index > 0}<Separator class="my-6 bg-border/40" />{/if}
+						<article class="group flex w-full items-start gap-4 sm:gap-6">
 							<div
-								class="relative h-36 w-28 shrink-0 overflow-hidden rounded-xl border border-border/20 bg-muted/30 sm:h-40 sm:w-32"
+								class="relative h-36 w-28 shrink-0 overflow-hidden rounded-lg bg-muted/30 sm:h-40 sm:w-32"
 							>
 								{#if souler.avatarUrl}<img
 										src={souler.avatarUrl}
@@ -157,19 +157,19 @@
 										{souler.initials}
 									</div>{/if}
 							</div>
-							<div class="min-w-0 flex-1 py-2">
+							<div class="min-w-0 flex-1 pt-1">
 								<h3 class="truncate font-serif text-lg font-semibold tracking-wide">
 									{souler.name}
 								</h3>
 								{#if souler.introduction}<p
-										class="mt-3 line-clamp-3 whitespace-pre-line text-sm leading-7 text-muted-foreground"
+										class="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-7 text-muted-foreground sm:mt-3"
 									>
 										{souler.introduction}
 									</p>
 									<Button
 										variant="link"
 										size="sm"
-										class="mt-2 h-auto px-0"
+										class="mt-1 h-auto px-0 sm:mt-2"
 										onclick={() => openSoulerDetails(souler)}
 										aria-haspopup="dialog"
 									>
@@ -220,10 +220,10 @@
 	{:else}
 		<Dialog.Root bind:open={soulerDetailsOpen}>
 			<Dialog.Content
-				class="max-h-[80vh] gap-5 overflow-hidden p-0 sm:max-w-xl"
+				class="flex max-h-[80vh] flex-col gap-5 overflow-hidden p-0 sm:max-w-xl"
 				closeLabel={m.dialog_close()}
 			>
-				<Dialog.Header class="px-7 pt-7">
+				<Dialog.Header class="shrink-0 px-7 pt-7">
 					<Dialog.Title class="font-serif text-2xl font-semibold tracking-wide">
 						{selectedSouler.name}
 					</Dialog.Title>

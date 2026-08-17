@@ -23,19 +23,8 @@ export function getAuth() {
 					type: 'date',
 					required: true,
 					input: false,
-					returned: true
-				}
-			}
-		},
-		databaseHooks: {
-			user: {
-				create: {
-					before: async (user) => ({
-						data: {
-							...user,
-							accessExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
-						}
-					})
+					returned: true,
+					defaultValue: () => new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
 				}
 			}
 		},
