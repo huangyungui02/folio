@@ -125,12 +125,18 @@ function logExperienceError(error: unknown) {
 	});
 }
 
-function client() {
-	if (!env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is not set');
-	return new OpenAI({
-		apiKey: env.GEMINI_API_KEY,
-		baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/'
-	});
+function aiClient() {
+	const baseURL = env.AI_BASE_URL?.trim();
+	const apiKey = env.AI_API_KEY?.trim();
+	const model = env.AI_MODEL?.trim();
+	if (!baseURL) throw new Error('AI_BASE_URL is not set');
+	if (!apiKey) throw new Error('AI_API_KEY is not set');
+	if (!model) throw new Error('AI_MODEL is not set');
+
+	return {
+		client: new OpenAI({ apiKey, baseURL }),
+		model
+	};
 }
 
 function summarizeRuns(runs: Awaited<ReturnType<typeof getFolioRuns>>) {
@@ -254,9 +260,10 @@ async function streamReply({
 				];
 				controller.enqueue(encoder.encode(sse({ type: 'ready', runId })));
 
-				const completion = await client().chat.completions.create(
+				const ai = aiClient();
+				const completion = await ai.client.chat.completions.create(
 					{
-						model: 'gemini-3.6-flash',
+						model: ai.model,
 						messages,
 						stream: true,
 						reasoning_effort: 'minimal'
