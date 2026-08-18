@@ -48,8 +48,7 @@ function createFolioResponseStreamFilter() {
 	};
 }
 
-const outputFormat = `# 输出格式
-每次输出都必须包含正文和 JSON metadata 两部分。
+const outputInstructions = `每次输出都必须包含正文和 JSON metadata 两部分。
 正文不超过300字。正文结束后，输出一个 <metadata> 标签，将合法 JSON 对象完整放在标签内，并以 </metadata> 闭合。结束后不得输出任何其他内容。
 JSON 必须包含：
 * options：三个用户可能做出的回应或选择，用于进一步交互
@@ -70,6 +69,10 @@ JSON 必须包含：
 </metadata>
 `;
 
+function outputFormat(heading: '# Output' | '# 输出格式') {
+	return `${heading}\n${outputInstructions}`;
+}
+
 const publicErrors: Record<Locale, string> = {
 	en: 'The experience cannot continue right now. Please try again shortly.',
 	'zh-Hans': '体验暂时无法继续，请稍后再试。',
@@ -82,16 +85,30 @@ const publicErrors: Record<Locale, string> = {
 
 const initialUserMessage = '开始';
 
-function contextSummary(states: string[]) {
+function contextSummary(states: string[], heading = '# 历史状态摘要') {
 	if (states.length === 0) return '';
-	return `\n\n# 历史状态摘要
+	return `\n\n${heading}
 以下是更早对话的状态，已按发生顺序排列。
 ${states.map((state, index) => `${index + 1}. ${state}`).join('\n')}`;
 }
 
-function systemPrompt(prompt: string, language: Locale, contextStates: string[]) {
+function defaultExperiencePrompt(folio: ExperienceFolio) {
+	const sections = [
+		'# Task\n进行以下沉浸式交互式体验。',
+		`# Experience\n## Title\n${folio.title}\n\n## Subtitle\n${folio.subtitle ?? ''}\n\n## Introduction\n${folio.description ?? ''}`
+	];
+	if (folio.direction?.trim()) sections.push(`# Direction\n${folio.direction.trim()}`);
+	if (folio.rules?.trim()) sections.push(`# Rules\n${folio.rules.trim()}`);
+	return sections.join('\n\n');
+}
+
+function systemPrompt(folio: ExperienceFolio, language: Locale, contextStates: string[]) {
 	const languageName = localeNames[language];
-	return `${prompt.trim()}\n\n${outputFormat}\n\n# 语言\n请全程使用${languageName}进行交互${contextSummary(contextStates)}`;
+	const customPrompt = folio.prompt?.trim() ?? '';
+	if (customPrompt) {
+		return `${customPrompt}\n\n${outputFormat('# 输出格式')}\n\n# 语言\n请全程使用${languageName}进行交互${contextSummary(contextStates)}`;
+	}
+	return `${defaultExperiencePrompt(folio)}\n\n${outputFormat('# Output')}\n\n# Language\n请全程使用${languageName}进行交互${contextSummary(contextStates, '# Context')}`;
 }
 
 function sse(event: StreamEvent) {
@@ -243,7 +260,7 @@ async function streamReply({
 				const messages: ChatCompletionMessageParam[] = [
 					{
 						role: 'system',
-						content: systemPrompt(folio.prompt, language, context.contextStates)
+						content: systemPrompt(folio, language, context.contextStates)
 					},
 					...context.messages.map(
 						(message) =>

@@ -179,23 +179,26 @@ export const actions: Actions = {
 	saveFolioPrompt: async (event) => {
 		const data = await event.request.formData();
 		const folioId = text(data, 'id');
-		const content = text(data, 'content');
+		const content = text(data, 'content') || null;
+		const direction = text(data, 'direction') || null;
+		const rules = text(data, 'rules') || null;
 		const prompts = await db.query.folioPrompts.findMany({
 			where: eq(folioPrompts.folioId, folioId),
 			columns: { id: true, version: true, isActive: true },
 			orderBy: [desc(folioPrompts.version)]
 		});
 		const current = prompts.find((prompt) => prompt.isActive);
-		if (!content) {
-			if (current) await db.delete(folioPrompts).where(eq(folioPrompts.id, current.id));
-			return { action: 'saveFolioPrompt', success: true, message: '当前提示词已移除。' };
-		}
 		if (current) {
-			await db.update(folioPrompts).set({ content }).where(eq(folioPrompts.id, current.id));
+			await db
+				.update(folioPrompts)
+				.set({ content, direction, rules })
+				.where(eq(folioPrompts.id, current.id));
 		} else {
 			await db.insert(folioPrompts).values({
 				folioId,
 				content,
+				direction,
+				rules,
 				version: (prompts[0]?.version ?? 0) + 1,
 				isActive: true
 			});

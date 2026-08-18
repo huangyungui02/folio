@@ -13,9 +13,13 @@ import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-lan
 export type ExperienceFolio = {
 	id: string;
 	title: string;
+	subtitle: string | null;
+	description: string | null;
 	backgroundUrl: string | null;
 	bgmUrl: string | null;
-	prompt: string;
+	prompt: string | null;
+	direction: string | null;
+	rules: string | null;
 };
 
 const contextCompactionThreshold = 40;
@@ -60,11 +64,11 @@ export async function getExperienceFolio(
 		columns: { id: true, backgroundImage: true, bgm: true },
 		with: {
 			translations: {
-				columns: { lang: true, title: true },
+				columns: { lang: true, title: true, subtitle: true, description: true },
 				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
 			},
 			prompts: {
-				columns: { content: true },
+				columns: { content: true, direction: true, rules: true },
 				where: eq(folioPrompts.isActive, true),
 				limit: 1
 			}
@@ -78,9 +82,13 @@ export async function getExperienceFolio(
 	return {
 		id: folio.id,
 		title: translation.title,
+		subtitle: translation.subtitle,
+		description: translation.description,
 		backgroundUrl: originalMediaUrl(folio.backgroundImage),
 		bgmUrl: originalMediaUrl(folio.bgm),
-		prompt: prompt.content
+		prompt: prompt.content,
+		direction: prompt.direction,
+		rules: prompt.rules
 	} satisfies ExperienceFolio;
 }
 
