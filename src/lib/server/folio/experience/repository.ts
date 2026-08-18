@@ -17,7 +17,6 @@ export type ExperienceFolio = {
 	description: string | null;
 	backgroundUrl: string | null;
 	bgmUrl: string | null;
-	prompt: string | null;
 	direction: string | null;
 	rules: string | null;
 };
@@ -68,7 +67,7 @@ export async function getExperienceFolio(
 				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
 			},
 			prompts: {
-				columns: { content: true, direction: true, rules: true },
+				columns: { direction: true, rules: true },
 				where: eq(folioPrompts.isActive, true),
 				limit: 1
 			}
@@ -86,7 +85,6 @@ export async function getExperienceFolio(
 		description: translation.description,
 		backgroundUrl: originalMediaUrl(folio.backgroundImage),
 		bgmUrl: originalMediaUrl(folio.bgm),
-		prompt: prompt.content,
 		direction: prompt.direction,
 		rules: prompt.rules
 	} satisfies ExperienceFolio;

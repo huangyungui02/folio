@@ -1,0 +1,1 @@
+ALTER TABLE "folio_prompts" DROP COLUMN "content";

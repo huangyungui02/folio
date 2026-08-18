@@ -179,7 +179,6 @@ export const actions: Actions = {
 	saveFolioPrompt: async (event) => {
 		const data = await event.request.formData();
 		const folioId = text(data, 'id');
-		const content = text(data, 'content') || null;
 		const direction = text(data, 'direction') || null;
 		const rules = text(data, 'rules') || null;
 		const prompts = await db.query.folioPrompts.findMany({
@@ -191,12 +190,11 @@ export const actions: Actions = {
 		if (current) {
 			await db
 				.update(folioPrompts)
-				.set({ content, direction, rules })
+				.set({ direction, rules })
 				.where(eq(folioPrompts.id, current.id));
 		} else {
 			await db.insert(folioPrompts).values({
 				folioId,
-				content,
 				direction,
 				rules,
 				version: (prompts[0]?.version ?? 0) + 1,

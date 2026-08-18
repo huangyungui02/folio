@@ -381,22 +381,6 @@
 				<input type="hidden" name="id" value={folio.id} />
 				<Field.Field>
 					<Field.FieldLabel
-						for="folio-prompt"
-						class="text-xs text-muted-foreground uppercase tracking-wider"
-					>
-						自定义系统提示词
-					</Field.FieldLabel>
-					<Textarea
-						id="folio-prompt"
-						name="content"
-						rows={8}
-						value={prompt?.content ?? ''}
-						class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors font-mono text-sm leading-relaxed"
-						placeholder="留空时将根据标题、副标题、介绍、方向和规则自动生成..."
-					/>
-				</Field.Field>
-				<Field.Field>
-					<Field.FieldLabel
 						for="folio-prompt-direction"
 						class="text-xs text-muted-foreground uppercase tracking-wider"
 					>
