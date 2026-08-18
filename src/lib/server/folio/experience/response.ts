@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
 
 export const FOLIO_METADATA_OPEN_TAG = '<metadata>';
 const FOLIO_METADATA_CLOSE_TAG = '</metadata>';
@@ -10,8 +9,6 @@ const metadataSchema = z.object({
 });
 
 type FolioResponse = z.infer<typeof metadataSchema> & { content: string };
-export type FolioOpening = FolioResponse & { raw: string };
-type FolioOpenings = Partial<Record<ContentLanguage, string>>;
 
 export function parseFolioResponse(raw: string): FolioResponse {
 	const openTagIndex = raw.indexOf(FOLIO_METADATA_OPEN_TAG);
@@ -30,36 +27,4 @@ export function parseFolioResponse(raw: string): FolioResponse {
 	if (!metadata) throw new Error('Folio response metadata is blank');
 
 	return { content, ...metadataSchema.parse(JSON.parse(metadata)) };
-}
-
-export function parseFolioOpenings(value: string | null): FolioOpenings {
-	if (!value) return {};
-	try {
-		const parsed = JSON.parse(value) as Record<string, unknown>;
-		return Object.fromEntries(
-			CONTENT_LANGUAGES.flatMap((language) => {
-				const opening = parsed?.[language];
-				return typeof opening === 'string' && opening.trim() ? [[language, opening.trim()]] : [];
-			})
-		) as FolioOpenings;
-	} catch {
-		return {};
-	}
-}
-
-export function serializeFolioOpenings(openings: FolioOpenings) {
-	return Object.keys(openings).length ? JSON.stringify(openings) : null;
-}
-
-export function parseLocalizedFolioOpening(
-	value: string | null,
-	language: ContentLanguage
-): FolioOpening | null {
-	const raw = parseFolioOpenings(value)[language];
-	if (!raw) return null;
-	try {
-		return { raw, ...parseFolioResponse(raw) };
-	} catch {
-		return null;
-	}
 }

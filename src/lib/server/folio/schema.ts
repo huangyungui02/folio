@@ -175,7 +175,6 @@ export const folioPrompts = pgTable(
 			.notNull()
 			.references(() => folios.id, { onDelete: 'cascade' }),
 		content: text('content').notNull(),
-		opening: text('opening'),
 		version: integer('version').default(1).notNull(),
 		isActive: boolean('is_active').default(true).notNull(),
 		createdAt,
