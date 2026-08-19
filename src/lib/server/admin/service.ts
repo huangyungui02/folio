@@ -28,8 +28,10 @@ export async function validateFolioPublication(folioId: string) {
 	if (!state.folioHasTranslation) {
 		return '精选或公开发布前，请先保存 Folio 的任意一种语言内容。';
 	}
-	if (!state.soulerChecked) return '精选或公开发布 Folio 前，需要先确认所选思想家。';
-	if (!state.soulerHasTranslation) {
+	if (state.hasSouler && !state.soulerChecked) {
+		return '精选或公开发布 Folio 前，需要先确认所选思想家。';
+	}
+	if (state.hasSouler && !state.soulerHasTranslation) {
 		return '精选或公开发布前，请先保存所选思想家的任意一种语言内容。';
 	}
 	if (!state.allThemesHaveTranslation) {

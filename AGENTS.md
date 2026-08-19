@@ -15,6 +15,10 @@ Organize server business code by feature under `src/lib/server/`. Within a featu
 - **Database:** Neon serverless PostgreSQL, connected through Cloudflare Hyperdrive and accessed with Drizzle ORM; feature schemas are aggregated in `src/lib/server/db/schema.ts`.
 - **Deployment:** Cloudflare Workers via `@sveltejs/adapter-cloudflare` and `wrangler.jsonc`.
 
+## Database Workflow
+
+- Generate Drizzle migrations with `bun run db:generate`.
+
 ## UI Design & Implementation
 
 - Keep the overall visual language minimal, literary, elegant, and poetic. Favor calm compositions, generous whitespace, refined typography, subtle color palettes, and restrained decoration.

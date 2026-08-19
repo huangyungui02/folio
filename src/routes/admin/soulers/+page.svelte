@@ -261,7 +261,8 @@
 				method="POST"
 				action="?/deleteSouler"
 				onsubmit={(event) =>
-					!confirm('确定删除这个思想家及其全部 Folio 吗？') && event.preventDefault()}
+					!confirm('确定删除这个思想家吗？已关联的 Folio 会保留并解除关联。') &&
+					event.preventDefault()}
 			>
 				<input type="hidden" name="id" value={souler.id} />
 				<Button

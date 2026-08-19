@@ -15,6 +15,13 @@
       "when": 1787067357742,
       "tag": "0001_overconfident_nightmare",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1787122556847,
+      "tag": "0002_shallow_smiling_tiger",
+      "breakpoints": true
     }
   ]
 }

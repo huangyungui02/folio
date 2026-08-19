@@ -53,11 +53,13 @@ export async function getFolioPublicationState(folioId: string) {
 			where: eq(folioTranslations.folioId, folioId),
 			columns: { folioId: true }
 		}),
-		db.query.soulers.findFirst({
-			where: eq(soulers.id, folio.soulerId),
-			columns: { checked: true },
-			with: { translations: { columns: { lang: true } } }
-		}),
+		folio.soulerId
+			? db.query.soulers.findFirst({
+					where: eq(soulers.id, folio.soulerId),
+					columns: { checked: true },
+					with: { translations: { columns: { lang: true } } }
+				})
+			: null,
 		themeIds.length
 			? db
 					.selectDistinct({ themeId: themeTranslations.themeId })
@@ -68,6 +70,7 @@ export async function getFolioPublicationState(folioId: string) {
 
 	return {
 		folioHasTranslation: Boolean(folioTranslation),
+		hasSouler: Boolean(folio.soulerId),
 		soulerChecked: Boolean(souler?.checked),
 		soulerHasTranslation: Boolean(souler?.translations.length),
 		allThemesHaveTranslation: translatedThemes.length === themeIds.length

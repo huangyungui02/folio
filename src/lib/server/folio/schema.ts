@@ -80,9 +80,7 @@ export const folios = pgTable(
 	'folios',
 	{
 		id: uuid('id').defaultRandom().primaryKey(),
-		soulerId: uuid('souler_id')
-			.notNull()
-			.references(() => soulers.id, { onDelete: 'cascade' }),
+		soulerId: uuid('souler_id').references(() => soulers.id, { onDelete: 'set null' }),
 		coverImage: text('cover_image'),
 		backgroundImage: text('background_image'),
 		bgm: text('bgm'),

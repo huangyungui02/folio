@@ -120,9 +120,8 @@
 						id="folio-souler"
 						class="border border-border/50 bg-card/30 hover:bg-card/50 focus:border-ring/60 focus:ring-ring/25 h-9 w-full rounded-md px-2.5 text-sm shadow-xs outline-none focus-visible:ring-3 transition-all cursor-pointer"
 						name="souler_id"
-						required
 					>
-						<option value="">选择思想家</option>
+						<option value="">不关联思想家</option>
 						{#each data.soulers as souler (souler.id)}
 							<option value={souler.id} selected={souler.id === folio?.soulerId}
 								>{soulerName(souler)}</option

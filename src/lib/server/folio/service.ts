@@ -131,8 +131,8 @@ export async function getFolioDetail(
 
 	if (!folio) return null;
 	const translation = byLanguage(folio.translations, language);
-	const author = byLanguage(folio.souler.translations, language);
-	if (!translation || !author) return null;
+	const author = folio.souler ? byLanguage(folio.souler.translations, language) : null;
+	if (!translation) return null;
 
 	return {
 		id: folio.id,
@@ -144,14 +144,17 @@ export async function getFolioDetail(
 			const themeTranslation = byLanguage(entry.theme.translations, language);
 			return themeTranslation ? [{ id: entry.themeId, name: themeTranslation.name }] : [];
 		}),
-		soulers: [
-			{
-				id: folio.souler.id,
-				name: author.name,
-				introduction: author.introduction ?? '',
-				initials: initials(author.name),
-				avatarUrl: originalMediaUrl(folio.souler.avatar)
-			}
-		]
+		soulers:
+			folio.souler && author
+				? [
+						{
+							id: folio.souler.id,
+							name: author.name,
+							introduction: author.introduction ?? '',
+							initials: initials(author.name),
+							avatarUrl: originalMediaUrl(folio.souler.avatar)
+						}
+					]
+				: []
 	};
 }

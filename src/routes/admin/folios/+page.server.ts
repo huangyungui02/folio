@@ -71,8 +71,7 @@ export const actions: Actions = {
 		const soulerId = text(data, 'souler_id');
 		const shouldFeature = data.get('featured') === 'on';
 		const shouldPublish = data.get('is_public') === 'on';
-		if (!soulerId) return fail(400, { action: 'saveFolioBase', message: '请选择思想家。' });
-		const folioValues = { soulerId, featured: false, isPublic: false };
+		const folioValues = { soulerId: soulerId || null, featured: false, isPublic: false };
 		let folioId = id;
 		let previousMedia: FolioMedia = { coverImage: null, backgroundImage: null, bgm: null };
 		if (id) {
