@@ -5,6 +5,7 @@ import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
 import { originalMediaUrl } from '$lib/server/media';
 import { FOLIO_METADATA_OPEN_TAG, parseFolioResponse } from '$lib/server/folio/experience/response';
+import { buildFolioMessages } from '$lib/server/folio/experience/engine';
 import {
 	completeFolioRunTurn,
 	createFolioRun,
@@ -48,27 +49,6 @@ function createFolioResponseStreamFilter() {
 	};
 }
 
-const outputSection = `# Output
-每次输出都必须包含正文和 JSON metadata 两部分。
-正文不超过300字。正文结束后，输出一个 <metadata> 标签，将合法 JSON 对象完整放在标签内，并以 </metadata> 闭合。结束后不得输出任何其他内容。
-JSON 必须包含：
-* options：三个用户可能做出的回应或选择，用于进一步交互
-* state：简短的当前状态的一句话概括，用于辅助上下文理解和前端显示
-
-## 输出示例
-这是一段纯文本正文内容。
-
-<metadata>
-{
-  "options": [
-    "选项1",
-    "选项2",
-    "选项3"
-  ],
-  "state": "当前状态的一句话概括"
-}
-</metadata>`;
-
 const publicErrors: Record<Locale, string> = {
 	en: 'The experience cannot continue right now. Please try again shortly.',
 	'zh-Hans': '体验暂时无法继续，请稍后再试。',
@@ -80,21 +60,6 @@ const publicErrors: Record<Locale, string> = {
 };
 
 const initialUserMessage = '开始';
-
-function systemPrompt(folio: ExperienceFolio, language: Locale, contextStates: string[]) {
-	const sections = [
-		'# Task\n进行以下沉浸式交互式体验。',
-		`# Experience\n## Title\n${folio.title}\n\n## Subtitle\n${folio.subtitle ?? ''}\n\n## Introduction\n${folio.description ?? ''}`
-	];
-	if (folio.direction) sections.push(`# Direction\n${folio.direction}`);
-	if (folio.rules) sections.push(`# Rules\n${folio.rules}`);
-	sections.push(outputSection, `# Language\n请全程使用${localeNames[language]}进行交互`);
-	if (contextStates.length) {
-		sections.push(`# Context\n以下是更早对话的状态，已按发生顺序排列。
-${contextStates.map((state, index) => `${index + 1}. ${state}`).join('\n')}`);
-	}
-	return sections.join('\n\n');
-}
 
 function sse(event: StreamEvent) {
 	return `data: ${JSON.stringify(event)}\n\n`;
@@ -248,16 +213,15 @@ async function streamReply({
 			try {
 				const context = await getFolioRunContext(userId, runId, userContent ?? initialUserMessage);
 
-				const messages: ChatCompletionMessageParam[] = [
-					{
-						role: 'system',
-						content: systemPrompt(folio, language, context.contextStates)
-					},
-					...context.messages.map(
+				const messages: ChatCompletionMessageParam[] = buildFolioMessages(
+					folio,
+					localeNames[language],
+					context.messages.map(
 						(message) =>
 							({ role: message.role, content: message.content }) as ChatCompletionMessageParam
-					)
-				];
+					),
+					context.contextStates
+				);
 				controller.enqueue(encoder.encode(sse({ type: 'ready', runId })));
 
 				const ai = aiClient();

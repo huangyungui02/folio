@@ -1,0 +1,91 @@
+import type OpenAI from 'openai';
+import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import { parseFolioResponse } from './response';
+
+export type FolioExperienceDefinition = {
+	title: string;
+	subtitle: string | null;
+	description: string | null;
+	direction: string | null;
+	rules: string | null;
+};
+
+const outputSection = `# Output
+每次输出都必须包含正文和 JSON metadata 两部分。
+正文不超过300字。正文结束后，输出一个 <metadata> 标签，将合法 JSON 对象完整放在标签内，并以 </metadata> 闭合。结束后不得输出任何其他内容。
+JSON 必须包含：
+* options：三个用户可能做出的回应或选择，用于进一步交互
+* state：简短的当前状态的一句话概括，用于辅助上下文理解和前端显示
+
+## 输出示例
+这是一段纯文本正文内容。
+
+<metadata>
+{
+  "options": [
+    "选项1",
+    "选项2",
+    "选项3"
+  ],
+  "state": "当前状态的一句话概括"
+}
+</metadata>`;
+
+export function buildFolioSystemPrompt(
+	folio: FolioExperienceDefinition,
+	languageName: string,
+	contextStates: string[] = []
+) {
+	const sections = [
+		'# Task\n进行以下沉浸式交互式体验。',
+		`# Experience\n## Title\n${folio.title}\n\n## Subtitle\n${folio.subtitle ?? ''}\n\n## Introduction\n${folio.description ?? ''}`
+	];
+	if (folio.direction) sections.push(`# Direction\n${folio.direction}`);
+	if (folio.rules) sections.push(`# Rules\n${folio.rules}`);
+	sections.push(outputSection, `# Language\n请全程使用${languageName}进行交互`);
+	if (contextStates.length) {
+		sections.push(`# Context\n以下是更早对话的状态，已按发生顺序排列。
+${contextStates.map((state, index) => `${index + 1}. ${state}`).join('\n')}`);
+	}
+	return sections.join('\n\n');
+}
+
+export function buildFolioMessages(
+	folio: FolioExperienceDefinition,
+	languageName: string,
+	messages: ChatCompletionMessageParam[],
+	contextStates: string[] = []
+): ChatCompletionMessageParam[] {
+	return [
+		{ role: 'system', content: buildFolioSystemPrompt(folio, languageName, contextStates) },
+		...messages
+	];
+}
+
+export async function generateFolioTurn({
+	client,
+	model,
+	folio,
+	languageName,
+	messages,
+	signal
+}: {
+	client: OpenAI;
+	model: string;
+	folio: FolioExperienceDefinition;
+	languageName: string;
+	messages: ChatCompletionMessageParam[];
+	signal?: AbortSignal;
+}) {
+	const completion = await client.chat.completions.create(
+		{
+			model,
+			messages: buildFolioMessages(folio, languageName, messages),
+			reasoning_effort: 'minimal'
+		},
+		{ signal }
+	);
+	const raw = completion.choices[0]?.message.content;
+	if (!raw) throw new Error('Folio model returned an empty response');
+	return { raw, ...parseFolioResponse(raw) };
+}
