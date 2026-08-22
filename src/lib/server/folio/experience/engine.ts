@@ -5,7 +5,7 @@ import { parseFolioResponse } from './response';
 export type FolioExperienceDefinition = {
 	title: string;
 	subtitle: string | null;
-	description: string | null;
+	introduction: string | null;
 	direction: string | null;
 	rules: string | null;
 };
@@ -38,7 +38,7 @@ export function buildFolioSystemPrompt(
 ) {
 	const sections = [
 		'# Task\n进行以下沉浸式交互式体验。',
-		`# Experience\n## Title\n${folio.title}\n\n## Subtitle\n${folio.subtitle ?? ''}\n\n## Introduction\n${folio.description ?? ''}`
+		`# Experience\n## Title\n${folio.title}\n\n## Subtitle\n${folio.subtitle ?? ''}\n\n## Introduction\n${folio.introduction ?? ''}`
 	];
 	if (folio.direction) sections.push(`# Direction\n${folio.direction}`);
 	if (folio.rules) sections.push(`# Rules\n${folio.rules}`);

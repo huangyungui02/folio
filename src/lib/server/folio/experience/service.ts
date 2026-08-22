@@ -157,7 +157,7 @@ export async function listFolioHistory(userId: string, language: Locale) {
 		id: run.id,
 		folioId: run.folioId,
 		title: run.title,
-		coverUrl: originalMediaUrl(run.coverImage),
+		coverUrl: originalMediaUrl(run.imageLandscape),
 		updatedAt: run.updatedAt.toISOString(),
 		turnCount: run.turnCount ?? 0,
 		state: run.state

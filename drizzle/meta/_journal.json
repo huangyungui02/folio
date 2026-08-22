@@ -22,6 +22,13 @@
       "when": 1787122556847,
       "tag": "0002_shallow_smiling_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1787421673990,
+      "tag": "0003_graceful_franklin_richards",
+      "breakpoints": true
     }
   ]
 }

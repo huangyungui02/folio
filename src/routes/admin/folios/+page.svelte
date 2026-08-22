@@ -131,13 +131,13 @@
 				</Field.Field>
 				<Field.Field>
 					<Field.FieldLabel
-						for="folio-cover"
+						for="folio-image-landscape"
 						class="text-xs text-muted-foreground uppercase tracking-wider"
-						>封面图片</Field.FieldLabel
+						>横版图片</Field.FieldLabel
 					>
 					<Input
-						id="folio-cover"
-						name="cover_file"
+						id="folio-image-landscape"
+						name="image_landscape_file"
 						type="file"
 						accept="image/png,image/jpeg,image/webp"
 						class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors cursor-pointer file:text-xs file:font-medium file:border-0 file:bg-transparent file:text-foreground"
@@ -145,13 +145,13 @@
 				</Field.Field>
 				<Field.Field>
 					<Field.FieldLabel
-						for="folio-background"
+						for="folio-image-portrait"
 						class="text-xs text-muted-foreground uppercase tracking-wider"
-						>背景图片</Field.FieldLabel
+						>竖版图片</Field.FieldLabel
 					>
 					<Input
-						id="folio-background"
-						name="background_file"
+						id="folio-image-portrait"
+						name="image_portrait_file"
 						type="file"
 						accept="image/png,image/jpeg,image/webp"
 						class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors cursor-pointer file:text-xs file:font-medium file:border-0 file:bg-transparent file:text-foreground"
@@ -172,25 +172,25 @@
 					/>
 				</Field.Field>
 			</div>
-			{#if folio?.coverImageUrl || folio?.backgroundImageUrl || folio?.bgmUrl}
+			{#if folio?.imageLandscapeUrl || folio?.imagePortraitUrl || folio?.bgmUrl}
 				<div class="grid gap-4 sm:grid-cols-2">
-					{#if folio.coverImageUrl}
+					{#if folio.imageLandscapeUrl}
 						<figure class="space-y-2">
-							<figcaption class="text-xs text-muted-foreground">当前封面</figcaption>
+							<figcaption class="text-xs text-muted-foreground">当前横版图片</figcaption>
 							<img
 								class="max-h-48 rounded-xl object-cover border border-border/40 shadow-sm"
-								src={folio.coverImageUrl}
-								alt="Folio 封面"
+								src={folio.imageLandscapeUrl}
+								alt="Folio 横版图片"
 							/>
 						</figure>
 					{/if}
-					{#if folio.backgroundImageUrl}
+					{#if folio.imagePortraitUrl}
 						<figure class="space-y-2">
-							<figcaption class="text-xs text-muted-foreground">当前背景图片</figcaption>
+							<figcaption class="text-xs text-muted-foreground">当前竖版图片</figcaption>
 							<img
 								class="max-h-48 rounded-xl object-cover border border-border/40 shadow-sm"
-								src={folio.backgroundImageUrl}
-								alt="Folio 背景"
+								src={folio.imagePortraitUrl}
+								alt="Folio 竖版图片"
 							/>
 						</figure>
 					{/if}
@@ -305,15 +305,15 @@
 							</Field.Field>
 							<Field.Field>
 								<Field.FieldLabel
-									for={`folio-description-${lang}`}
+									for={`folio-introduction-${lang}`}
 									class="text-xs text-muted-foreground uppercase tracking-wider"
-									>描述介绍</Field.FieldLabel
+									>介绍</Field.FieldLabel
 								>
 								<Textarea
-									id={`folio-description-${lang}`}
-									name="description"
+									id={`folio-introduction-${lang}`}
+									name="introduction"
 									rows={7}
-									value={current?.description ?? ''}
+									value={current?.introduction ?? ''}
 									class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors leading-relaxed"
 								/>
 							</Field.Field>

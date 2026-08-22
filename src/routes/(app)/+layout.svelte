@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
+	import AppPageSkeleton from '$lib/components/app-page-skeleton.svelte';
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
 	import FolioSidebar from '$lib/components/folio-sidebar.svelte';
 	import MobileBottomNav from '$lib/components/mobile-bottom-nav.svelte';
@@ -19,7 +20,16 @@
 		return 'explore';
 	}
 
-	const active = $derived(activeNavItem(page.route.id));
+	function pendingAppPage(routeId: string | null | undefined): NavItemId | null {
+		if (routeId === '/(app)') return 'explore';
+		if (routeId === '/(app)/bookmarks') return 'bookmarks';
+		if (routeId === '/(app)/history') return 'history';
+		if (routeId === '/(app)/account') return 'account';
+		return null;
+	}
+
+	const pendingPage = $derived(pendingAppPage(navigating.to?.route.id));
+	const active = $derived(pendingPage ?? activeNavItem(page.route.id));
 	const openAuth = () => (authOpen = true);
 
 	setAppShellContext({ openAuth });
@@ -28,7 +38,11 @@
 <main class="min-h-screen bg-background text-foreground lg:h-screen lg:overflow-hidden">
 	<div class="mx-auto flex min-h-screen w-full max-w-[1720px] lg:h-screen">
 		<FolioSidebar user={data.user} {active} onunauthenticated={openAuth} />
-		{@render children()}
+		{#if pendingPage}
+			<AppPageSkeleton page={pendingPage} />
+		{:else}
+			{@render children()}
+		{/if}
 	</div>
 </main>
 

@@ -42,9 +42,7 @@
 
 {#snippet soulerIntroduction(souler: Souler)}
 	<div class="min-h-0 overflow-y-auto px-6 pb-8">
-		<p
-			class="whitespace-pre-line text-[15px] font-light leading-8 text-foreground/85 sm:text-base"
-		>
+		<p class="whitespace-pre-line text-[15px] font-light leading-8 text-foreground/85 sm:text-base">
 			{souler.introduction}
 		</p>
 	</div>
@@ -53,7 +51,7 @@
 <svelte:head
 	><title>{data.folio.title} · Folio</title><meta
 		name="description"
-		content={data.folio.description || data.folio.subtitle}
+		content={data.folio.introduction || data.folio.subtitle}
 	/></svelte:head
 >
 
@@ -62,12 +60,7 @@
 		<div
 			class="mx-auto flex h-20 w-full max-w-[800px] items-center justify-between gap-4 px-6 sm:px-8"
 		>
-			<BackButton
-				variant="glass"
-				size="icon"
-				class="rounded-full"
-				aria-label={m.folio_back()}
-			/>
+			<BackButton variant="glass" size="icon" class="rounded-full" aria-label={m.folio_back()} />
 			<BookmarkButton
 				folioId={data.folio.id}
 				initialBookmarked={data.folio.isBookmarked}
@@ -121,7 +114,7 @@
 				</p>
 			</blockquote>{/if}
 
-		{#if data.folio.description}<section
+		{#if data.folio.introduction}<section
 				class="animate-in fade-in slide-in-from-bottom-6 mt-10 duration-700 [animation-delay:300ms]"
 			>
 				<h2 class="border-l-2 border-primary/50 pl-3 font-serif text-xl font-bold">
@@ -130,7 +123,7 @@
 				<p
 					class="mt-6 whitespace-pre-line text-justify font-serif text-base font-light leading-relaxed text-foreground/85 md:text-lg md:leading-loose"
 				>
-					{data.folio.description}
+					{data.folio.introduction}
 				</p>
 			</section>{/if}
 

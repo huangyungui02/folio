@@ -37,7 +37,7 @@ export async function getPublicFolioCards(language: ContentLanguage, folioIds?: 
 		where: folioIds
 			? and(eq(folios.isPublic, true), inArray(folios.id, folioIds))
 			: eq(folios.isPublic, true),
-		columns: { id: true, coverImage: true },
+		columns: { id: true, imageLandscape: true },
 		with: {
 			translations: {
 				columns: { lang: true, title: true, subtitle: true },
@@ -70,7 +70,7 @@ export async function getPublicFolioCards(language: ContentLanguage, folioIds?: 
 				id: folio.id,
 				title: translation.title,
 				subtitle: translation.subtitle ?? '',
-				coverUrl: originalMediaUrl(folio.coverImage),
+				coverUrl: originalMediaUrl(folio.imageLandscape),
 				tags: folio.themes.flatMap((entry) => {
 					const themeTranslation = byLanguage(entry.theme.translations, language);
 					return themeTranslation ? [{ id: entry.themeId, name: themeTranslation.name }] : [];
@@ -96,10 +96,10 @@ export async function getFolioDetail(
 	const folio = await db.query.folios.findFirst({
 		where: (item, { and, eq }) =>
 			includeUnpublished ? eq(item.id, id) : and(eq(item.id, id), eq(item.isPublic, true)),
-		columns: { id: true, coverImage: true },
+		columns: { id: true, imageLandscape: true },
 		with: {
 			translations: {
-				columns: { lang: true, title: true, subtitle: true, description: true },
+				columns: { lang: true, title: true, subtitle: true, introduction: true },
 				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
 			},
 			themes: {
@@ -138,8 +138,8 @@ export async function getFolioDetail(
 		id: folio.id,
 		title: translation.title,
 		subtitle: translation.subtitle ?? '',
-		description: translation.description ?? '',
-		coverUrl: originalMediaUrl(folio.coverImage),
+		introduction: translation.introduction ?? '',
+		coverUrl: originalMediaUrl(folio.imageLandscape),
 		themes: folio.themes.flatMap((entry) => {
 			const themeTranslation = byLanguage(entry.theme.translations, language);
 			return themeTranslation ? [{ id: entry.themeId, name: themeTranslation.name }] : [];

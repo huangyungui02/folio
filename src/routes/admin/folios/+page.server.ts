@@ -16,21 +16,21 @@ function bucket(event: RequestEvent) {
 	return mediaBucket;
 }
 
-type FolioMedia = Pick<typeof folios.$inferSelect, 'coverImage' | 'backgroundImage' | 'bgm'>;
+type FolioMedia = Pick<typeof folios.$inferSelect, 'imageLandscape' | 'imagePortrait' | 'bgm'>;
 
 async function saveFolioMedia(
 	event: RequestEvent,
 	folioId: string,
 	previous: FolioMedia,
-	files: { coverImage: File | null; backgroundImage: File | null; bgm: File | null }
+	files: { imageLandscape: File | null; imagePortrait: File | null; bgm: File | null }
 ) {
 	if (!Object.values(files).some(Boolean)) return;
 	const mediaBucket = bucket(event);
 	const uploads: Partial<Record<keyof FolioMedia, string>> = {};
 	try {
 		for (const [field, kind] of [
-			['coverImage', 'cover'],
-			['backgroundImage', 'background'],
+			['imageLandscape', 'cover'],
+			['imagePortrait', 'background'],
 			['bgm', 'bgm']
 		] as const) {
 			const file = files[field];
@@ -56,8 +56,8 @@ export const load: PageServerLoad = async ({ url }) => {
 		...content,
 		folios: content.folios.map((folio) => ({
 			...folio,
-			coverImageUrl: originalMediaUrl(folio.coverImage),
-			backgroundImageUrl: originalMediaUrl(folio.backgroundImage),
+			imageLandscapeUrl: originalMediaUrl(folio.imageLandscape),
+			imagePortraitUrl: originalMediaUrl(folio.imagePortrait),
 			bgmUrl: originalMediaUrl(folio.bgm)
 		})),
 		selectedId: url.searchParams.get('id') ?? ''
@@ -73,11 +73,11 @@ export const actions: Actions = {
 		const shouldPublish = data.get('is_public') === 'on';
 		const folioValues = { soulerId: soulerId || null, featured: false, isPublic: false };
 		let folioId = id;
-		let previousMedia: FolioMedia = { coverImage: null, backgroundImage: null, bgm: null };
+		let previousMedia: FolioMedia = { imageLandscape: null, imagePortrait: null, bgm: null };
 		if (id) {
 			const existing = await db.query.folios.findFirst({
 				where: eq(folios.id, id),
-				columns: { coverImage: true, backgroundImage: true, bgm: true }
+				columns: { imageLandscape: true, imagePortrait: true, bgm: true }
 			});
 			if (!existing) return fail(400, { action: 'saveFolioBase', message: '未找到 Folio。' });
 			previousMedia = existing;
@@ -92,8 +92,8 @@ export const actions: Actions = {
 
 		try {
 			await saveFolioMedia(event, folioId, previousMedia, {
-				coverImage: uploadedFile(data, 'cover_file'),
-				backgroundImage: uploadedFile(data, 'background_file'),
+				imageLandscape: uploadedFile(data, 'image_landscape_file'),
+				imagePortrait: uploadedFile(data, 'image_portrait_file'),
 				bgm: uploadedFile(data, 'bgm_file')
 			});
 		} catch (error) {
@@ -125,7 +125,7 @@ export const actions: Actions = {
 		}
 		const folioId = text(data, 'id');
 		const subtitle = text(data, 'subtitle') || null;
-		const description = text(data, 'description') || null;
+		const introduction = text(data, 'introduction') || null;
 		await db
 			.insert(folioTranslations)
 			.values({
@@ -133,14 +133,14 @@ export const actions: Actions = {
 				lang: lang.data,
 				title,
 				subtitle,
-				description
+				introduction
 			})
 			.onConflictDoUpdate({
 				target: [folioTranslations.folioId, folioTranslations.lang],
 				set: {
 					title,
 					subtitle,
-					description
+					introduction
 				}
 			});
 		return {
@@ -207,13 +207,13 @@ export const actions: Actions = {
 		const id = text(await event.request.formData(), 'id');
 		const folio = await db.query.folios.findFirst({
 			where: eq(folios.id, id),
-			columns: { coverImage: true, backgroundImage: true, bgm: true }
+			columns: { imageLandscape: true, imagePortrait: true, bgm: true }
 		});
 		if (!folio) return fail(400, { action: 'deleteFolio', message: '未找到 Folio。' });
 		await db.delete(folios).where(eq(folios.id, id));
 		await Promise.all([
-			deleteMedia(bucket(event), folio.coverImage),
-			deleteMedia(bucket(event), folio.backgroundImage),
+			deleteMedia(bucket(event), folio.imageLandscape),
+			deleteMedia(bucket(event), folio.imagePortrait),
 			deleteMedia(bucket(event), folio.bgm)
 		]);
 		return redirect(303, '/admin/folios');

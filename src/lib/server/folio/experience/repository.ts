@@ -14,7 +14,7 @@ export type ExperienceFolio = {
 	id: string;
 	title: string;
 	subtitle: string | null;
-	description: string | null;
+	introduction: string | null;
 	backgroundUrl: string | null;
 	bgmUrl: string | null;
 	direction: string | null;
@@ -60,10 +60,10 @@ export async function getExperienceFolio(
 		where: includeUnpublished
 			? eq(folios.id, id)
 			: and(eq(folios.id, id), eq(folios.isPublic, true)),
-		columns: { id: true, backgroundImage: true, bgm: true },
+		columns: { id: true, imagePortrait: true, bgm: true },
 		with: {
 			translations: {
-				columns: { lang: true, title: true, subtitle: true, description: true },
+				columns: { lang: true, title: true, subtitle: true, introduction: true },
 				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
 			},
 			prompts: {
@@ -82,8 +82,8 @@ export async function getExperienceFolio(
 		id: folio.id,
 		title: translation.title,
 		subtitle: translation.subtitle,
-		description: translation.description,
-		backgroundUrl: originalMediaUrl(folio.backgroundImage),
+		introduction: translation.introduction,
+		backgroundUrl: originalMediaUrl(folio.imagePortrait),
 		bgmUrl: originalMediaUrl(folio.bgm),
 		direction: prompt.direction,
 		rules: prompt.rules
@@ -161,7 +161,7 @@ export async function getLatestFolioRunsByFolio(userId: string, language: Conten
 		.selectDistinctOn([folioRuns.folioId], {
 			id: folioRuns.id,
 			folioId: folioRuns.folioId,
-			coverImage: folios.coverImage,
+			imageLandscape: folios.imageLandscape,
 			updatedAt: folioRuns.updatedAt
 		})
 		.from(folioRuns)
@@ -188,7 +188,7 @@ export async function getLatestFolioRunsByFolio(userId: string, language: Conten
 			id: latestRuns.id,
 			folioId: latestRuns.folioId,
 			title: localizedTitle.title,
-			coverImage: latestRuns.coverImage,
+			imageLandscape: latestRuns.imageLandscape,
 			updatedAt: latestRuns.updatedAt,
 			turnCount: sql<number>`count(${folioRunMessages.id}) over (partition by ${latestRuns.id})`
 				.mapWith(Number)

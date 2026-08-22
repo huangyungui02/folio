@@ -81,8 +81,8 @@ export const folios = pgTable(
 	{
 		id: uuid('id').defaultRandom().primaryKey(),
 		soulerId: uuid('souler_id').references(() => soulers.id, { onDelete: 'set null' }),
-		coverImage: text('cover_image'),
-		backgroundImage: text('background_image'),
+		imageLandscape: text('image_landscape'),
+		imagePortrait: text('image_portrait'),
 		bgm: text('bgm'),
 		featured: boolean('featured').default(false).notNull(),
 		isPublic: boolean('is_public').default(false).notNull(),
@@ -107,7 +107,7 @@ export const folioTranslations = pgTable(
 		lang: varchar('lang', { length: 16 }).$type<ContentLanguage>().notNull(),
 		title: varchar('title', { length: 128 }).notNull(),
 		subtitle: text('subtitle'),
-		description: text('description'),
+		introduction: text('introduction'),
 		createdAt,
 		updatedAt
 	},
