@@ -32,13 +32,18 @@
 
 <main class="fixed inset-0 h-svh overflow-hidden bg-background text-foreground">
 	<div class="fixed inset-0" aria-hidden="true">
-		{#if state.folio.backgroundUrl && state.backgroundVisible}
-			<img
-				src={state.folio.backgroundUrl}
-				alt=""
-				class="size-full object-cover object-center"
-				fetchpriority="high"
-			/>
+		{#if (state.folio.imagePortraitUrl || state.folio.imageLandscapeUrl) && state.backgroundVisible}
+			<picture class="block size-full">
+				{#if state.folio.imageLandscapeUrl}
+					<source media="(min-width: 768px)" srcset={state.folio.imageLandscapeUrl} />
+				{/if}
+				<img
+					src={state.folio.imagePortraitUrl ?? state.folio.imageLandscapeUrl}
+					alt=""
+					class="size-full object-cover object-center"
+					fetchpriority="high"
+				/>
+			</picture>
 		{/if}
 	</div>
 

@@ -27,7 +27,9 @@
 		<section
 			class={[
 				'flex flex-col gap-8',
-				state.folio.backgroundUrl && state.backgroundVisible && 'has-background'
+				(state.folio.imagePortraitUrl || state.folio.imageLandscapeUrl) &&
+					state.backgroundVisible &&
+					'has-background'
 			]}
 			aria-live="polite"
 			aria-busy={state.isStreaming}
@@ -50,7 +52,7 @@
 					<article
 						class={[
 							'assistant-markdown animate-in fade-in slide-in-from-bottom-4 rounded-[1.75rem] border border-transparent px-5 py-6 font-serif text-[17px] leading-[2] font-light tracking-wide text-foreground/95 duration-500 sm:px-6 sm:py-7 sm:text-lg sm:leading-[2.05]',
-							state.folio.backgroundUrl &&
+							(state.folio.imagePortraitUrl || state.folio.imageLandscapeUrl) &&
 								state.backgroundVisible &&
 								'readable-pad assistant-readable-pad'
 						]}

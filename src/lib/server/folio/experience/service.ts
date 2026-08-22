@@ -182,7 +182,8 @@ export async function getFolioExperiencePage(
 		folio: {
 			id: folio.id,
 			title: folio.title,
-			backgroundUrl: folio.backgroundUrl,
+			imageLandscapeUrl: folio.imageLandscapeUrl,
+			imagePortraitUrl: folio.imagePortraitUrl,
 			bgmUrl: folio.bgmUrl
 		},
 		current: currentRun ? serializeFolioRun(currentRun) : null

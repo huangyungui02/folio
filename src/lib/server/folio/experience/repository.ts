@@ -15,7 +15,8 @@ export type ExperienceFolio = {
 	title: string;
 	subtitle: string | null;
 	introduction: string | null;
-	backgroundUrl: string | null;
+	imageLandscapeUrl: string | null;
+	imagePortraitUrl: string | null;
 	bgmUrl: string | null;
 	direction: string | null;
 	rules: string | null;
@@ -60,7 +61,7 @@ export async function getExperienceFolio(
 		where: includeUnpublished
 			? eq(folios.id, id)
 			: and(eq(folios.id, id), eq(folios.isPublic, true)),
-		columns: { id: true, imagePortrait: true, bgm: true },
+		columns: { id: true, imageLandscape: true, imagePortrait: true, bgm: true },
 		with: {
 			translations: {
 				columns: { lang: true, title: true, subtitle: true, introduction: true },
@@ -83,7 +84,8 @@ export async function getExperienceFolio(
 		title: translation.title,
 		subtitle: translation.subtitle,
 		introduction: translation.introduction,
-		backgroundUrl: originalMediaUrl(folio.imagePortrait),
+		imageLandscapeUrl: originalMediaUrl(folio.imageLandscape),
+		imagePortraitUrl: originalMediaUrl(folio.imagePortrait),
 		bgmUrl: originalMediaUrl(folio.bgm),
 		direction: prompt.direction,
 		rules: prompt.rules

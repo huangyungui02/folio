@@ -21,7 +21,8 @@ export type SavedRun = {
 export type ExperienceFolio = {
 	id: string;
 	title: string;
-	backgroundUrl: string | null;
+	imageLandscapeUrl: string | null;
+	imagePortraitUrl: string | null;
 	bgmUrl: string | null;
 };
 

@@ -120,7 +120,7 @@
 							<History />
 							{m.experience_history()}
 						</DropdownMenu.Item>
-						{#if folio.backgroundUrl}
+						{#if folio.imagePortraitUrl || folio.imageLandscapeUrl}
 							<DropdownMenu.CheckboxItem bind:checked={backgroundVisible}>
 								<Image />
 								{m.experience_background()}
