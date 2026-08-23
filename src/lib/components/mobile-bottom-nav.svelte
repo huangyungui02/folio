@@ -16,7 +16,7 @@
 		onunauthenticated
 	}: {
 		active: NavItemId;
-		user: { email: string } | null;
+		user: { email: string; name: string; image?: string | null } | null;
 		onunauthenticated: () => void;
 	} = $props();
 

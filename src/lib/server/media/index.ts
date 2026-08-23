@@ -22,6 +22,7 @@ const audioTypes = {
 
 const mediaKinds = {
 	avatar: { prefix: 'soulers', types: imageTypes },
+	userAvatar: { prefix: 'users', types: imageTypes },
 	cover: { prefix: 'folios', types: imageTypes },
 	background: { prefix: 'folios', types: imageTypes },
 	bgm: { prefix: 'folios', types: audioTypes }
@@ -31,7 +32,7 @@ type MediaKind = keyof typeof mediaKinds;
 const mediaKeySchema = z
 	.string()
 	.regex(
-		/^(?:soulers|folios)\/[A-Za-z0-9-]+\/[A-Za-z0-9-]+\.(?:jpg|png|webp|mp3|m4a|ogg|wav|webm)$/
+		/^(?:soulers|folios|users)\/[A-Za-z0-9-]+\/[A-Za-z0-9-]+\.(?:jpg|png|webp|mp3|m4a|ogg|wav|webm)$/
 	);
 const uploadSchema = z.object({
 	file: z.instanceof(File).refine((file) => file.size > 0, 'The uploaded file is empty')
@@ -40,6 +41,20 @@ const uploadSchema = z.object({
 export function originalMediaUrl(key: string | null | undefined) {
 	if (!key) return null;
 	return `${MEDIA_BASE_URL}/${mediaKeySchema.parse(key)}`;
+}
+
+export function storedMediaKey(value: string | null | undefined) {
+	const parsed = mediaKeySchema.safeParse(value);
+	return parsed.success ? parsed.data : null;
+}
+
+export function userAvatarUrl(value: string | null | undefined) {
+	if (!value) return null;
+	const key = storedMediaKey(value);
+	if (key) return `${MEDIA_BASE_URL}/${key}`;
+	if (!URL.canParse(value)) return null;
+	const url = new URL(value);
+	return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
 }
 
 export async function uploadMedia(bucket: R2Bucket, kind: MediaKind, entityId: string, file: File) {

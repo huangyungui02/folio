@@ -16,13 +16,13 @@
 		active,
 		onunauthenticated
 	}: {
-		user: { email: string } | null;
+		user: { email: string; name: string; image?: string | null } | null;
 		active: 'explore' | 'bookmarks' | 'history' | 'account';
 		onunauthenticated: () => void;
 	} = $props();
 
-	const accountLabel = $derived(user?.email ?? m.account_sign_in());
-	const accountInitial = $derived((user?.email?.[0] ?? 'F').toUpperCase());
+	const accountLabel = $derived(user?.name ?? m.account_sign_in());
+	const accountInitial = $derived((Array.from(user?.name?.trim() ?? '')[0] ?? 'F').toUpperCase());
 	const navItems = [
 		{ id: 'explore' as const, label: m.nav_explore(), icon: Compass, href: '/' },
 		{ id: 'bookmarks' as const, label: m.nav_bookmarks(), icon: Bookmark, href: '/bookmarks' },
@@ -82,6 +82,7 @@
 				<Avatar.Root
 					class="size-9 border border-border/20 transition-transform duration-300 group-hover:scale-105"
 				>
+					{#if user?.image}<Avatar.Image src={user.image} alt={user.name} />{/if}
 					<Avatar.Fallback class="bg-background text-xs font-semibold text-muted-foreground">
 						{accountInitial}
 					</Avatar.Fallback>

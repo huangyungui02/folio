@@ -9,28 +9,65 @@
 	import Languages from '@lucide/svelte/icons/languages';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MoonStar from '@lucide/svelte/icons/moon-star';
+	import Pencil from '@lucide/svelte/icons/pencil';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import * as Field from '$lib/components/ui/field';
+	import { Input } from '$lib/components/ui/input';
 	import { Separator } from '$lib/components/ui/separator';
 	import AccessRedemption from '$lib/components/access-redemption.svelte';
+	import AvatarEditor from '$lib/components/avatar-editor.svelte';
 	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import { getAppShellContext } from '../app-shell-context.svelte';
-	import type { PageData } from './$types';
+	import type { PageData, ActionData } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: { data: PageData; form: ActionData | null } = $props();
 	let browserReady = $state(false);
+	let profileName = $derived(data.user?.name ?? '');
+	let avatarPreview = $state<string | null>(null);
+	let avatarForm = $state<HTMLFormElement>();
+	let pendingAvatar: File | null = null;
+	let savingAvatar = $state(false);
+	let nicknameDialogOpen = $state(false);
+	let nicknameDraft = $state('');
+	let savingNickname = $state(false);
+	let nicknameDraftLength = $derived(Array.from(nicknameDraft.trim()).length);
 	const { openAuth } = getAppShellContext();
 
 	onMount(() => {
 		browserReady = true;
 	});
 
-	const accountInitial = $derived((data.user?.email?.[0] ?? 'F').toUpperCase());
+	const avatarError = $derived(
+		form?.action === 'updateAvatar' && 'code' in form
+			? form.code === 'INVALID_AVATAR'
+				? m.account_avatar_invalid()
+				: m.account_profile_error()
+			: null
+	);
+	const nicknameError = $derived(
+		form?.action === 'updateNickname' && 'code' in form
+			? form.code === 'INVALID_NAME'
+				? m.account_name_invalid()
+				: m.account_profile_error()
+			: null
+	);
+
+	function submitAvatar(file: File) {
+		pendingAvatar = file;
+		avatarForm?.requestSubmit();
+	}
+
+	function openNicknameEditor() {
+		nicknameDraft = profileName;
+		nicknameDialogOpen = true;
+	}
 	const accessExpiresAt = $derived(
 		browserReady && data.access?.accessExpiresAt
 			? new Intl.DateTimeFormat(undefined, {
@@ -53,19 +90,120 @@
 		<!-- User Profile / Guest Sign In -->
 		{#if data.user}
 			<div
-				class="mb-6 flex items-center gap-4 rounded-2xl border border-border/30 bg-card/30 p-4 backdrop-blur-xs"
+				class="mb-6 flex min-w-0 items-center gap-4 rounded-2xl border border-border/30 bg-card/30 p-4 backdrop-blur-xs"
 			>
-				<Avatar.Root class="size-11 border border-border/40 bg-secondary/30">
-					<Avatar.Fallback class="bg-background font-serif text-sm font-medium text-foreground">
-						{accountInitial}
-					</Avatar.Fallback>
-				</Avatar.Root>
+				<form
+					bind:this={avatarForm}
+					method="POST"
+					action="?/updateAvatar"
+					enctype="multipart/form-data"
+					class="shrink-0"
+					use:enhance={({ formData, cancel }) => {
+						if (!pendingAvatar) {
+							cancel();
+							return;
+						}
+						formData.set('avatar', pendingAvatar);
+						savingAvatar = true;
+						return async ({ update }) => {
+							savingAvatar = false;
+							pendingAvatar = null;
+							await update();
+							if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+							avatarPreview = null;
+						};
+					}}
+				>
+					<AvatarEditor
+						name={profileName}
+						imageUrl={data.user.image ?? null}
+						bind:previewUrl={avatarPreview}
+						disabled={savingAvatar}
+						onapply={submitAvatar}
+					/>
+				</form>
+
 				<div class="min-w-0 flex-1">
-					<p class="truncate font-sans text-sm font-medium text-foreground">
-						{data.user.email}
-					</p>
+					<div class="flex min-w-0 items-center gap-1">
+						<p class="truncate font-serif text-lg text-foreground">{profileName}</p>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-xs"
+							onclick={openNicknameEditor}
+							aria-label={m.account_name_edit()}
+						>
+							<Pencil />
+						</Button>
+					</div>
+					<p class="mt-0.5 truncate text-xs text-muted-foreground">{data.user.email}</p>
+					{#if savingAvatar ||
+						avatarError ||
+						(form?.action === 'updateAvatar' && 'success' in form && form.success)}
+						<div class="mt-1 text-xs text-muted-foreground" aria-live="polite">
+							{#if savingAvatar}
+								{m.account_profile_saving()}
+							{:else if avatarError}
+								<span class="text-destructive">{avatarError}</span>
+							{:else if form?.action === 'updateAvatar' && 'success' in form && form.success}
+								{m.account_profile_saved()}
+							{/if}
+						</div>
+					{/if}
 				</div>
 			</div>
+
+			<Dialog.Root bind:open={nicknameDialogOpen}>
+				<Dialog.Content class="sm:max-w-sm" closeLabel={m.dialog_close()}>
+					<form
+						method="POST"
+						action="?/updateNickname"
+						use:enhance={() => {
+							savingNickname = true;
+							return async ({ result, update }) => {
+								savingNickname = false;
+								await update({ reset: false });
+								if (result.type === 'success') nicknameDialogOpen = false;
+							};
+						}}
+						class="flex flex-col gap-6"
+					>
+						<Dialog.Header>
+							<Dialog.Title>{m.account_name_edit()}</Dialog.Title>
+							<Dialog.Description>{m.account_name_edit_hint()}</Dialog.Description>
+						</Dialog.Header>
+
+						<Field.FieldGroup>
+							<Field.Field data-invalid={Boolean(nicknameError)}>
+								<Field.FieldLabel for="profile-name">{m.account_name()}</Field.FieldLabel>
+								<Input
+									id="profile-name"
+									name="name"
+									bind:value={nicknameDraft}
+									minlength={2}
+									maxlength={32}
+									required
+									aria-invalid={Boolean(nicknameError)}
+									autocomplete="nickname"
+								/>
+								{#if nicknameError}<Field.FieldError>{nicknameError}</Field.FieldError>{/if}
+							</Field.Field>
+						</Field.FieldGroup>
+
+						<Dialog.Footer>
+							<Button type="button" variant="outline" onclick={() => (nicknameDialogOpen = false)}>
+								{m.account_cancel()}
+							</Button>
+							<Button
+								type="submit"
+								disabled={savingNickname || nicknameDraftLength < 2 || nicknameDraftLength > 32}
+							>
+								{savingNickname ? m.account_profile_saving() : m.account_name_save()}
+							</Button>
+						</Dialog.Footer>
+					</form>
+				</Dialog.Content>
+			</Dialog.Root>
 		{:else}
 			<button
 				type="button"
@@ -102,15 +240,15 @@
 						{/if}
 					</span>
 				</div>
+
+				<Separator class="bg-border/20" />
+
+				<AccessRedemption authenticated onunauthenticated={openAuth} />
 			</div>
 		{/if}
 
 		<!-- Preferences (Language & Theme) -->
 		<div class="rounded-2xl border border-border/30 bg-card/30 backdrop-blur-xs">
-			<AccessRedemption authenticated={Boolean(data.user)} onunauthenticated={openAuth} />
-
-			<Separator class="bg-border/20" />
-
 			<div class="flex h-14 items-center justify-between px-5">
 				<div class="flex items-center gap-3">
 					<Languages class="size-4 text-muted-foreground" strokeWidth={1.6} />

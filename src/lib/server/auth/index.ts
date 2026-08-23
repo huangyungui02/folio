@@ -9,6 +9,7 @@ import { db } from '$lib/server/db';
 import { sendSignInCode } from '$lib/server/email/service';
 
 const AUTH_HOSTS = ['folio.echoversa.com', 'dev-folio.brucehuang9909.workers.dev', 'localhost:*'];
+const DEFAULT_USER_NAME = 'Anonymous';
 
 export function getAuth() {
 	return betterAuth({
@@ -17,6 +18,24 @@ export function getAuth() {
 		},
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
+		databaseHooks: {
+			user: {
+				create: {
+					before: async (user) => {
+						const providerName = user.name?.trim();
+						const providerImage = user.image?.trim();
+
+						return {
+							data: {
+								...user,
+								name: providerName || DEFAULT_USER_NAME,
+								image: providerImage || null
+							}
+						};
+					}
+				}
+			}
+		},
 		user: {
 			additionalFields: {
 				accessExpiresAt: {

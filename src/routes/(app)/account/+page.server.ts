@@ -5,6 +5,7 @@ import { getAccessStatus, redeemAccessCode } from '$lib/server/access/service';
 import { InvalidRedemptionCodeError } from '$lib/server/access/code';
 import { CodeAlreadyRedeemedError } from '$lib/server/access/repository';
 import { getBookmarkedCount } from '$lib/server/folio/bookmark/service';
+import { updateUserAvatar, updateUserName } from '$lib/server/account/service';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -25,6 +26,64 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
+	updateNickname: async (event) => {
+		if (!event.locals.user) {
+			return fail(401, { action: 'updateNickname', code: 'AUTH_REQUIRED' as const });
+		}
+
+		const formData = await event.request.formData();
+		const name = z
+			.string()
+			.trim()
+			.refine((value) => {
+				const length = Array.from(value).length;
+				return length >= 2 && length <= 32;
+			})
+			.regex(/^[^\p{C}]+$/u)
+			.safeParse(formData.get('name'));
+
+		if (!name.success) {
+			return fail(400, { action: 'updateNickname', code: 'INVALID_NAME' as const });
+		}
+
+		try {
+			await updateUserName(event.locals.user.id, name.data);
+			return { action: 'updateNickname', success: true };
+		} catch (error) {
+			console.error('Nickname update failed', error);
+			return fail(500, { action: 'updateNickname', code: 'UPDATE_FAILED' as const });
+		}
+	},
+	updateAvatar: async (event) => {
+		if (!event.locals.user) {
+			return fail(401, { action: 'updateAvatar', code: 'AUTH_REQUIRED' as const });
+		}
+
+		const formData = await event.request.formData();
+		const avatarValue = formData.get('avatar');
+		const avatar = avatarValue instanceof File && avatarValue.size > 0 ? avatarValue : null;
+
+		if (
+			!avatar ||
+			avatar.size > 5 * 1024 * 1024 ||
+			!['image/jpeg', 'image/png', 'image/webp'].includes(avatar.type)
+		) {
+			return fail(400, { action: 'updateAvatar', code: 'INVALID_AVATAR' as const });
+		}
+
+		const mediaBucket = event.platform?.env.MEDIA_BUCKET;
+		if (!mediaBucket) {
+			return fail(500, { action: 'updateAvatar', code: 'UPDATE_FAILED' as const });
+		}
+
+		try {
+			await updateUserAvatar(mediaBucket, event.locals.user.id, avatar);
+			return { action: 'updateAvatar', success: true };
+		} catch (error) {
+			console.error('Avatar update failed', error);
+			return fail(500, { action: 'updateAvatar', code: 'UPDATE_FAILED' as const });
+		}
+	},
 	redeemCode: async (event) => {
 		if (!event.locals.user) {
 			return fail(401, { action: 'redeemCode', code: 'AUTH_REQUIRED' as const });
