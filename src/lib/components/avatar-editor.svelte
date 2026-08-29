@@ -4,6 +4,8 @@
 	import * as Avatar from '$lib/components/ui/avatar';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import { Spinner } from '$lib/components/ui/spinner';
+	import { toast } from 'svelte-sonner';
 
 	let {
 		name,
@@ -16,7 +18,7 @@
 		imageUrl: string | null;
 		previewUrl?: string | null;
 		disabled?: boolean;
-		onapply: (file: File) => void;
+		onapply: (file: File) => Promise<boolean>;
 	} = $props();
 
 	let input: HTMLInputElement;
@@ -31,6 +33,7 @@
 	let lastPointerY = 0;
 	let sourceUrl: string | null = null;
 	let editorError = $state<string | null>(null);
+	let saveResult: boolean | null = null;
 	const initial = $derived((Array.from(name.trim())[0] ?? 'F').toUpperCase());
 	const displayedImage = $derived(previewUrl ?? imageUrl);
 
@@ -137,7 +140,7 @@
 
 	function saveCrop() {
 		canvas.toBlob(
-			(blob) => {
+			async (blob) => {
 				if (!blob) {
 					editorError = m.account_avatar_invalid();
 					return;
@@ -145,12 +148,19 @@
 				if (previewUrl) URL.revokeObjectURL(previewUrl);
 				const avatar = new File([blob], 'avatar.webp', { type: 'image/webp' });
 				previewUrl = URL.createObjectURL(blob);
+				saveResult = await onapply(avatar);
 				open = false;
-				onapply(avatar);
 			},
 			'image/webp',
 			0.9
 		);
+	}
+
+	function handleOpenChangeComplete(isOpen: boolean) {
+		if (isOpen || saveResult === null) return;
+		if (saveResult) toast.success(m.account_profile_saved());
+		else toast.error(m.account_profile_error());
+		saveResult = null;
 	}
 
 	onDestroy(() => {
@@ -188,8 +198,15 @@
 		</p>{/if}
 </div>
 
-<Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-sm" closeLabel={m.dialog_close()}>
+<Dialog.Root bind:open onOpenChangeComplete={handleOpenChangeComplete}>
+	<Dialog.Content
+		class="sm:max-w-sm"
+		closeLabel={m.dialog_close()}
+		showCloseButton={!disabled}
+		escapeKeydownBehavior={disabled ? 'ignore' : 'close'}
+		interactOutsideBehavior={disabled ? 'ignore' : 'close'}
+		aria-busy={disabled}
+	>
 		<Dialog.Header>
 			<Dialog.Title>{m.account_avatar_crop()}</Dialog.Title>
 			<Dialog.Description>{m.account_avatar_crop_hint()}</Dialog.Description>
@@ -217,15 +234,19 @@
 				step="0.01"
 				value={zoom}
 				oninput={handleZoom}
+				{disabled}
 				class="h-1.5 flex-1 cursor-pointer accent-foreground"
 			/>
 		</label>
 
 		<Dialog.Footer>
-			<Button type="button" variant="outline" onclick={() => (open = false)}
+			<Button type="button" variant="outline" disabled={disabled} onclick={() => (open = false)}
 				>{m.account_cancel()}</Button
 			>
-			<Button type="button" onclick={saveCrop}>{m.account_avatar_apply()}</Button>
+			<Button type="button" disabled={disabled} onclick={saveCrop}>
+				{#if disabled}<Spinner data-icon="inline-start" />{/if}
+				{disabled ? m.account_profile_saving() : m.account_avatar_apply()}
+			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

@@ -33,6 +33,7 @@
 	let avatarPreview = $state<string | null>(null);
 	let avatarForm = $state<HTMLFormElement>();
 	let pendingAvatar: File | null = null;
+	let finishAvatarUpload: ((saved: boolean) => void) | null = null;
 	let savingAvatar = $state(false);
 	let nicknameDialogOpen = $state(false);
 	let nicknameDraft = $state('');
@@ -44,13 +45,6 @@
 		browserReady = true;
 	});
 
-	const avatarError = $derived(
-		form?.action === 'updateAvatar' && 'code' in form
-			? form.code === 'INVALID_AVATAR'
-				? m.account_avatar_invalid()
-				: m.account_profile_error()
-			: null
-	);
 	const nicknameError = $derived(
 		form?.action === 'updateNickname' && 'code' in form
 			? form.code === 'INVALID_NAME'
@@ -59,9 +53,13 @@
 			: null
 	);
 
-	function submitAvatar(file: File) {
+	function submitAvatar(file: File): Promise<boolean> {
+		if (!avatarForm) return Promise.resolve(false);
 		pendingAvatar = file;
-		avatarForm?.requestSubmit();
+		return new Promise((resolveUpload) => {
+			finishAvatarUpload = resolveUpload;
+			avatarForm?.requestSubmit();
+		});
 	}
 
 	function openNicknameEditor() {
@@ -105,12 +103,15 @@
 						}
 						formData.set('avatar', pendingAvatar);
 						savingAvatar = true;
-						return async ({ update }) => {
-							savingAvatar = false;
-							pendingAvatar = null;
+						return async ({ result, update }) => {
 							await update();
+							const saved = result.type === 'success';
+							pendingAvatar = null;
 							if (avatarPreview) URL.revokeObjectURL(avatarPreview);
 							avatarPreview = null;
+							savingAvatar = false;
+							finishAvatarUpload?.(saved);
+							finishAvatarUpload = null;
 						};
 					}}
 				>
@@ -137,19 +138,6 @@
 						</Button>
 					</div>
 					<p class="mt-0.5 truncate text-xs text-muted-foreground">{data.user.email}</p>
-					{#if savingAvatar ||
-						avatarError ||
-						(form?.action === 'updateAvatar' && 'success' in form && form.success)}
-						<div class="mt-1 text-xs text-muted-foreground" aria-live="polite">
-							{#if savingAvatar}
-								{m.account_profile_saving()}
-							{:else if avatarError}
-								<span class="text-destructive">{avatarError}</span>
-							{:else if form?.action === 'updateAvatar' && 'success' in form && form.success}
-								{m.account_profile_saved()}
-							{/if}
-						</div>
-					{/if}
 				</div>
 			</div>
 

@@ -1,0 +1,523 @@
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
+import { z } from 'zod';
+import {
+	contentLanguageSchema,
+	REQUIRED_CONTENT_LANGUAGES,
+	type ContentLanguage
+} from '$lib/content-language';
+import { db } from '$lib/server/db';
+import {
+	folioPrompts,
+	folios,
+	folioThemes,
+	folioTranslations,
+	soulers,
+	themes
+} from '$lib/server/folio/schema';
+import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/media';
+import { folioSubmissions, folioSubmissionThemes, folioSubmissionTranslations } from './schema';
+
+export class SubmissionError extends Error {
+	constructor(
+		message: string,
+		readonly status = 400
+	) {
+		super(message);
+	}
+}
+
+const optionalText = z
+	.string()
+	.trim()
+	.max(10_000)
+	.transform((value) => value || null);
+const relatedPersonSchema = z
+	.string()
+	.trim()
+	.max(128)
+	.transform((value) => value || null);
+const translationSchema = z.object({
+	lang: contentLanguageSchema,
+	title: z.string().trim().min(1).max(128),
+	subtitle: z.string().trim().min(1).max(500),
+	introduction: z.string().trim().min(1).max(20_000)
+});
+
+export type DraftTranslation = z.infer<typeof translationSchema>;
+export type DraftInput = {
+	currentLanguage: ContentLanguage;
+	direction: string;
+	rules: string;
+	relatedPerson: string;
+	publishOnApproval: boolean;
+	removeImagePortrait: boolean;
+	removeBgm: boolean;
+	themes: string[];
+	translations: Array<{
+		lang: ContentLanguage;
+		title: string;
+		subtitle: string;
+		introduction: string;
+	}>;
+};
+
+export type SubmissionFiles = {
+	imageLandscape: File | null;
+	imagePortrait: File | null;
+	bgm: File | null;
+};
+
+function normalizeThemes(values: string[]) {
+	const result: string[] = [];
+	const seen = new Set<string>();
+	for (const raw of values) {
+		const name = raw.trim();
+		if (!name) continue;
+		if (Array.from(name).length > 128) throw new SubmissionError('每个主题词不能超过 128 个字符。');
+		const key = name.toLocaleLowerCase();
+		if (!seen.has(key)) {
+			seen.add(key);
+			result.push(name);
+		}
+	}
+	if (result.length > 3) throw new SubmissionError('主题词最多填写三个。');
+	return result;
+}
+
+function normalizeDraft(input: DraftInput) {
+	const currentLanguage = contentLanguageSchema.safeParse(input.currentLanguage);
+	if (!currentLanguage.success) throw new SubmissionError('内容语言无效。');
+
+	const translations: DraftTranslation[] = [];
+	for (const value of input.translations) {
+		const fields = [value.title.trim(), value.subtitle.trim(), value.introduction.trim()];
+		if (fields.every((field) => !field)) continue;
+		if (fields.some((field) => !field)) {
+			throw new SubmissionError('已添加语言的标题、副标题和简介必须全部填写。');
+		}
+		const parsed = translationSchema.safeParse(value);
+		if (!parsed.success) throw new SubmissionError('语言内容过长或格式不正确。');
+		translations.push(parsed.data);
+	}
+	if (!translations.some((translation) => translation.lang === currentLanguage.data)) {
+		throw new SubmissionError('请完整填写当前语言的标题、副标题和简介。');
+	}
+	const normalizedThemes = normalizeThemes(input.themes);
+
+	const direction = optionalText.safeParse(input.direction);
+	const rules = optionalText.safeParse(input.rules);
+	const relatedPerson = relatedPersonSchema.safeParse(input.relatedPerson);
+	if (!direction.success || !rules.success || !relatedPerson.success) {
+		throw new SubmissionError('方向、规则或相关人物内容过长。');
+	}
+
+	return {
+		currentLanguage: currentLanguage.data,
+		direction: direction.data,
+		rules: rules.data,
+		relatedPerson: relatedPerson.data,
+		publishOnApproval: input.publishOnApproval,
+		removeImagePortrait: input.removeImagePortrait,
+		removeBgm: input.removeBgm,
+		themes: normalizedThemes,
+		translations
+	};
+}
+
+function withMediaUrls<
+	T extends { imageLandscape: string | null; imagePortrait: string | null; bgm: string | null }
+>(value: T) {
+	return {
+		...value,
+		imageLandscapeUrl: originalMediaUrl(value.imageLandscape),
+		imagePortraitUrl: originalMediaUrl(value.imagePortrait),
+		bgmUrl: originalMediaUrl(value.bgm)
+	};
+}
+
+export async function getUserSubmissions(userId: string) {
+	const rows = await db.query.folioSubmissions.findMany({
+		where: eq(folioSubmissions.userId, userId),
+		with: {
+			translations: true,
+			themes: { orderBy: [folioSubmissionThemes.sortOrder] },
+			folio: { columns: { isPublic: true } }
+		},
+		orderBy: [desc(folioSubmissions.updatedAt)]
+	});
+	return rows.map(withMediaUrls);
+}
+
+export async function getUserSubmission(userId: string, id: string) {
+	const row = await db.query.folioSubmissions.findFirst({
+		where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)),
+		with: {
+			translations: true,
+			themes: { orderBy: [folioSubmissionThemes.sortOrder] },
+			folio: { columns: { isPublic: true } }
+		}
+	});
+	return row ? withMediaUrls(row) : null;
+}
+
+export async function createSubmission(userId: string, currentLanguage: ContentLanguage) {
+	const [{ id }] = await db
+		.insert(folioSubmissions)
+		.values({ userId, currentLanguage })
+		.returning({ id: folioSubmissions.id });
+	return id;
+}
+
+async function isMediaReferenced(key: string) {
+	const [formal, submission] = await Promise.all([
+		db
+			.select({ id: folios.id })
+			.from(folios)
+			.where(or(eq(folios.imageLandscape, key), eq(folios.imagePortrait, key), eq(folios.bgm, key)))
+			.limit(1),
+		db
+			.select({ id: folioSubmissions.id })
+			.from(folioSubmissions)
+			.where(
+				or(
+					eq(folioSubmissions.imageLandscape, key),
+					eq(folioSubmissions.imagePortrait, key),
+					eq(folioSubmissions.bgm, key)
+				)
+			)
+			.limit(1)
+	]);
+	return Boolean(formal.length || submission.length);
+}
+
+async function deleteIfUnreferenced(bucket: R2Bucket, key: string | null | undefined) {
+	if (key && !(await isMediaReferenced(key))) await deleteMedia(bucket, key);
+}
+
+async function cleanupUnreferenced(bucket: R2Bucket, keys: Array<string | null | undefined>) {
+	const results = await Promise.allSettled(keys.map((key) => deleteIfUnreferenced(bucket, key)));
+	for (const result of results) {
+		if (result.status === 'rejected')
+			console.error('Unused submission media cleanup failed', result.reason);
+	}
+}
+
+export async function saveSubmissionDraft(
+	bucket: R2Bucket,
+	userId: string,
+	id: string,
+	input: DraftInput,
+	files: SubmissionFiles
+) {
+	const draft = normalizeDraft(input);
+	const existing = await db.query.folioSubmissions.findFirst({
+		where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
+	});
+	if (!existing) throw new SubmissionError('未找到投稿。', 404);
+	if (existing.status === 'submitted') throw new SubmissionError('审核中的投稿不能修改。', 409);
+
+	const uploads: Partial<Record<keyof SubmissionFiles, string>> = {};
+	try {
+		for (const [field, kind] of [
+			['imageLandscape', 'cover'],
+			['imagePortrait', 'background'],
+			['bgm', 'bgm']
+		] as const) {
+			const file = files[field];
+			if (file) uploads[field] = (await uploadMedia(bucket, kind, id, file)).key;
+		}
+
+		await db.transaction(async (tx) => {
+			const current = await tx.query.folioSubmissions.findFirst({
+				where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
+			});
+			if (!current) throw new SubmissionError('未找到投稿。', 404);
+			if (current.status === 'submitted') throw new SubmissionError('审核中的投稿不能修改。', 409);
+
+			await tx
+				.update(folioSubmissions)
+				.set({
+					currentLanguage: draft.currentLanguage,
+					direction: draft.direction,
+					rules: draft.rules,
+					relatedPerson: draft.relatedPerson,
+					publishOnApproval: draft.publishOnApproval,
+					status: 'draft',
+					...(uploads.imageLandscape ? { imageLandscape: uploads.imageLandscape } : {}),
+					...(uploads.imagePortrait ? { imagePortrait: uploads.imagePortrait } : {}),
+					...(!uploads.imagePortrait && draft.removeImagePortrait ? { imagePortrait: null } : {}),
+					...(uploads.bgm ? { bgm: uploads.bgm } : {}),
+					...(!uploads.bgm && draft.removeBgm ? { bgm: null } : {})
+				})
+				.where(eq(folioSubmissions.id, id));
+
+			await tx
+				.delete(folioSubmissionTranslations)
+				.where(eq(folioSubmissionTranslations.submissionId, id));
+			if (draft.translations.length) {
+				await tx
+					.insert(folioSubmissionTranslations)
+					.values(draft.translations.map((translation) => ({ submissionId: id, ...translation })));
+			}
+			await tx.delete(folioSubmissionThemes).where(eq(folioSubmissionThemes.submissionId, id));
+			if (draft.themes.length) {
+				await tx
+					.insert(folioSubmissionThemes)
+					.values(draft.themes.map((name, sortOrder) => ({ submissionId: id, name, sortOrder })));
+			}
+		});
+	} catch (error) {
+		await Promise.allSettled(Object.values(uploads).map((key) => deleteMedia(bucket, key)));
+		throw error;
+	}
+
+	await cleanupUnreferenced(
+		bucket,
+		(
+			[
+				['imageLandscape', existing.imageLandscape],
+				['imagePortrait', existing.imagePortrait],
+				['bgm', existing.bgm]
+			] as const
+		)
+			.filter(
+				([field]) =>
+					uploads[field] ||
+					(field === 'imagePortrait' && draft.removeImagePortrait) ||
+					(field === 'bgm' && draft.removeBgm)
+			)
+			.map(([, key]) => key)
+	);
+}
+
+export async function submitForReview(userId: string, id: string) {
+	return db.transaction(async (tx) => {
+		const submission = await tx.query.folioSubmissions.findFirst({
+			where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)),
+			with: { translations: true, themes: true }
+		});
+		if (!submission) throw new SubmissionError('未找到投稿。', 404);
+		if (submission.status !== 'draft' && submission.status !== 'rejected') {
+			throw new SubmissionError('只有草稿或被拒绝的投稿可以提交。', 409);
+		}
+		const current = submission.translations.find(
+			(translation) => translation.lang === submission.currentLanguage
+		);
+		if (!current) throw new SubmissionError('请完整填写当前语言的标题、副标题和简介。');
+		if (submission.themes.length < 1 || submission.themes.length > 3) {
+			throw new SubmissionError('请填写一到三个主题词。');
+		}
+		if (!submission.imageLandscape) throw new SubmissionError('请上传横版图片后再提交。');
+
+		const updated = await tx
+			.update(folioSubmissions)
+			.set({ status: 'submitted', submittedAt: new Date() })
+			.where(
+				and(
+					eq(folioSubmissions.id, id),
+					eq(folioSubmissions.userId, userId),
+					inArray(folioSubmissions.status, ['draft', 'rejected'])
+				)
+			)
+			.returning({ id: folioSubmissions.id });
+		if (!updated.length) throw new SubmissionError('投稿状态已经改变，请刷新后重试。', 409);
+	});
+}
+
+export async function startEditing(userId: string, id: string) {
+	const updated = await db
+		.update(folioSubmissions)
+		.set({ status: 'draft' })
+		.where(
+			and(
+				eq(folioSubmissions.id, id),
+				eq(folioSubmissions.userId, userId),
+				inArray(folioSubmissions.status, ['approved', 'rejected'])
+			)
+		)
+		.returning({ id: folioSubmissions.id });
+	if (!updated.length) throw new SubmissionError('当前投稿不能进入编辑状态。', 409);
+}
+
+export async function setOwnedFolioPublication(userId: string, id: string, isPublic: boolean) {
+	const submission = await db.query.folioSubmissions.findFirst({
+		where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)),
+		columns: { status: true }
+	});
+	if (submission?.status !== 'approved') {
+		throw new SubmissionError('只有已通过审核的 Folio 可以更改发布状态。', 409);
+	}
+	const updated = await db
+		.update(folios)
+		.set({ isPublic })
+		.where(and(eq(folios.id, id), eq(folios.userId, userId)))
+		.returning({ id: folios.id });
+	if (!updated.length) throw new SubmissionError('未找到可操作的正式 Folio。', 404);
+}
+
+export async function getAdminSubmissions() {
+	const rows = await db.query.folioSubmissions.findMany({
+		with: {
+			user: { columns: { id: true, name: true, email: true } },
+			translations: true,
+			themes: { orderBy: [folioSubmissionThemes.sortOrder] },
+			folio: {
+				columns: { isPublic: true, soulerId: true },
+				with: { themes: { columns: { themeId: true } } }
+			}
+		},
+		orderBy: [desc(folioSubmissions.submittedAt), desc(folioSubmissions.updatedAt)]
+	});
+	return rows.map(withMediaUrls);
+}
+
+export async function rejectSubmission(id: string, reviewMessage: string) {
+	const message = reviewMessage.trim();
+	if (!message) throw new SubmissionError('拒绝投稿时必须填写审核意见。');
+	const updated = await db
+		.update(folioSubmissions)
+		.set({ status: 'rejected', reviewMessage: message, reviewedAt: new Date() })
+		.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.status, 'submitted')))
+		.returning({ id: folioSubmissions.id });
+	if (!updated.length) throw new SubmissionError('投稿已不在待审核状态，请刷新后重试。', 409);
+}
+
+export async function approveSubmission(
+	bucket: R2Bucket,
+	id: string,
+	input: {
+		themeIds: string[];
+		soulerId: string | null;
+		reviewMessage: string;
+		publishOnApproval: boolean;
+	}
+) {
+	const themeIds = [...new Set(input.themeIds.filter(Boolean))];
+	const [validThemes, validSouler] = await Promise.all([
+		themeIds.length
+			? db.query.themes.findMany({
+					where: inArray(themes.id, themeIds),
+					columns: { id: true },
+					with: { translations: { columns: { lang: true } } }
+				})
+			: [],
+		input.soulerId
+			? db.query.soulers.findFirst({
+					where: eq(soulers.id, input.soulerId),
+					columns: { id: true, checked: true },
+					with: { translations: { columns: { lang: true } } }
+				})
+			: null
+	]);
+	if (validThemes.length !== themeIds.length) throw new SubmissionError('包含无效的正式主题。');
+	if (input.soulerId && !validSouler) throw new SubmissionError('所选相关人物不存在。');
+	if (
+		validThemes.some((theme) => {
+			const languages = new Set(theme.translations.map((translation) => translation.lang));
+			return !REQUIRED_CONTENT_LANGUAGES.every((language) => languages.has(language));
+		})
+	) {
+		throw new SubmissionError('所选正式主题需要先补齐简体中文和英文内容。');
+	}
+	if (validSouler) {
+		const languages = new Set(validSouler.translations.map((translation) => translation.lang));
+		if (
+			!validSouler.checked ||
+			!REQUIRED_CONTENT_LANGUAGES.every((language) => languages.has(language))
+		) {
+			throw new SubmissionError('所选相关人物需要先确认并补齐简体中文和英文内容。');
+		}
+	}
+
+	const previousMedia = await db.transaction(async (tx) => {
+		const submission = await tx.query.folioSubmissions.findFirst({
+			where: eq(folioSubmissions.id, id),
+			with: { translations: true, themes: true }
+		});
+		if (!submission || submission.status !== 'submitted') {
+			throw new SubmissionError('投稿已不在待审核状态，请刷新后重试。', 409);
+		}
+		if (!submission.imageLandscape) throw new SubmissionError('投稿缺少横版图片。');
+		if (!submission.themes.length || !submission.translations.length) {
+			throw new SubmissionError('投稿内容不完整，无法通过。');
+		}
+		if (!submission.translations.some((item) => item.lang === submission.currentLanguage)) {
+			throw new SubmissionError('投稿缺少当前语言内容。');
+		}
+
+		const formalMedia =
+			(await tx.query.folios.findFirst({
+				where: eq(folios.id, id),
+				columns: { imageLandscape: true, imagePortrait: true, bgm: true }
+			})) ?? null;
+
+		const claimed = await tx
+			.update(folioSubmissions)
+			.set({
+				status: 'approved',
+				publishOnApproval: input.publishOnApproval,
+				reviewMessage: input.reviewMessage.trim() || null,
+				reviewedAt: new Date()
+			})
+			.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.status, 'submitted')))
+			.returning({ id: folioSubmissions.id });
+		if (!claimed.length) throw new SubmissionError('投稿状态已经改变，请刷新后重试。', 409);
+
+		await tx
+			.insert(folios)
+			.values({
+				id,
+				userId: submission.userId,
+				soulerId: input.soulerId,
+				imageLandscape: submission.imageLandscape,
+				imagePortrait: submission.imagePortrait,
+				bgm: submission.bgm,
+				isPublic: input.publishOnApproval
+			})
+			.onConflictDoUpdate({
+				target: folios.id,
+				set: {
+					userId: submission.userId,
+					soulerId: input.soulerId,
+					imageLandscape: submission.imageLandscape,
+					imagePortrait: submission.imagePortrait,
+					bgm: submission.bgm,
+					isPublic: input.publishOnApproval
+				}
+			});
+
+		await tx.delete(folioTranslations).where(eq(folioTranslations.folioId, id));
+		await tx.insert(folioTranslations).values(
+			submission.translations.map(({ lang, title, subtitle, introduction }) => ({
+				folioId: id,
+				lang,
+				title,
+				subtitle,
+				introduction
+			}))
+		);
+		await tx.delete(folioThemes).where(eq(folioThemes.folioId, id));
+		if (themeIds.length) {
+			await tx
+				.insert(folioThemes)
+				.values(themeIds.map((themeId, sortOrder) => ({ folioId: id, themeId, sortOrder })));
+		}
+		await tx.delete(folioPrompts).where(eq(folioPrompts.folioId, id));
+		await tx.insert(folioPrompts).values({
+			folioId: id,
+			direction: submission.direction,
+			rules: submission.rules,
+			version: 1,
+			isActive: true
+		});
+		return formalMedia;
+	});
+
+	if (previousMedia) {
+		await cleanupUnreferenced(bucket, [
+			previousMedia.imageLandscape,
+			previousMedia.imagePortrait,
+			previousMedia.bgm
+		]);
+	}
+}

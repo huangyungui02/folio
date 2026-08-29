@@ -8,7 +8,7 @@
 	import type { LayoutData } from './$types';
 	import { setAppShellContext } from './app-shell-context.svelte';
 
-	type NavItemId = 'explore' | 'bookmarks' | 'history' | 'account';
+	type NavItemId = 'explore' | 'bookmarks' | 'history' | 'submissions' | 'account';
 
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();
 	let authOpen = $state(page.url.searchParams.get('auth') === 'sign-in');
@@ -16,11 +16,14 @@
 	function activeNavItem(routeId: string | null): NavItemId {
 		if (routeId === '/(app)/bookmarks') return 'bookmarks';
 		if (routeId === '/(app)/history') return 'history';
+		if (routeId === '/(app)/submissions') return 'submissions';
 		if (routeId === '/(app)/account') return 'account';
 		return 'explore';
 	}
 
-	function pendingAppPage(routeId: string | null | undefined): NavItemId | null {
+	function pendingAppPage(
+		routeId: string | null | undefined
+	): Exclude<NavItemId, 'submissions'> | null {
 		if (routeId === '/(app)') return 'explore';
 		if (routeId === '/(app)/bookmarks') return 'bookmarks';
 		if (routeId === '/(app)/history') return 'history';

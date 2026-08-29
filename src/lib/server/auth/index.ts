@@ -9,7 +9,7 @@ import { db } from '$lib/server/db';
 import { sendSignInCode } from '$lib/server/email/service';
 
 const AUTH_HOSTS = ['folio.echoversa.com', 'dev-folio.brucehuang9909.workers.dev', 'localhost:*'];
-const DEFAULT_USER_NAME = 'Anonymous';
+const DEFAULT_USER_NAME = 'Unknown';
 
 export function getAuth() {
 	return betterAuth({

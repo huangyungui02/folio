@@ -80,6 +80,7 @@ export const folios = pgTable(
 	'folios',
 	{
 		id: uuid('id').defaultRandom().primaryKey(),
+		userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
 		soulerId: uuid('souler_id').references(() => soulers.id, { onDelete: 'set null' }),
 		imageLandscape: text('image_landscape'),
 		imagePortrait: text('image_portrait'),
@@ -90,6 +91,7 @@ export const folios = pgTable(
 		updatedAt
 	},
 	(table) => [
+		index('idx_folios_user_id').on(table.userId),
 		index('idx_folios_souler_id').on(table.soulerId),
 		index('idx_folios_public_featured_created_at')
 			.on(table.featured, table.createdAt)
@@ -106,8 +108,8 @@ export const folioTranslations = pgTable(
 			.references(() => folios.id, { onDelete: 'cascade' }),
 		lang: varchar('lang', { length: 16 }).$type<ContentLanguage>().notNull(),
 		title: varchar('title', { length: 128 }).notNull(),
-		subtitle: text('subtitle'),
-		introduction: text('introduction'),
+		subtitle: text('subtitle').notNull(),
+		introduction: text('introduction').notNull(),
 		createdAt,
 		updatedAt
 	},
@@ -261,6 +263,7 @@ export const soulerTranslationsRelations = relations(soulerTranslations, ({ one 
 }));
 
 export const foliosRelations = relations(folios, ({ one, many }) => ({
+	user: one(users, { fields: [folios.userId], references: [users.id] }),
 	souler: one(soulers, { fields: [folios.soulerId], references: [soulers.id] }),
 	translations: many(folioTranslations),
 	themes: many(folioThemes),

@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 const MEDIA_BASE_URL = 'https://media.echoversa.com';
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+export const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
+
+export class MediaValidationError extends Error {}
 
 const imageTypes = {
 	'image/jpeg': 'jpg',
@@ -35,8 +38,34 @@ const mediaKeySchema = z
 		/^(?:soulers|folios|users)\/[A-Za-z0-9-]+\/[A-Za-z0-9-]+\.(?:jpg|png|webp|mp3|m4a|ogg|wav|webm)$/
 	);
 const uploadSchema = z.object({
-	file: z.instanceof(File).refine((file) => file.size > 0, 'The uploaded file is empty')
+	file: z.instanceof(File).refine((file) => file.size > 0, '上传的文件不能为空。')
 });
+
+function matches(bytes: Uint8Array, signature: number[], offset = 0) {
+	return signature.every((byte, index) => bytes[offset + index] === byte);
+}
+
+async function hasExpectedSignature(file: File, contentType: string) {
+	const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+	if (contentType === 'image/jpeg') return matches(bytes, [0xff, 0xd8, 0xff]);
+	if (contentType === 'image/png')
+		return matches(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+	if (contentType === 'image/webp')
+		return matches(bytes, [0x52, 0x49, 0x46, 0x46]) && matches(bytes, [0x57, 0x45, 0x42, 0x50], 8);
+	if (contentType === 'audio/ogg') return matches(bytes, [0x4f, 0x67, 0x67, 0x53]);
+	if (contentType === 'audio/wav' || contentType === 'audio/x-wav')
+		return matches(bytes, [0x52, 0x49, 0x46, 0x46]) && matches(bytes, [0x57, 0x41, 0x56, 0x45], 8);
+	if (contentType === 'audio/webm') return matches(bytes, [0x1a, 0x45, 0xdf, 0xa3]);
+	if (contentType === 'audio/mp4' || contentType === 'audio/x-m4a')
+		return matches(bytes, [0x66, 0x74, 0x79, 0x70], 4);
+	if (contentType === 'audio/mpeg' || contentType === 'audio/mp3') {
+		return (
+			matches(bytes, [0x49, 0x44, 0x33]) ||
+			(bytes[0] === 0xff && bytes[1] !== undefined && (bytes[1] & 0xe0) === 0xe0)
+		);
+	}
+	return false;
+}
 
 export function originalMediaUrl(key: string | null | undefined) {
 	if (!key) return null;
@@ -58,17 +87,30 @@ export function userAvatarUrl(value: string | null | undefined) {
 }
 
 export async function uploadMedia(bucket: R2Bucket, kind: MediaKind, entityId: string, file: File) {
-	const upload = uploadSchema.parse({ file });
+	const parsed = uploadSchema.safeParse({ file });
+	if (!parsed.success) {
+		throw new MediaValidationError(parsed.error.issues[0]?.message ?? '媒体文件无效。');
+	}
+	const upload = parsed.data;
+	if (
+		(kind === 'cover' || kind === 'background' || kind === 'bgm') &&
+		upload.file.size >= MAX_MEDIA_BYTES
+	) {
+		throw new MediaValidationError('上传文件必须严格小于 5 MB。');
+	}
 	const contentType = upload.file.type.toLowerCase();
 	const definition = mediaKinds[kind];
 	const extension = definition.types[contentType as keyof typeof definition.types];
 
 	if (!extension) {
-		throw new Error(
+		throw new MediaValidationError(
 			kind === 'bgm'
-				? 'Only MP3, M4A, OGG, WAV, and WebM audio files are supported'
-				: 'Only PNG, JPEG, and WebP images are supported'
+				? '仅支持 MP3、M4A、OGG、WAV 和 WebM 音频。'
+				: '仅支持 PNG、JPEG 和 WebP 图片。'
 		);
+	}
+	if (!(await hasExpectedSignature(upload.file, contentType))) {
+		throw new MediaValidationError('文件内容与声明的媒体类型不一致。');
 	}
 	const key = `${definition.prefix}/${entityId}/${crypto.randomUUID()}.${extension}`;
 

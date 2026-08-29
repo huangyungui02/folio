@@ -4,11 +4,12 @@
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import Compass from '@lucide/svelte/icons/compass';
 	import History from '@lucide/svelte/icons/history';
+	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
 	import UserRound from '@lucide/svelte/icons/user-round';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 
-	type NavItemId = 'explore' | 'bookmarks' | 'history' | 'account';
+	type NavItemId = 'explore' | 'bookmarks' | 'history' | 'submissions' | 'account';
 
 	let {
 		active,
@@ -24,6 +25,12 @@
 		{ id: 'explore' as const, label: m.nav_explore(), icon: Compass, href: '/' },
 		{ id: 'bookmarks' as const, label: m.nav_bookmarks(), icon: Bookmark, href: '/bookmarks' },
 		{ id: 'history' as const, label: m.nav_history(), icon: History, href: '/history' },
+		{
+			id: 'submissions' as const,
+			label: m.nav_submissions(),
+			icon: FilePenLine,
+			href: '/submissions'
+		},
 		{ id: 'account' as const, label: m.nav_my(), icon: UserRound, href: '/account' }
 	];
 
@@ -48,7 +55,7 @@
 		{#each navItems as item (item.id)}
 			{@const Icon = item.icon}
 			{@const isActive = active === item.id}
-			{#if (item.id === 'bookmarks' || item.id === 'history') && !user}
+			{#if (item.id === 'bookmarks' || item.id === 'history' || item.id === 'submissions') && !user}
 				<button
 					type="button"
 					class={itemClasses(isActive)}

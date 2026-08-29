@@ -5,6 +5,7 @@
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import Compass from '@lucide/svelte/icons/compass';
 	import History from '@lucide/svelte/icons/history';
+	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import * as Avatar from '$lib/components/ui/avatar';
@@ -17,7 +18,7 @@
 		onunauthenticated
 	}: {
 		user: { email: string; name: string; image?: string | null } | null;
-		active: 'explore' | 'bookmarks' | 'history' | 'account';
+		active: 'explore' | 'bookmarks' | 'history' | 'submissions' | 'account';
 		onunauthenticated: () => void;
 	} = $props();
 
@@ -26,7 +27,13 @@
 	const navItems = [
 		{ id: 'explore' as const, label: m.nav_explore(), icon: Compass, href: '/' },
 		{ id: 'bookmarks' as const, label: m.nav_bookmarks(), icon: Bookmark, href: '/bookmarks' },
-		{ id: 'history' as const, label: m.nav_history(), icon: History, href: '/history' }
+		{ id: 'history' as const, label: m.nav_history(), icon: History, href: '/history' },
+		{
+			id: 'submissions' as const,
+			label: m.nav_submissions(),
+			icon: FilePenLine,
+			href: '/submissions'
+		}
 	];
 </script>
 
@@ -55,7 +62,7 @@
 					? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
 					: 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground'
 			]}
-			{#if (item.id === 'bookmarks' || item.id === 'history') && !user}
+			{#if (item.id === 'bookmarks' || item.id === 'history' || item.id === 'submissions') && !user}
 				<button type="button" class={classes} onclick={onunauthenticated}>
 					<Icon strokeWidth={1.7} />
 					<span>{item.label}</span>
