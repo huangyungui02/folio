@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dev } from '$app/environment';
 
 const MEDIA_BASE_URL = 'https://media.echoversa.com';
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
@@ -69,6 +70,11 @@ async function hasExpectedSignature(file: File, contentType: string) {
 
 export function originalMediaUrl(key: string | null | undefined) {
 	if (!key) return null;
+	const parsedKey = mediaKeySchema.parse(key);
+	return dev ? `/media/${parsedKey}` : productionMediaUrl(parsedKey);
+}
+
+export function productionMediaUrl(key: string) {
 	return `${MEDIA_BASE_URL}/${mediaKeySchema.parse(key)}`;
 }
 
@@ -80,7 +86,7 @@ export function storedMediaKey(value: string | null | undefined) {
 export function userAvatarUrl(value: string | null | undefined) {
 	if (!value) return null;
 	const key = storedMediaKey(value);
-	if (key) return `${MEDIA_BASE_URL}/${key}`;
+	if (key) return originalMediaUrl(key);
 	if (!URL.canParse(value)) return null;
 	const url = new URL(value);
 	return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
