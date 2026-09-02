@@ -342,6 +342,39 @@ export async function setOwnedFolioPublication(userId: string, id: string, isPub
 	if (!updated.length) throw new SubmissionError('未找到可操作的正式 Folio。', 404);
 }
 
+export async function deleteUserSubmission(bucket: R2Bucket, userId: string, id: string) {
+	const media = await db.transaction(async (tx) => {
+		const submission = await tx.query.folioSubmissions.findFirst({
+			where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)),
+			columns: { imageLandscape: true, imagePortrait: true, bgm: true }
+		});
+		if (!submission) throw new SubmissionError('未找到投稿。', 404);
+
+		const formal = await tx.query.folios.findFirst({
+			where: eq(folios.id, id),
+			columns: { imageLandscape: true, imagePortrait: true, bgm: true }
+		});
+
+		if (formal) await tx.delete(folios).where(eq(folios.id, id));
+		const deleted = await tx
+			.delete(folioSubmissions)
+			.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)))
+			.returning({ id: folioSubmissions.id });
+		if (!deleted.length) throw new SubmissionError('投稿状态已经改变，请刷新后重试。', 409);
+
+		return [
+			submission.imageLandscape,
+			submission.imagePortrait,
+			submission.bgm,
+			formal?.imageLandscape,
+			formal?.imagePortrait,
+			formal?.bgm
+		];
+	});
+
+	await cleanupUnreferenced(bucket, [...new Set(media)]);
+}
+
 export async function getAdminSubmissions() {
 	const rows = await db.query.folioSubmissions.findMany({
 		where: eq(folioSubmissions.status, 'submitted'),

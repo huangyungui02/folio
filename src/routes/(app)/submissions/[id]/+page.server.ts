@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import {
+	deleteUserSubmission,
 	getUserSubmission,
 	saveSubmissionDraft,
 	setOwnedFolioPublication,
@@ -79,5 +80,14 @@ export const actions: Actions = {
 		} catch (error) {
 			return submissionActionFailure(error, 'publication');
 		}
+	},
+	delete: async (event) => {
+		const user = requireSubmissionUser(event);
+		try {
+			await deleteUserSubmission(submissionBucket(event), user.id, event.params.id);
+		} catch (error) {
+			return submissionActionFailure(error, 'delete');
+		}
+		redirect(303, '/submissions');
 	}
 };

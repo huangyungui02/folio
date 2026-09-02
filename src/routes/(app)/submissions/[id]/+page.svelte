@@ -5,6 +5,7 @@
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
 	import Send from '@lucide/svelte/icons/send';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { toast } from 'svelte-sonner';
 	import { untrack } from 'svelte';
 	import type { SubmitFunction } from '@sveltejs/kit';
@@ -13,6 +14,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
+	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
 	import { NativeSelect } from '$lib/components/ui/native-select';
@@ -26,6 +28,7 @@
 	let stage = $state(untrack(() => (data.submission.imageLandscapeUrl ? 4 : 2)));
 	let selectedLanguage = $state<ContentLanguage>(untrack(() => data.submission.currentLanguage));
 	let currentLanguage = $state<ContentLanguage>(untrack(() => data.submission.currentLanguage));
+	let deleteDialogOpen = $state(false);
 
 	const statusLabel = {
 		draft: '草稿',
@@ -90,8 +93,8 @@
 				{/if}
 			</div>
 
-			{#if data.submission.status === 'approved'}
-				<div class="flex flex-wrap gap-2">
+			<div class="flex flex-wrap gap-2">
+				{#if data.submission.status === 'approved'}
 					<form method="POST" action="?/publication" use:enhance={saveWithToast}>
 						<input
 							name="public"
@@ -107,13 +110,39 @@
 							><FilePenLine data-icon="inline-start" />再次编辑</Button
 						>
 					</form>
-				</div>
-			{:else if data.submission.status === 'rejected'}
-				<form method="POST" action="?/edit" use:enhance={saveWithToast}>
-					<Button type="submit"><FilePenLine data-icon="inline-start" />修改投稿</Button>
-				</form>
-			{/if}
+				{:else if data.submission.status === 'rejected'}
+					<form method="POST" action="?/edit" use:enhance={saveWithToast}>
+						<Button type="submit"><FilePenLine data-icon="inline-start" />修改投稿</Button>
+					</form>
+				{/if}
+				<Button variant="destructive" onclick={() => (deleteDialogOpen = true)}>
+					<Trash2 data-icon="inline-start" />删除
+				</Button>
+			</div>
 		</header>
+
+		<Dialog.Root bind:open={deleteDialogOpen}>
+			<Dialog.Content class="sm:max-w-sm" closeLabel="关闭">
+				<Dialog.Header>
+					<Dialog.Title>删除这篇投稿？</Dialog.Title>
+					<Dialog.Description>
+						{#if data.submission.folio}
+							这将同时删除已创建的正式 Folio 及其相关记录。此操作无法撤销。
+						{:else}
+							这将删除当前草稿及已上传的媒体。此操作无法撤销。
+						{/if}
+					</Dialog.Description>
+				</Dialog.Header>
+				<Dialog.Footer>
+					<Button type="button" variant="outline" onclick={() => (deleteDialogOpen = false)}>
+						取消
+					</Button>
+					<form method="POST" action="?/delete">
+						<Button type="submit" variant="destructive">确认删除</Button>
+					</form>
+				</Dialog.Footer>
+			</Dialog.Content>
+		</Dialog.Root>
 
 		{#if data.submission.status === 'draft'}
 			<form
