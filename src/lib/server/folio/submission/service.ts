@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+	CONTENT_LANGUAGES,
 	contentLanguageSchema,
 	REQUIRED_CONTENT_LANGUAGES,
 	type ContentLanguage
@@ -15,7 +16,7 @@ import {
 	themes
 } from '$lib/server/folio/schema';
 import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/media';
-import { folioSubmissions, folioSubmissionThemes, folioSubmissionTranslations } from './schema';
+import { folioSubmissions, type FolioSubmissionTranslations } from './schema';
 
 export class SubmissionError extends Error {
 	constructor(
@@ -53,12 +54,7 @@ export type DraftInput = {
 	removeImagePortrait: boolean;
 	removeBgm: boolean;
 	themes: string[];
-	translations: Array<{
-		lang: ContentLanguage;
-		title: string;
-		subtitle: string;
-		introduction: string;
-	}>;
+	translations: DraftTranslation[];
 };
 
 export type SubmissionFiles = {
@@ -88,7 +84,7 @@ function normalizeDraft(input: DraftInput) {
 	const currentLanguage = contentLanguageSchema.safeParse(input.currentLanguage);
 	if (!currentLanguage.success) throw new SubmissionError('内容语言无效。');
 
-	const translations: DraftTranslation[] = [];
+	const translations: FolioSubmissionTranslations = {};
 	for (const value of input.translations) {
 		const fields = [value.title.trim(), value.subtitle.trim(), value.introduction.trim()];
 		if (fields.every((field) => !field)) continue;
@@ -97,9 +93,10 @@ function normalizeDraft(input: DraftInput) {
 		}
 		const parsed = translationSchema.safeParse(value);
 		if (!parsed.success) throw new SubmissionError('语言内容过长或格式不正确。');
-		translations.push(parsed.data);
+		const { lang, ...translation } = parsed.data;
+		translations[lang] = translation;
 	}
-	if (!translations.some((translation) => translation.lang === currentLanguage.data)) {
+	if (!translations[currentLanguage.data]) {
 		throw new SubmissionError('请完整填写当前语言的标题、副标题和简介。');
 	}
 	const normalizedThemes = normalizeThemes(input.themes);
@@ -139,8 +136,6 @@ export async function getUserSubmissions(userId: string) {
 	const rows = await db.query.folioSubmissions.findMany({
 		where: eq(folioSubmissions.userId, userId),
 		with: {
-			translations: true,
-			themes: { orderBy: [folioSubmissionThemes.sortOrder] },
 			folio: { columns: { isPublic: true } }
 		},
 		orderBy: [desc(folioSubmissions.updatedAt)]
@@ -152,8 +147,6 @@ export async function getUserSubmission(userId: string, id: string) {
 	const row = await db.query.folioSubmissions.findFirst({
 		where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)),
 		with: {
-			translations: true,
-			themes: { orderBy: [folioSubmissionThemes.sortOrder] },
 			folio: { columns: { isPublic: true } }
 		}
 	});
@@ -162,23 +155,20 @@ export async function getUserSubmission(userId: string, id: string) {
 
 export async function createSubmission(userId: string, input: DraftInput) {
 	const draft = normalizeDraft(input);
-	return db.transaction(async (tx) => {
-		const [{ id }] = await tx
-			.insert(folioSubmissions)
-			.values({
-				userId,
-				currentLanguage: draft.currentLanguage,
-				direction: draft.direction,
-				rules: draft.rules,
-				relatedPerson: draft.relatedPerson,
-				publishOnApproval: draft.publishOnApproval
-			})
-			.returning({ id: folioSubmissions.id });
-		await tx
-			.insert(folioSubmissionTranslations)
-			.values(draft.translations.map((translation) => ({ submissionId: id, ...translation })));
-		return id;
-	});
+	const [{ id }] = await db
+		.insert(folioSubmissions)
+		.values({
+			userId,
+			currentLanguage: draft.currentLanguage,
+			translations: draft.translations,
+			themes: draft.themes,
+			direction: draft.direction,
+			rules: draft.rules,
+			relatedPerson: draft.relatedPerson,
+			publishOnApproval: draft.publishOnApproval
+		})
+		.returning({ id: folioSubmissions.id });
+	return id;
 }
 
 async function isMediaReferenced(key: string) {
@@ -251,6 +241,8 @@ export async function saveSubmissionDraft(
 				.update(folioSubmissions)
 				.set({
 					currentLanguage: draft.currentLanguage,
+					translations: draft.translations,
+					themes: draft.themes,
 					direction: draft.direction,
 					rules: draft.rules,
 					relatedPerson: draft.relatedPerson,
@@ -263,21 +255,6 @@ export async function saveSubmissionDraft(
 					...(!uploads.bgm && draft.removeBgm ? { bgm: null } : {})
 				})
 				.where(eq(folioSubmissions.id, id));
-
-			await tx
-				.delete(folioSubmissionTranslations)
-				.where(eq(folioSubmissionTranslations.submissionId, id));
-			if (draft.translations.length) {
-				await tx
-					.insert(folioSubmissionTranslations)
-					.values(draft.translations.map((translation) => ({ submissionId: id, ...translation })));
-			}
-			await tx.delete(folioSubmissionThemes).where(eq(folioSubmissionThemes.submissionId, id));
-			if (draft.themes.length) {
-				await tx
-					.insert(folioSubmissionThemes)
-					.values(draft.themes.map((name, sortOrder) => ({ submissionId: id, name, sortOrder })));
-			}
 		});
 	} catch (error) {
 		await Promise.allSettled(Object.values(uploads).map((key) => deleteMedia(bucket, key)));
@@ -306,16 +283,13 @@ export async function saveSubmissionDraft(
 export async function submitForReview(userId: string, id: string) {
 	return db.transaction(async (tx) => {
 		const submission = await tx.query.folioSubmissions.findFirst({
-			where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)),
-			with: { translations: true, themes: true }
+			where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
 		});
 		if (!submission) throw new SubmissionError('未找到投稿。', 404);
 		if (submission.status !== 'draft' && submission.status !== 'rejected') {
 			throw new SubmissionError('只有草稿或被拒绝的投稿可以提交。', 409);
 		}
-		const current = submission.translations.find(
-			(translation) => translation.lang === submission.currentLanguage
-		);
+		const current = submission.translations[submission.currentLanguage];
 		if (!current) throw new SubmissionError('请完整填写当前语言的标题、副标题和简介。');
 		if (submission.themes.length < 1 || submission.themes.length > 3) {
 			throw new SubmissionError('请填写一到三个主题词。');
@@ -373,8 +347,6 @@ export async function getAdminSubmissions() {
 		where: eq(folioSubmissions.status, 'submitted'),
 		with: {
 			user: { columns: { id: true, name: true, email: true } },
-			translations: true,
-			themes: { orderBy: [folioSubmissionThemes.sortOrder] },
 			folio: {
 				columns: { isPublic: true, soulerId: true },
 				with: { themes: { columns: { themeId: true } } }
@@ -445,17 +417,16 @@ export async function approveSubmission(
 
 	const previousMedia = await db.transaction(async (tx) => {
 		const submission = await tx.query.folioSubmissions.findFirst({
-			where: eq(folioSubmissions.id, id),
-			with: { translations: true, themes: true }
+			where: eq(folioSubmissions.id, id)
 		});
 		if (!submission || submission.status !== 'submitted') {
 			throw new SubmissionError('投稿已不在待审核状态，请刷新后重试。', 409);
 		}
 		if (!submission.imageLandscape) throw new SubmissionError('投稿缺少 4:3 图片。');
-		if (!submission.themes.length || !submission.translations.length) {
+		if (!submission.themes.length || !Object.keys(submission.translations).length) {
 			throw new SubmissionError('投稿内容不完整，无法通过。');
 		}
-		if (!submission.translations.some((item) => item.lang === submission.currentLanguage)) {
+		if (!submission.translations[submission.currentLanguage]) {
 			throw new SubmissionError('投稿缺少当前语言内容。');
 		}
 
@@ -502,13 +473,10 @@ export async function approveSubmission(
 
 		await tx.delete(folioTranslations).where(eq(folioTranslations.folioId, id));
 		await tx.insert(folioTranslations).values(
-			submission.translations.map(({ lang, title, subtitle, introduction }) => ({
-				folioId: id,
-				lang,
-				title,
-				subtitle,
-				introduction
-			}))
+			CONTENT_LANGUAGES.flatMap((lang) => {
+				const translation = submission.translations[lang];
+				return translation ? [{ folioId: id, lang, ...translation }] : [];
+			})
 		);
 		await tx.delete(folioThemes).where(eq(folioThemes.folioId, id));
 		if (themeIds.length) {

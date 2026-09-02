@@ -9,7 +9,6 @@
 	import { localeNames } from '$lib/language';
 
 	type Translation = {
-		lang: ContentLanguage;
 		title: string;
 		subtitle: string;
 		introduction: string;
@@ -24,8 +23,8 @@
 		imageLandscapeUrl: string | null;
 		imagePortraitUrl: string | null;
 		bgmUrl: string | null;
-		translations: Translation[];
-		themes: Array<{ name: string }>;
+		translations: Partial<Record<ContentLanguage, Translation>>;
+		themes: string[];
 	};
 
 	let {
@@ -36,8 +35,7 @@
 		editable?: boolean;
 	} = $props();
 
-	const translation = (lang: ContentLanguage) =>
-		submission.translations.find((item) => item.lang === lang);
+	const translation = (lang: ContentLanguage) => submission.translations[lang];
 	let selectedLanguage = $derived(submission.currentLanguage);
 	let selectedCurrentLanguage = $derived(submission.currentLanguage);
 </script>
@@ -109,7 +107,7 @@
 		{/each}
 	</Tabs.Root>
 
-	<div class="grid gap-6 md:grid-cols-2">
+	<div class="flex flex-col gap-6">
 		<Field.Field>
 			<Field.FieldLabel for="submission-direction">行为引导（可选）</Field.FieldLabel>
 			<Textarea
@@ -144,7 +142,7 @@
 					<Input
 						id={`submission-theme-${index}`}
 						name="theme_names"
-						value={submission.themes[index]?.name ?? ''}
+						value={submission.themes[index] ?? ''}
 						maxlength={128}
 						readonly={!editable}
 					/>

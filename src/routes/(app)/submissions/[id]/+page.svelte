@@ -35,12 +35,12 @@
 	} as const;
 
 	const currentTranslation = $derived(
-		data.submission.translations.find((item) => item.lang === data.submission.currentLanguage) ??
-			data.submission.translations[0]
+		data.submission.translations[data.submission.currentLanguage] ??
+			Object.values(data.submission.translations)[0]
 	);
 
 	function translation(lang: ContentLanguage) {
-		return data.submission.translations.find((item) => item.lang === lang);
+		return data.submission.translations[lang];
 	}
 
 	function selectCurrentLanguage(event: Event) {
@@ -114,16 +114,6 @@
 				</form>
 			{/if}
 		</header>
-
-		{#if data.submission.reviewMessage}
-			<Alert.Root
-				class="mb-8"
-				variant={data.submission.status === 'rejected' ? 'destructive' : 'default'}
-			>
-				<Alert.Title>审核意见</Alert.Title>
-				<Alert.Description>{data.submission.reviewMessage}</Alert.Description>
-			</Alert.Root>
-		{/if}
 
 		{#if data.submission.status === 'draft'}
 			<form
@@ -224,7 +214,7 @@
 								</p>
 							</div>
 						</div>
-						<div class="grid gap-6 md:grid-cols-2">
+						<div class="flex flex-col gap-6">
 							<Field.Field>
 								<Field.FieldLabel for="submission-direction">行为引导（可选）</Field.FieldLabel>
 								<Textarea
@@ -270,6 +260,23 @@
 						</div>
 						<div class="grid gap-6 md:grid-cols-2">
 							<Field.Field>
+								<Field.FieldLabel for="submission-landscape">4:3 图片（必填）</Field.FieldLabel>
+								<Input
+									id="submission-landscape"
+									name="image_landscape_file"
+									type="file"
+									accept="image/png,image/jpeg,image/webp"
+									required={!data.submission.imageLandscapeUrl}
+								/>
+								{#if data.submission.imageLandscapeUrl}
+									<img
+										class="aspect-[4/3] w-40 rounded-lg object-cover"
+										src={data.submission.imageLandscapeUrl}
+										alt="当前 4:3 投稿图片"
+									/>
+								{/if}
+							</Field.Field>
+							<Field.Field>
 								<Field.FieldLabel for="submission-portrait">3:4 图片（可选）</Field.FieldLabel>
 								<Input
 									id="submission-portrait"
@@ -289,23 +296,6 @@
 											>移除当前 3:4 图片</Field.FieldLabel
 										>
 									</Field.Field>
-								{/if}
-							</Field.Field>
-							<Field.Field>
-								<Field.FieldLabel for="submission-landscape">4:3 图片（必填）</Field.FieldLabel>
-								<Input
-									id="submission-landscape"
-									name="image_landscape_file"
-									type="file"
-									accept="image/png,image/jpeg,image/webp"
-									required={!data.submission.imageLandscapeUrl}
-								/>
-								{#if data.submission.imageLandscapeUrl}
-									<img
-										class="aspect-[4/3] w-40 rounded-lg object-cover"
-										src={data.submission.imageLandscapeUrl}
-										alt="当前 4:3 投稿图片"
-									/>
 								{/if}
 							</Field.Field>
 							<Field.Field class="md:col-span-2">
@@ -363,7 +353,7 @@
 											<Input
 												id={`submission-theme-${index}`}
 												name="theme_names"
-												value={data.submission.themes[index]?.name ?? ''}
+												value={data.submission.themes[index] ?? ''}
 												maxlength={128}
 												required={index === 0}
 											/>
@@ -399,10 +389,10 @@
 						</Field.FieldGroup>
 					</section>
 				{:else}
-					{#each data.submission.themes as theme (theme.name)}<input
+					{#each data.submission.themes as theme (theme)}<input
 							type="hidden"
 							name="theme_names"
-							value={theme.name}
+							value={theme}
 						/>{/each}
 					<input type="hidden" name="related_person" value={data.submission.relatedPerson ?? ''} />
 					{#if data.submission.publishOnApproval}<input
@@ -425,6 +415,16 @@
 			<div class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
 				<FolioSubmissionFields submission={data.submission} editable={false} />
 			</div>
+		{/if}
+
+		{#if data.submission.reviewMessage}
+			<Alert.Root
+				class="mt-8"
+				variant={data.submission.status === 'rejected' ? 'destructive' : 'default'}
+			>
+				<Alert.Title>审核意见</Alert.Title>
+				<Alert.Description>{data.submission.reviewMessage}</Alert.Description>
+			</Alert.Root>
 		{/if}
 	</div>
 </section>

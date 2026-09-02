@@ -28,8 +28,8 @@
 
 	function translation(submission: PageData['submissions'][number]) {
 		return (
-			submission.translations.find((item) => item.lang === submission.currentLanguage) ??
-			submission.translations[0]
+			submission.translations[submission.currentLanguage] ??
+			Object.values(submission.translations)[0]
 		);
 	}
 
@@ -43,7 +43,6 @@
 		}
 		return relativeTimeFormatter.format(Math.round(amount), relativeTimeUnits[unit]);
 	}
-
 </script>
 
 <svelte:head>

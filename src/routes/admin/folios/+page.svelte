@@ -29,8 +29,8 @@
 	} as const;
 
 	const title = (submission: PageData['submissions'][number]) =>
-		submission.translations.find((item) => item.lang === submission.currentLanguage)?.title ??
-		submission.translations[0]?.title ??
+		submission.translations[submission.currentLanguage]?.title ??
+		Object.values(submission.translations)[0]?.title ??
 		'未命名 Folio';
 
 	const themeName = (theme: PageData['themes'][number]) =>
@@ -136,7 +136,7 @@
 							<Alert.Root>
 								<Alert.Title>投稿参考</Alert.Title>
 								<Alert.Description>
-									主题：{submission.themes.map((theme) => theme.name).join('、') || '未填写'}<br />
+									主题：{submission.themes.join('、') || '未填写'}<br />
 									相关人物：{submission.relatedPerson || '未填写'}
 								</Alert.Description>
 							</Alert.Root>
