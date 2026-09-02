@@ -1,0 +1,83 @@
+import { redirect } from '@sveltejs/kit';
+import {
+	getUserSubmission,
+	saveSubmissionDraft,
+	setOwnedFolioPublication,
+	startEditing,
+	submitForReview
+} from '$lib/server/folio/submission/service';
+import type { Actions, PageServerLoad } from './$types';
+import {
+	formFile,
+	formValue,
+	requireSubmissionUser,
+	submissionActionFailure,
+	submissionBucket,
+	submissionDraftInput
+} from '../form';
+
+export const load: PageServerLoad = async (event) => {
+	const user = requireSubmissionUser(event);
+	const submission = await getUserSubmission(user.id, event.params.id);
+	if (!submission) redirect(303, '/submissions');
+	return { submission };
+};
+
+async function save(event: Parameters<NonNullable<Actions['save']>>[0], submit: boolean) {
+	const user = requireSubmissionUser(event);
+	const data = await event.request.formData();
+	try {
+		await saveSubmissionDraft(
+			submissionBucket(event),
+			user.id,
+			event.params.id,
+			submissionDraftInput(data),
+			{
+				imageLandscape: formFile(data, 'image_landscape_file'),
+				imagePortrait: formFile(data, 'image_portrait_file'),
+				bgm: formFile(data, 'bgm_file')
+			}
+		);
+		if (submit) {
+			await submitForReview(user.id, event.params.id);
+			return { action: 'saveAndSubmit', success: true, message: '投稿已提交审核。' };
+		}
+		const nextStep = Number(formValue(data, 'next_step'));
+		return {
+			action: 'save',
+			success: true,
+			message: '草稿已保存。',
+			nextStep: nextStep >= 2 && nextStep <= 4 ? nextStep : undefined
+		};
+	} catch (error) {
+		return submissionActionFailure(error, submit ? 'saveAndSubmit' : 'save');
+	}
+}
+
+export const actions: Actions = {
+	save: (event) => save(event, false),
+	saveAndSubmit: (event) => save(event, true),
+	edit: async (event) => {
+		const user = requireSubmissionUser(event);
+		try {
+			await startEditing(user.id, event.params.id);
+			return { action: 'edit', success: true, message: '已进入编辑状态。' };
+		} catch (error) {
+			return submissionActionFailure(error, 'edit');
+		}
+	},
+	publication: async (event) => {
+		const user = requireSubmissionUser(event);
+		const data = await event.request.formData();
+		try {
+			await setOwnedFolioPublication(
+				user.id,
+				event.params.id,
+				formValue(data, 'public') === 'true'
+			);
+			return { action: 'publication', success: true, message: '发布状态已更新。' };
+		} catch (error) {
+			return submissionActionFailure(error, 'publication');
+		}
+	}
+};

@@ -16,7 +16,7 @@
 	function activeNavItem(routeId: string | null): NavItemId {
 		if (routeId === '/(app)/bookmarks') return 'bookmarks';
 		if (routeId === '/(app)/history') return 'history';
-		if (routeId === '/(app)/submissions') return 'submissions';
+		if (routeId?.startsWith('/(app)/submissions')) return 'submissions';
 		if (routeId === '/(app)/account') return 'account';
 		return 'explore';
 	}

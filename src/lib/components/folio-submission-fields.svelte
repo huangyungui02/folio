@@ -111,7 +111,7 @@
 
 	<div class="grid gap-6 md:grid-cols-2">
 		<Field.Field>
-			<Field.FieldLabel for="submission-direction">体验方向（可选）</Field.FieldLabel>
+			<Field.FieldLabel for="submission-direction">行为引导（可选）</Field.FieldLabel>
 			<Textarea
 				id="submission-direction"
 				name="direction"
@@ -121,7 +121,7 @@
 			/>
 		</Field.Field>
 		<Field.Field>
-			<Field.FieldLabel for="submission-rules">体验规则（可选）</Field.FieldLabel>
+			<Field.FieldLabel for="submission-rules">规则限制（可选）</Field.FieldLabel>
 			<Textarea
 				id="submission-rules"
 				name="rules"
@@ -171,7 +171,7 @@
 			<Field.FieldDescription>每个文件必须严格小于 5 MB。</Field.FieldDescription>
 			<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
 				<Field.Field>
-					<Field.FieldLabel for="submission-landscape">横版图片（提交时必填）</Field.FieldLabel>
+					<Field.FieldLabel for="submission-landscape">4:3 图片（提交时必填）</Field.FieldLabel>
 					<Input
 						id="submission-landscape"
 						name="image_landscape_file"
@@ -180,7 +180,7 @@
 					/>
 				</Field.Field>
 				<Field.Field>
-					<Field.FieldLabel for="submission-portrait">竖版图片（可选）</Field.FieldLabel>
+					<Field.FieldLabel for="submission-portrait">3:4 图片（可选）</Field.FieldLabel>
 					<Input
 						id="submission-portrait"
 						name="image_portrait_file"
@@ -206,7 +206,7 @@
 					{#if submission.imagePortraitUrl}
 						<Field.Field orientation="horizontal">
 							<Checkbox id="remove-image-portrait" name="remove_image_portrait" />
-							<Field.FieldLabel for="remove-image-portrait">移除当前竖版图片</Field.FieldLabel>
+							<Field.FieldLabel for="remove-image-portrait">移除当前 3:4 图片</Field.FieldLabel>
 						</Field.Field>
 					{/if}
 					{#if submission.bgmUrl}
@@ -224,21 +224,21 @@
 		<div class="grid gap-4 md:grid-cols-2">
 			{#if submission.imageLandscapeUrl}
 				<figure class="flex flex-col gap-2">
-					<figcaption class="text-sm text-muted-foreground">横版图片</figcaption>
+					<figcaption class="text-sm text-muted-foreground">4:3 图片</figcaption>
 					<img
 						class="max-h-64 rounded-xl object-cover"
 						src={submission.imageLandscapeUrl}
-						alt="投稿横版图片"
+						alt="投稿 4:3 图片"
 					/>
 				</figure>
 			{/if}
 			{#if submission.imagePortraitUrl}
 				<figure class="flex flex-col gap-2">
-					<figcaption class="text-sm text-muted-foreground">竖版图片</figcaption>
+					<figcaption class="text-sm text-muted-foreground">3:4 图片</figcaption>
 					<img
 						class="max-h-64 rounded-xl object-cover"
 						src={submission.imagePortraitUrl}
-						alt="投稿竖版图片"
+						alt="投稿 3:4 图片"
 					/>
 				</figure>
 			{/if}

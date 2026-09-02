@@ -160,12 +160,25 @@ export async function getUserSubmission(userId: string, id: string) {
 	return row ? withMediaUrls(row) : null;
 }
 
-export async function createSubmission(userId: string, currentLanguage: ContentLanguage) {
-	const [{ id }] = await db
-		.insert(folioSubmissions)
-		.values({ userId, currentLanguage })
-		.returning({ id: folioSubmissions.id });
-	return id;
+export async function createSubmission(userId: string, input: DraftInput) {
+	const draft = normalizeDraft(input);
+	return db.transaction(async (tx) => {
+		const [{ id }] = await tx
+			.insert(folioSubmissions)
+			.values({
+				userId,
+				currentLanguage: draft.currentLanguage,
+				direction: draft.direction,
+				rules: draft.rules,
+				relatedPerson: draft.relatedPerson,
+				publishOnApproval: draft.publishOnApproval
+			})
+			.returning({ id: folioSubmissions.id });
+		await tx
+			.insert(folioSubmissionTranslations)
+			.values(draft.translations.map((translation) => ({ submissionId: id, ...translation })));
+		return id;
+	});
 }
 
 async function isMediaReferenced(key: string) {
@@ -307,7 +320,7 @@ export async function submitForReview(userId: string, id: string) {
 		if (submission.themes.length < 1 || submission.themes.length > 3) {
 			throw new SubmissionError('请填写一到三个主题词。');
 		}
-		if (!submission.imageLandscape) throw new SubmissionError('请上传横版图片后再提交。');
+		if (!submission.imageLandscape) throw new SubmissionError('请上传 4:3 图片后再提交。');
 
 		const updated = await tx
 			.update(folioSubmissions)
@@ -357,6 +370,7 @@ export async function setOwnedFolioPublication(userId: string, id: string, isPub
 
 export async function getAdminSubmissions() {
 	const rows = await db.query.folioSubmissions.findMany({
+		where: eq(folioSubmissions.status, 'submitted'),
 		with: {
 			user: { columns: { id: true, name: true, email: true } },
 			translations: true,
@@ -437,7 +451,7 @@ export async function approveSubmission(
 		if (!submission || submission.status !== 'submitted') {
 			throw new SubmissionError('投稿已不在待审核状态，请刷新后重试。', 409);
 		}
-		if (!submission.imageLandscape) throw new SubmissionError('投稿缺少横版图片。');
+		if (!submission.imageLandscape) throw new SubmissionError('投稿缺少 4:3 图片。');
 		if (!submission.themes.length || !submission.translations.length) {
 			throw new SubmissionError('投稿内容不完整，无法通过。');
 		}
