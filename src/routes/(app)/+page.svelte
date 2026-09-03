@@ -72,8 +72,6 @@
 				>
 					{theme.label}
 				</Button>
-			{:else}
-				<p class="py-2 text-sm text-muted-foreground">{m.home_empty_themes()}</p>
 			{/each}
 		</div>
 	</section>

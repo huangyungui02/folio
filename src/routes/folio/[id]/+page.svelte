@@ -11,6 +11,7 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
+	import * as Avatar from '$lib/components/ui/avatar';
 	import { Separator } from '$lib/components/ui/separator';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Drawer from '$lib/components/ui/drawer';
@@ -98,6 +99,24 @@
 		>
 			{data.folio.title}
 		</h1>
+		{#if data.folio.author}
+			<div
+				class="animate-in fade-in slide-in-from-bottom-6 mt-5 flex items-center gap-3 text-sm text-muted-foreground duration-700 [animation-delay:75ms]"
+			>
+				<Avatar.Root class="size-9 border border-border/30 shadow-sm">
+					{#if data.folio.author.avatarUrl}
+						<Avatar.Image src={data.folio.author.avatarUrl} alt={data.folio.author.name} />
+					{/if}
+					<Avatar.Fallback class="bg-secondary font-serif text-xs">
+						{data.folio.author.initials}
+					</Avatar.Fallback>
+				</Avatar.Root>
+				<p class="font-serif tracking-wide">
+					<span class="mr-1.5 text-muted-foreground/65">{m.folio_author()}</span>
+					<span class="text-foreground/85">{data.folio.author.name}</span>
+				</p>
+			</div>
+		{/if}
 		<div
 			class="animate-in fade-in slide-in-from-bottom-6 mt-6 flex flex-wrap items-center gap-2.5 font-serif text-sm text-muted-foreground/90 duration-700 [animation-delay:100ms]"
 		>

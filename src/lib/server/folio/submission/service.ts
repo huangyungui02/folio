@@ -42,7 +42,7 @@ const translationSchema = z.object({
 
 export type DraftTranslation = z.infer<typeof translationSchema>;
 export type DraftInput = {
-	currentLanguage: ContentLanguage;
+	primaryLocale: ContentLanguage;
 	instructions: string;
 	relatedPerson: string;
 	publishOnApproval: boolean;
@@ -76,8 +76,8 @@ function normalizeThemes(values: string[]) {
 }
 
 function normalizeDraft(input: DraftInput, requireInstructions = true) {
-	const currentLanguage = contentLanguageSchema.safeParse(input.currentLanguage);
-	if (!currentLanguage.success) throw new SubmissionError('内容语言无效。');
+	const primaryLocale = contentLanguageSchema.safeParse(input.primaryLocale);
+	if (!primaryLocale.success) throw new SubmissionError('主要语言无效。');
 
 	const translations: FolioSubmissionTranslations = {};
 	for (const value of input.translations) {
@@ -91,8 +91,8 @@ function normalizeDraft(input: DraftInput, requireInstructions = true) {
 		const { lang, ...translation } = parsed.data;
 		translations[lang] = translation;
 	}
-	if (!translations[currentLanguage.data]) {
-		throw new SubmissionError('请完整填写当前语言的标题、副标题和简介。');
+	if (!translations[primaryLocale.data]) {
+		throw new SubmissionError('请完整填写主要语言的标题、副标题和简介。');
 	}
 	const normalizedThemes = normalizeThemes(input.themes);
 
@@ -106,7 +106,7 @@ function normalizeDraft(input: DraftInput, requireInstructions = true) {
 	if (!relatedPerson.success) throw new SubmissionError('相关人物不能超过 128 个字符。');
 
 	return {
-		currentLanguage: currentLanguage.data,
+		primaryLocale: primaryLocale.data,
 		instructions: instructions.data,
 		relatedPerson: relatedPerson.data,
 		publishOnApproval: input.publishOnApproval,
@@ -155,7 +155,7 @@ export async function createSubmission(userId: string, input: DraftInput) {
 		.insert(folioSubmissions)
 		.values({
 			userId,
-			currentLanguage: draft.currentLanguage,
+			primaryLocale: draft.primaryLocale,
 			translations: draft.translations,
 			themes: draft.themes,
 			instructions: draft.instructions,
@@ -213,6 +213,9 @@ export async function saveSubmissionDraft(
 	});
 	if (!existing) throw new SubmissionError('未找到投稿。', 404);
 	if (existing.status === 'submitted') throw new SubmissionError('审核中的投稿不能修改。', 409);
+	if (existing.primaryLocale !== draft.primaryLocale) {
+		throw new SubmissionError('主要语言在草稿创建后不能更改。', 409);
+	}
 
 	const uploads: Partial<Record<keyof SubmissionFiles, string>> = {};
 	try {
@@ -231,11 +234,13 @@ export async function saveSubmissionDraft(
 			});
 			if (!current) throw new SubmissionError('未找到投稿。', 404);
 			if (current.status === 'submitted') throw new SubmissionError('审核中的投稿不能修改。', 409);
+			if (current.primaryLocale !== draft.primaryLocale) {
+				throw new SubmissionError('主要语言在草稿创建后不能更改。', 409);
+			}
 
 			await tx
 				.update(folioSubmissions)
 				.set({
-					currentLanguage: draft.currentLanguage,
 					translations: draft.translations,
 					themes: draft.themes,
 					instructions: draft.instructions,
@@ -283,8 +288,8 @@ export async function submitForReview(userId: string, id: string) {
 		if (submission.status !== 'draft' && submission.status !== 'rejected') {
 			throw new SubmissionError('只有草稿或被拒绝的投稿可以提交。', 409);
 		}
-		const current = submission.translations[submission.currentLanguage];
-		if (!current) throw new SubmissionError('请完整填写当前语言的标题、副标题和简介。');
+		const primary = submission.translations[submission.primaryLocale];
+		if (!primary) throw new SubmissionError('请完整填写主要语言的标题、副标题和简介。');
 		if (submission.themes.length < 1 || submission.themes.length > 3) {
 			throw new SubmissionError('请填写一到三个主题词。');
 		}
@@ -456,8 +461,8 @@ export async function approveSubmission(
 		if (!submission.themes.length || !Object.keys(submission.translations).length) {
 			throw new SubmissionError('投稿内容不完整，无法通过。');
 		}
-		if (!submission.translations[submission.currentLanguage]) {
-			throw new SubmissionError('投稿缺少当前语言内容。');
+		if (!submission.translations[submission.primaryLocale]) {
+			throw new SubmissionError('投稿缺少主要语言内容。');
 		}
 
 		const formalMedia =
@@ -484,6 +489,7 @@ export async function approveSubmission(
 				id,
 				userId: submission.userId,
 				soulerId: input.soulerId,
+				primaryLocale: submission.primaryLocale,
 				imageLandscape: submission.imageLandscape,
 				imagePortrait: submission.imagePortrait,
 				bgm: submission.bgm,
@@ -494,6 +500,7 @@ export async function approveSubmission(
 				set: {
 					userId: submission.userId,
 					soulerId: input.soulerId,
+					primaryLocale: submission.primaryLocale,
 					imageLandscape: submission.imageLandscape,
 					imagePortrait: submission.imagePortrait,
 					bgm: submission.bgm,

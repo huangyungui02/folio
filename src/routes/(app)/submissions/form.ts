@@ -24,10 +24,10 @@ export function formFile(data: FormData, name: string) {
 }
 
 export function submissionDraftInput(data: FormData, publishOnApproval = false): DraftInput {
-	const currentLanguage = contentLanguageSchema.safeParse(formValue(data, 'current_language'));
-	if (!currentLanguage.success) throw new SubmissionError('内容语言无效。');
+	const primaryLocale = contentLanguageSchema.safeParse(formValue(data, 'primary_locale'));
+	if (!primaryLocale.success) throw new SubmissionError('主要语言无效。');
 	return {
-		currentLanguage: currentLanguage.data,
+		primaryLocale: primaryLocale.data,
 		instructions: formValue(data, 'instructions'),
 		relatedPerson: formValue(data, 'related_person'),
 		publishOnApproval: data.has('publish_on_approval')

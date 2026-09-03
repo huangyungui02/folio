@@ -29,7 +29,7 @@
 	} as const;
 
 	const title = (submission: PageData['submissions'][number]) =>
-		submission.translations[submission.currentLanguage]?.title ??
+		submission.translations[submission.primaryLocale]?.title ??
 		Object.values(submission.translations)[0]?.title ??
 		'未命名 Folio';
 

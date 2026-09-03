@@ -15,7 +15,7 @@
 	};
 
 	type Submission = {
-		currentLanguage: ContentLanguage;
+		primaryLocale: ContentLanguage;
 		instructions: string;
 		relatedPerson: string | null;
 		publishOnApproval: boolean;
@@ -35,18 +35,16 @@
 	} = $props();
 
 	const translation = (lang: ContentLanguage) => submission.translations[lang];
-	let selectedLanguage = $derived(submission.currentLanguage);
-	let selectedCurrentLanguage = $derived(submission.currentLanguage);
+	let selectedLanguage = $derived(submission.primaryLocale);
 </script>
 
 <Field.FieldGroup>
 	<Field.Field>
-		<Field.FieldLabel for="submission-current-language">当前内容语言</Field.FieldLabel>
+		<Field.FieldLabel for="submission-primary-locale">主要语言</Field.FieldLabel>
 		<NativeSelect
-			id="submission-current-language"
-			name="current_language"
-			bind:value={selectedCurrentLanguage}
-			disabled={!editable}
+			id="submission-primary-locale"
+			value={submission.primaryLocale}
+			disabled
 			class="w-full max-w-xs"
 		>
 			{#each CONTENT_LANGUAGES as lang (lang)}
@@ -54,7 +52,7 @@
 			{/each}
 		</NativeSelect>
 		<Field.FieldDescription>
-			当前语言的标题、副标题和简介必须完整填写；其他语言留空即可。
+			主要语言的标题、副标题和简介必须完整填写；其他语言留空即可。
 		</Field.FieldDescription>
 	</Field.Field>
 
@@ -75,7 +73,7 @@
 							name={`title_${lang}`}
 							value={current?.title ?? ''}
 							maxlength={128}
-							required={editable && lang === selectedCurrentLanguage}
+							required={editable && lang === submission.primaryLocale}
 							readonly={!editable}
 						/>
 					</Field.Field>
@@ -86,7 +84,7 @@
 							name={`subtitle_${lang}`}
 							value={current?.subtitle ?? ''}
 							maxlength={500}
-							required={editable && lang === selectedCurrentLanguage}
+							required={editable && lang === submission.primaryLocale}
 							readonly={!editable}
 						/>
 					</Field.Field>
@@ -97,7 +95,7 @@
 							name={`introduction_${lang}`}
 							value={current?.introduction ?? ''}
 							rows={7}
-							required={editable && lang === selectedCurrentLanguage}
+							required={editable && lang === submission.primaryLocale}
 							readonly={!editable}
 						/>
 					</Field.Field>

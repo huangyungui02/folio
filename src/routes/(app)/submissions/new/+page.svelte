@@ -16,7 +16,7 @@
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
-	let selectedLanguage = $state<ContentLanguage>(untrack(() => data.currentLanguage));
+	let primaryLocale = $state<ContentLanguage>(untrack(() => data.primaryLocale));
 
 	const createSubmission: SubmitFunction = () => {
 		return async ({ result, update }) => {
@@ -41,23 +41,24 @@
 			<p class="text-xs tracking-[0.22em] text-muted-foreground/70 uppercase">New folio</p>
 			<h1 class="mt-3 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">从文字开始</h1>
 			<p class="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-				选择写作语言，并完整填写标题、副标题与简介。点击下一步后，才会创建这份草稿。
+				选择主要语言，并完整填写该语言的标题、副标题与简介。点击下一步后，才会创建这份草稿。
 			</p>
 		</header>
 
 		<form method="POST" use:enhance={createSubmission} class="flex flex-col gap-8">
 			<Field.Field>
-				<Field.FieldLabel for="new-submission-language">内容语言</Field.FieldLabel>
+				<Field.FieldLabel for="new-submission-language">主要语言</Field.FieldLabel>
 				<NativeSelect
 					id="new-submission-language"
-					name="current_language"
-					bind:value={selectedLanguage}
+					name="primary_locale"
+					bind:value={primaryLocale}
 					class="w-full max-w-xs"
 				>
 					{#each CONTENT_LANGUAGES as lang (lang)}
 						<option value={lang}>{localeNames[lang]}</option>
 					{/each}
 				</NativeSelect>
+				<Field.FieldDescription>草稿创建后，主要语言不可更改。</Field.FieldDescription>
 			</Field.Field>
 
 			<Field.FieldGroup>
@@ -65,7 +66,7 @@
 					<Field.FieldLabel for="new-submission-title">标题</Field.FieldLabel>
 					<Input
 						id="new-submission-title"
-						name={`title_${selectedLanguage}`}
+						name={`title_${primaryLocale}`}
 						maxlength={128}
 						required
 						autofocus
@@ -75,7 +76,7 @@
 					<Field.FieldLabel for="new-submission-subtitle">副标题</Field.FieldLabel>
 					<Input
 						id="new-submission-subtitle"
-						name={`subtitle_${selectedLanguage}`}
+						name={`subtitle_${primaryLocale}`}
 						maxlength={500}
 						required
 					/>
@@ -84,7 +85,7 @@
 					<Field.FieldLabel for="new-submission-introduction">简介</Field.FieldLabel>
 					<Textarea
 						id="new-submission-introduction"
-						name={`introduction_${selectedLanguage}`}
+						name={`introduction_${primaryLocale}`}
 						rows={8}
 						required
 					/>

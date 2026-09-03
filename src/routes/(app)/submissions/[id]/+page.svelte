@@ -26,8 +26,7 @@
 
 	let { data }: { data: PageData } = $props();
 	let stage = $state(untrack(() => (data.submission.imageLandscapeUrl ? 4 : 2)));
-	let selectedLanguage = $state<ContentLanguage>(untrack(() => data.submission.currentLanguage));
-	let currentLanguage = $state<ContentLanguage>(untrack(() => data.submission.currentLanguage));
+	let selectedLanguage = $state<ContentLanguage>(untrack(() => data.submission.primaryLocale));
 	let deleteDialogOpen = $state(false);
 
 	const statusLabel = {
@@ -38,17 +37,12 @@
 	} as const;
 
 	const currentTranslation = $derived(
-		data.submission.translations[data.submission.currentLanguage] ??
+		data.submission.translations[data.submission.primaryLocale] ??
 			Object.values(data.submission.translations)[0]
 	);
 
 	function translation(lang: ContentLanguage) {
 		return data.submission.translations[lang];
-	}
-
-	function selectCurrentLanguage(event: Event) {
-		currentLanguage = (event.currentTarget as HTMLSelectElement).value as ContentLanguage;
-		selectedLanguage = currentLanguage;
 	}
 
 	const saveWithToast: SubmitFunction = ({ formElement }) => {
@@ -161,25 +155,26 @@
 						<div>
 							<h2 class="font-serif text-xl">基础内容</h2>
 							<p class="mt-1 text-sm text-muted-foreground">
-								当前语言的标题、副标题和简介均为必填。
+								主要语言的标题、副标题和简介均为必填。
 							</p>
 						</div>
 					</div>
 
 					<Field.FieldGroup>
 						<Field.Field>
-							<Field.FieldLabel for="submission-current-language">当前内容语言</Field.FieldLabel>
+							<Field.FieldLabel for="submission-primary-locale">主要语言</Field.FieldLabel>
 							<NativeSelect
-								id="submission-current-language"
-								name="current_language"
-								value={currentLanguage}
-								onchange={selectCurrentLanguage}
+								id="submission-primary-locale"
+								value={data.submission.primaryLocale}
+								disabled
 								class="w-full max-w-xs"
 							>
 								{#each CONTENT_LANGUAGES as lang (lang)}
 									<option value={lang}>{localeNames[lang]}</option>
 								{/each}
 							</NativeSelect>
+							<input type="hidden" name="primary_locale" value={data.submission.primaryLocale} />
+							<Field.FieldDescription>主要语言在草稿创建后不可更改。</Field.FieldDescription>
 						</Field.Field>
 
 						<Tabs.Root bind:value={selectedLanguage} class="w-full">
@@ -199,6 +194,7 @@
 												name={`title_${lang}`}
 												value={content?.title ?? ''}
 												maxlength={128}
+												required={lang === data.submission.primaryLocale}
 											/>
 										</Field.Field>
 										<Field.Field>
@@ -209,6 +205,7 @@
 												name={`subtitle_${lang}`}
 												value={content?.subtitle ?? ''}
 												maxlength={500}
+												required={lang === data.submission.primaryLocale}
 											/>
 										</Field.Field>
 										<Field.Field>
@@ -220,6 +217,7 @@
 												name={`introduction_${lang}`}
 												value={content?.introduction ?? ''}
 												rows={7}
+												required={lang === data.submission.primaryLocale}
 											/>
 										</Field.Field>
 									</Field.FieldGroup>

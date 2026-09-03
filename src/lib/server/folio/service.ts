@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { folios } from '$lib/server/folio/schema';
-import { originalMediaUrl } from '$lib/server/media';
+import { originalMediaUrl, userAvatarUrl } from '$lib/server/media';
 import { contentLanguageFallbacks, type ContentLanguage } from '$lib/content-language';
 
 function byLanguage<T extends { lang: string }>(rows: T[], language: ContentLanguage) {
@@ -39,6 +39,9 @@ export async function getPublicFolioCards(language: ContentLanguage, folioIds?: 
 			: eq(folios.isPublic, true),
 		columns: { id: true, imageLandscape: true },
 		with: {
+			user: {
+				columns: { name: true, image: true }
+			},
 			translations: {
 				columns: { lang: true, title: true, subtitle: true },
 				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
@@ -71,6 +74,13 @@ export async function getPublicFolioCards(language: ContentLanguage, folioIds?: 
 				title: translation.title,
 				subtitle: translation.subtitle ?? '',
 				coverUrl: originalMediaUrl(folio.imageLandscape),
+				author: folio.user
+					? {
+							name: folio.user.name,
+							initials: initials(folio.user.name),
+							avatarUrl: userAvatarUrl(folio.user.image)
+						}
+					: null,
 				tags: folio.themes.flatMap((entry) => {
 					const themeTranslation = byLanguage(entry.theme.translations, language);
 					return themeTranslation ? [{ id: entry.themeId, name: themeTranslation.name }] : [];
@@ -98,6 +108,9 @@ export async function getFolioDetail(
 			includeUnpublished ? eq(item.id, id) : and(eq(item.id, id), eq(item.isPublic, true)),
 		columns: { id: true, imageLandscape: true },
 		with: {
+			user: {
+				columns: { name: true, image: true }
+			},
 			translations: {
 				columns: { lang: true, title: true, subtitle: true, introduction: true },
 				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
@@ -140,6 +153,13 @@ export async function getFolioDetail(
 		subtitle: translation.subtitle ?? '',
 		introduction: translation.introduction ?? '',
 		coverUrl: originalMediaUrl(folio.imageLandscape),
+		author: folio.user
+			? {
+					name: folio.user.name,
+					initials: initials(folio.user.name),
+					avatarUrl: userAvatarUrl(folio.user.image)
+				}
+			: null,
 		themes: folio.themes.flatMap((entry) => {
 			const themeTranslation = byLanguage(entry.theme.translations, language);
 			return themeTranslation ? [{ id: entry.themeId, name: themeTranslation.name }] : [];

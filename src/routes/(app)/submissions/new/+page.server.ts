@@ -6,7 +6,7 @@ import { requireSubmissionUser, submissionActionFailure, submissionDraftInput } 
 
 export const load: PageServerLoad = (event) => {
 	requireSubmissionUser(event);
-	return { currentLanguage: getLocale() };
+	return { primaryLocale: getLocale() };
 };
 
 export const actions: Actions = {

@@ -3,6 +3,7 @@
 	import type { Pathname } from '$app/types';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { Badge } from '$lib/components/ui/badge';
+	import * as Avatar from '$lib/components/ui/avatar';
 	import * as Card from '$lib/components/ui/card';
 	import BookmarkButton from '$lib/components/bookmark-button.svelte';
 
@@ -19,6 +20,7 @@
 			title: string;
 			subtitle: string;
 			coverUrl: string | null;
+			author: { name: string; initials: string; avatarUrl: string | null } | null;
 			tags: Array<{ id: string; name: string }>;
 			isBookmarked: boolean;
 		}>;
@@ -83,6 +85,19 @@
 						<p class="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground">
 							{folio.subtitle}
 						</p>
+					{/if}
+					{#if folio.author}
+						<div class="mt-3 flex min-w-0 items-center gap-2 text-xs text-muted-foreground/80">
+							<Avatar.Root class="size-6 border border-border/25">
+								{#if folio.author.avatarUrl}
+									<Avatar.Image src={folio.author.avatarUrl} alt={folio.author.name} />
+								{/if}
+								<Avatar.Fallback class="bg-secondary font-serif text-[10px]">
+									{folio.author.initials}
+								</Avatar.Fallback>
+							</Avatar.Root>
+							<span class="truncate font-serif tracking-wide">{folio.author.name}</span>
+						</div>
 					{/if}
 					{#if columns === 'default' && folio.tags.length}
 						<div class="mt-4 flex flex-nowrap gap-2 overflow-hidden">

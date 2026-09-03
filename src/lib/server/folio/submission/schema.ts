@@ -38,7 +38,7 @@ export const folioSubmissions = pgTable(
 			.notNull()
 			.references(() => users.id, { onDelete: 'cascade' }),
 		status: text('status').$type<FolioSubmissionStatus>().default('draft').notNull(),
-		currentLanguage: varchar('current_language', { length: 16 }).$type<ContentLanguage>().notNull(),
+		primaryLocale: varchar('primary_locale', { length: 16 }).$type<ContentLanguage>().notNull(),
 		translations: jsonb('translations')
 			.$type<FolioSubmissionTranslations>()
 			.default(sql`'{}'::jsonb`)

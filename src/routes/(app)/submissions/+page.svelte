@@ -28,8 +28,7 @@
 
 	function translation(submission: PageData['submissions'][number]) {
 		return (
-			submission.translations[submission.currentLanguage] ??
-			Object.values(submission.translations)[0]
+			submission.translations[submission.primaryLocale] ?? Object.values(submission.translations)[0]
 		);
 	}
 

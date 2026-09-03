@@ -82,6 +82,7 @@ export const folios = pgTable(
 		id: uuid('id').defaultRandom().primaryKey(),
 		userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
 		soulerId: uuid('souler_id').references(() => soulers.id, { onDelete: 'set null' }),
+		primaryLocale: varchar('primary_locale', { length: 16 }).$type<ContentLanguage>().notNull(),
 		imageLandscape: text('image_landscape'),
 		imagePortrait: text('image_portrait'),
 		bgm: text('bgm'),

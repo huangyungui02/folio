@@ -50,6 +50,13 @@
       "when": 1788412997495,
       "tag": "0006_loud_sage",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1788419627286,
+      "tag": "0007_clean_pepper_potts",
+      "breakpoints": true
     }
   ]
 }
