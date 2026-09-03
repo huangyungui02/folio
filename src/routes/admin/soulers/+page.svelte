@@ -17,7 +17,7 @@
 	const translation = <T extends { lang: ContentLanguage }>(items: T[], lang: ContentLanguage) =>
 		items.find((item) => item.lang === lang);
 	const soulerName = (souler: PageData['soulers'][number]) =>
-		translation(souler.translations, 'zh-Hans')?.name ??
+		translation(souler.translations, 'zh-CN')?.name ??
 		translation(souler.translations, 'en')?.name ??
 		souler.wikiId ??
 		'未命名思想家';
@@ -187,7 +187,7 @@
 			<div class="border-b border-border/30 pb-2">
 				<h3 class="font-serif text-lg font-medium text-foreground/90">详细介绍</h3>
 			</div>
-			<Tabs.Root value="zh-Hans" class="w-full">
+			<Tabs.Root value="zh-CN" class="w-full">
 				<Tabs.List
 					variant="line"
 					class="border-b border-border/30 bg-transparent rounded-none w-full justify-start gap-6 h-auto p-0 pb-1"

@@ -27,11 +27,7 @@ export class SubmissionError extends Error {
 	}
 }
 
-const optionalText = z
-	.string()
-	.trim()
-	.max(10_000)
-	.transform((value) => value || null);
+const instructionsSchema = z.string().trim().min(1).max(10_000);
 const relatedPersonSchema = z
 	.string()
 	.trim()
@@ -47,8 +43,7 @@ const translationSchema = z.object({
 export type DraftTranslation = z.infer<typeof translationSchema>;
 export type DraftInput = {
 	currentLanguage: ContentLanguage;
-	direction: string;
-	rules: string;
+	instructions: string;
 	relatedPerson: string;
 	publishOnApproval: boolean;
 	removeImagePortrait: boolean;
@@ -80,7 +75,7 @@ function normalizeThemes(values: string[]) {
 	return result;
 }
 
-function normalizeDraft(input: DraftInput) {
+function normalizeDraft(input: DraftInput, requireInstructions = true) {
 	const currentLanguage = contentLanguageSchema.safeParse(input.currentLanguage);
 	if (!currentLanguage.success) throw new SubmissionError('内容语言无效。');
 
@@ -101,17 +96,18 @@ function normalizeDraft(input: DraftInput) {
 	}
 	const normalizedThemes = normalizeThemes(input.themes);
 
-	const direction = optionalText.safeParse(input.direction);
-	const rules = optionalText.safeParse(input.rules);
+	const instructions = requireInstructions
+		? instructionsSchema.safeParse(input.instructions)
+		: instructionsSchema.or(z.literal('')).safeParse(input.instructions.trim());
 	const relatedPerson = relatedPersonSchema.safeParse(input.relatedPerson);
-	if (!direction.success || !rules.success || !relatedPerson.success) {
-		throw new SubmissionError('方向、规则或相关人物内容过长。');
+	if (!instructions.success) {
+		throw new SubmissionError('Instructions 必须填写且不能超过 10,000 个字符。');
 	}
+	if (!relatedPerson.success) throw new SubmissionError('相关人物不能超过 128 个字符。');
 
 	return {
 		currentLanguage: currentLanguage.data,
-		direction: direction.data,
-		rules: rules.data,
+		instructions: instructions.data,
 		relatedPerson: relatedPerson.data,
 		publishOnApproval: input.publishOnApproval,
 		removeImagePortrait: input.removeImagePortrait,
@@ -154,7 +150,7 @@ export async function getUserSubmission(userId: string, id: string) {
 }
 
 export async function createSubmission(userId: string, input: DraftInput) {
-	const draft = normalizeDraft(input);
+	const draft = normalizeDraft(input, false);
 	const [{ id }] = await db
 		.insert(folioSubmissions)
 		.values({
@@ -162,8 +158,7 @@ export async function createSubmission(userId: string, input: DraftInput) {
 			currentLanguage: draft.currentLanguage,
 			translations: draft.translations,
 			themes: draft.themes,
-			direction: draft.direction,
-			rules: draft.rules,
+			instructions: draft.instructions,
 			relatedPerson: draft.relatedPerson,
 			publishOnApproval: draft.publishOnApproval
 		})
@@ -243,8 +238,7 @@ export async function saveSubmissionDraft(
 					currentLanguage: draft.currentLanguage,
 					translations: draft.translations,
 					themes: draft.themes,
-					direction: draft.direction,
-					rules: draft.rules,
+					instructions: draft.instructions,
 					relatedPerson: draft.relatedPerson,
 					publishOnApproval: draft.publishOnApproval,
 					status: 'draft',
@@ -295,6 +289,8 @@ export async function submitForReview(userId: string, id: string) {
 			throw new SubmissionError('请填写一到三个主题词。');
 		}
 		if (!submission.imageLandscape) throw new SubmissionError('请上传 4:3 图片后再提交。');
+		if (!submission.instructions.trim())
+			throw new SubmissionError('请填写 Instructions 后再提交。');
 
 		const updated = await tx
 			.update(folioSubmissions)
@@ -456,6 +452,7 @@ export async function approveSubmission(
 			throw new SubmissionError('投稿已不在待审核状态，请刷新后重试。', 409);
 		}
 		if (!submission.imageLandscape) throw new SubmissionError('投稿缺少 4:3 图片。');
+		if (!submission.instructions.trim()) throw new SubmissionError('投稿缺少 Instructions。');
 		if (!submission.themes.length || !Object.keys(submission.translations).length) {
 			throw new SubmissionError('投稿内容不完整，无法通过。');
 		}
@@ -520,8 +517,7 @@ export async function approveSubmission(
 		await tx.delete(folioPrompts).where(eq(folioPrompts.folioId, id));
 		await tx.insert(folioPrompts).values({
 			folioId: id,
-			direction: submission.direction,
-			rules: submission.rules,
+			instructions: submission.instructions,
 			version: 1,
 			isActive: true
 		});

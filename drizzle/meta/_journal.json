@@ -43,6 +43,13 @@
       "when": 1788318139418,
       "tag": "0005_goofy_hercules",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1788412997495,
+      "tag": "0006_loud_sage",
+      "breakpoints": true
     }
   ]
 }

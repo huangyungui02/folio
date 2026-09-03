@@ -16,7 +16,7 @@
 
 	let { children }: { children: Snippet } = $props();
 
-	const publicSiteHref = resolve(localizeHref('/', { locale: 'zh-Hans' }) as Pathname);
+	const publicSiteHref = resolve(localizeHref('/', { locale: 'zh-CN' }) as Pathname);
 	let activeSection = $derived(page.route.id?.split('/')[2] ?? null);
 	let codesActive = $derived(page.route.id === '/admin/codes');
 </script>

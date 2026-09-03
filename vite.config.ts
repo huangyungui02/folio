@@ -23,7 +23,7 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
-			strategy: ['cookie', 'custom-browser-language', 'url', 'baseLocale'],
+			strategy: ['custom-browser-language', 'cookie', 'url', 'baseLocale'],
 			routeStrategies: [
 				{ match: '/admin/:path(.*)?', exclude: true },
 				{ match: '/api/auth/:path(.*)?', exclude: true }

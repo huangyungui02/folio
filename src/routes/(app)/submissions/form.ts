@@ -28,8 +28,7 @@ export function submissionDraftInput(data: FormData, publishOnApproval = false):
 	if (!currentLanguage.success) throw new SubmissionError('内容语言无效。');
 	return {
 		currentLanguage: currentLanguage.data,
-		direction: formValue(data, 'direction'),
-		rules: formValue(data, 'rules'),
+		instructions: formValue(data, 'instructions'),
 		relatedPerson: formValue(data, 'related_person'),
 		publishOnApproval: data.has('publish_on_approval')
 			? data.get('publish_on_approval') === 'on'

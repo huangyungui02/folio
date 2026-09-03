@@ -6,8 +6,7 @@ export type FolioExperienceDefinition = {
 	title: string;
 	subtitle: string | null;
 	introduction: string | null;
-	direction: string | null;
-	rules: string | null;
+	instructions: string;
 };
 
 const outputSection = `# Output
@@ -40,8 +39,7 @@ export function buildFolioSystemPrompt(
 		'# Task\n进行以下沉浸式交互式体验。',
 		`# Experience\n## Title\n${folio.title}\n\n## Subtitle\n${folio.subtitle ?? ''}\n\n## Introduction\n${folio.introduction ?? ''}`
 	];
-	if (folio.direction) sections.push(`# Direction\n${folio.direction}`);
-	if (folio.rules) sections.push(`# Rules\n${folio.rules}`);
+	sections.push(`# Instructions\n${folio.instructions}`);
 	sections.push(outputSection, `# Language\n请全程使用${languageName}进行交互`);
 	if (contextStates.length) {
 		sections.push(`# Context\n以下是更早对话的状态，已按发生顺序排列。

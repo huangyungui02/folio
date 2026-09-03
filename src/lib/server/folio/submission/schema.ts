@@ -47,8 +47,7 @@ export const folioSubmissions = pgTable(
 			.array()
 			.default(sql`'{}'::text[]`)
 			.notNull(),
-		direction: text('direction'),
-		rules: text('rules'),
+		instructions: text('instructions').notNull(),
 		relatedPerson: text('related_person'),
 		imageLandscape: text('image_landscape'),
 		imagePortrait: text('image_portrait'),

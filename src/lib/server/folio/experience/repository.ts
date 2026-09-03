@@ -18,8 +18,7 @@ export type ExperienceFolio = {
 	imageLandscapeUrl: string | null;
 	imagePortraitUrl: string | null;
 	bgmUrl: string | null;
-	direction: string | null;
-	rules: string | null;
+	instructions: string;
 };
 
 const contextCompactionThreshold = 40;
@@ -68,7 +67,7 @@ export async function getExperienceFolio(
 				where: (translation, { inArray }) => inArray(translation.lang, fallbackLanguages)
 			},
 			prompts: {
-				columns: { direction: true, rules: true },
+				columns: { instructions: true },
 				where: eq(folioPrompts.isActive, true),
 				limit: 1
 			}
@@ -87,8 +86,7 @@ export async function getExperienceFolio(
 		imageLandscapeUrl: originalMediaUrl(folio.imageLandscape),
 		imagePortraitUrl: originalMediaUrl(folio.imagePortrait),
 		bgmUrl: originalMediaUrl(folio.bgm),
-		direction: prompt.direction,
-		rules: prompt.rules
+		instructions: prompt.instructions
 	} satisfies ExperienceFolio;
 }
 

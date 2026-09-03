@@ -51,8 +51,8 @@ function createFolioResponseStreamFilter() {
 
 const publicErrors: Record<Locale, string> = {
 	en: 'The experience cannot continue right now. Please try again shortly.',
-	'zh-Hans': '体验暂时无法继续，请稍后再试。',
-	'zh-Hant': '體驗暫時無法繼續，請稍後再試。',
+	'zh-CN': '体验暂时无法继续，请稍后再试。',
+	'zh-TW': '體驗暫時無法繼續，請稍後再試。',
 	ja: '現在、体験を続けることができません。しばらくしてからもう一度お試しください。',
 	ko: '현재 체험을 계속할 수 없습니다. 잠시 후 다시 시도해 주세요.',
 	de: 'Das Erlebnis kann derzeit nicht fortgesetzt werden. Bitte versuche es gleich noch einmal.',

@@ -16,7 +16,7 @@
 	const translation = <T extends { lang: ContentLanguage }>(items: T[], lang: ContentLanguage) =>
 		items.find((item) => item.lang === lang);
 	const themeName = (theme: PageData['themes'][number]) =>
-		translation(theme.translations, 'zh-Hans')?.name ??
+		translation(theme.translations, 'zh-CN')?.name ??
 		translation(theme.translations, 'en')?.name ??
 		theme.key;
 	let selectedTheme = $derived(data.themes.find((theme) => theme.id === data.selectedId));
@@ -115,7 +115,7 @@
 				<h3 class="font-serif text-lg font-medium text-foreground/90">名称翻译</h3>
 			</div>
 
-			<Tabs.Root value="zh-Hans" class="w-full">
+			<Tabs.Root value="zh-CN" class="w-full">
 				<Tabs.List
 					variant="line"
 					class="border-b border-border/30 bg-transparent rounded-none w-full justify-start gap-6 h-auto p-0 pb-1"

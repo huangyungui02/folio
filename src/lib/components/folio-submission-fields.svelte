@@ -16,8 +16,7 @@
 
 	type Submission = {
 		currentLanguage: ContentLanguage;
-		direction: string | null;
-		rules: string | null;
+		instructions: string;
 		relatedPerson: string | null;
 		publishOnApproval: boolean;
 		imageLandscapeUrl: string | null;
@@ -107,28 +106,17 @@
 		{/each}
 	</Tabs.Root>
 
-	<div class="flex flex-col gap-6">
-		<Field.Field>
-			<Field.FieldLabel for="submission-direction">行为引导（可选）</Field.FieldLabel>
-			<Textarea
-				id="submission-direction"
-				name="direction"
-				value={submission.direction ?? ''}
-				rows={5}
-				readonly={!editable}
-			/>
-		</Field.Field>
-		<Field.Field>
-			<Field.FieldLabel for="submission-rules">规则限制（可选）</Field.FieldLabel>
-			<Textarea
-				id="submission-rules"
-				name="rules"
-				value={submission.rules ?? ''}
-				rows={5}
-				readonly={!editable}
-			/>
-		</Field.Field>
-	</div>
+	<Field.Field>
+		<Field.FieldLabel for="submission-instructions">Instructions（必填）</Field.FieldLabel>
+		<Textarea
+			id="submission-instructions"
+			name="instructions"
+			value={submission.instructions}
+			rows={6}
+			required={editable}
+			readonly={!editable}
+		/>
+	</Field.Field>
 
 	<Field.FieldSet>
 		<Field.FieldLegend variant="label">投稿主题词</Field.FieldLegend>

@@ -34,12 +34,12 @@
 		'未命名 Folio';
 
 	const themeName = (theme: PageData['themes'][number]) =>
-		theme.translations.find((translation) => translation.lang === 'zh-Hans')?.name ??
+		theme.translations.find((translation) => translation.lang === 'zh-CN')?.name ??
 		theme.translations[0]?.name ??
 		theme.key;
 
 	const soulerName = (souler: PageData['soulers'][number]) =>
-		souler.translations.find((translation) => translation.lang === 'zh-Hans')?.name ??
+		souler.translations.find((translation) => translation.lang === 'zh-CN')?.name ??
 		souler.translations[0]?.name ??
 		souler.wikiId ??
 		souler.id;
@@ -118,7 +118,7 @@
 					<Card.Root>
 						<Card.Header>
 							<Card.Title>投稿内容</Card.Title>
-							<Card.Description>标题、正文、方向和规则按投稿原文只读展示。</Card.Description>
+							<Card.Description>标题、正文和 Instructions 按投稿原文只读展示。</Card.Description>
 						</Card.Header>
 						<Card.Content>
 							<FolioSubmissionFields {submission} editable={false} />

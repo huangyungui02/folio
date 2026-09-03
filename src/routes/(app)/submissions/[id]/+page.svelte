@@ -239,30 +239,21 @@
 							<div>
 								<h2 class="font-serif text-xl">体验提示</h2>
 								<p class="mt-1 text-sm text-muted-foreground">
-									两项都可以留空，管理员会按投稿原文审核。
+									Instructions 为必填，用于说明体验的行为和展开方式。
 								</p>
 							</div>
 						</div>
-						<div class="flex flex-col gap-6">
-							<Field.Field>
-								<Field.FieldLabel for="submission-direction">行为引导（可选）</Field.FieldLabel>
-								<Textarea
-									id="submission-direction"
-									name="direction"
-									value={data.submission.direction ?? ''}
-									rows={6}
-								/>
-							</Field.Field>
-							<Field.Field>
-								<Field.FieldLabel for="submission-rules">规则限制（可选）</Field.FieldLabel>
-								<Textarea
-									id="submission-rules"
-									name="rules"
-									value={data.submission.rules ?? ''}
-									rows={6}
-								/>
-							</Field.Field>
-						</div>
+						<Field.Field>
+							<Field.FieldLabel for="submission-instructions">Instructions（必填）</Field.FieldLabel
+							>
+							<Textarea
+								id="submission-instructions"
+								name="instructions"
+								value={data.submission.instructions}
+								rows={6}
+								required
+							/>
+						</Field.Field>
 						{#if stage === 2}
 							<div class="mt-7 flex justify-end border-t border-border/50 pt-5">
 								<Button type="submit" name="next_step" value="3"

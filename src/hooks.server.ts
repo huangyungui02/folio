@@ -12,11 +12,23 @@ import {
 	getTextDirection
 } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
-import { detectInitialLocale } from '$lib/server/i18n/request-locale';
+import { detectInitialLocale, localeRedirect } from '$lib/server/i18n/request-locale';
 
 defineCustomServerStrategy('custom-browser-language', {
 	getLocale: detectInitialLocale
 });
+
+const handleLocaleRedirect: Handle = ({ event, resolve }) => {
+	const target = localeRedirect(event.url);
+	if (!target) return resolve(event);
+
+	event.cookies.set(cookieName, target.locale, {
+		path: '/',
+		maxAge: cookieMaxAge,
+		sameSite: 'lax'
+	});
+	redirect(target.permanent ? 308 : 307, target.location);
+};
 
 const handleParaglide: Handle = async ({ event, resolve }) => {
 	const initialLocale = detectInitialLocale(event.request);
@@ -72,6 +84,7 @@ const handleDatabase: Handle = async ({ event, resolve }) => {
 };
 
 export const handle: Handle = sequence(
+	handleLocaleRedirect,
 	handleParaglide,
 	handleDatabase,
 	handleBetterAuth,
