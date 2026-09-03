@@ -69,6 +69,21 @@
 							></div>
 						{/if}
 					</div>
+					{#if columns === 'default' && folio.author}
+						<div
+							class="absolute left-3 top-3 flex max-w-[calc(100%-4.75rem)] items-center gap-1.5 rounded-full bg-background/55 py-1 pl-1 pr-2.5 text-[11px] text-foreground/70 shadow-xs backdrop-blur-md"
+						>
+							<Avatar.Root class="size-5 border border-border/20">
+								{#if folio.author.avatarUrl}
+									<Avatar.Image src={folio.author.avatarUrl} alt={folio.author.name} />
+								{/if}
+								<Avatar.Fallback class="bg-secondary/80 font-serif text-[9px]">
+									{folio.author.initials}
+								</Avatar.Fallback>
+							</Avatar.Root>
+							<span class="truncate font-serif tracking-wide">{folio.author.name}</span>
+						</div>
+					{/if}
 				</div>
 				<Card.Content
 					class={['pb-5', columns === 'default' ? 'relative z-10 -mt-16 pt-2' : 'pt-4']}
@@ -85,19 +100,6 @@
 						<p class="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground">
 							{folio.subtitle}
 						</p>
-					{/if}
-					{#if folio.author}
-						<div class="mt-3 flex min-w-0 items-center gap-2 text-xs text-muted-foreground/80">
-							<Avatar.Root class="size-6 border border-border/25">
-								{#if folio.author.avatarUrl}
-									<Avatar.Image src={folio.author.avatarUrl} alt={folio.author.name} />
-								{/if}
-								<Avatar.Fallback class="bg-secondary font-serif text-[10px]">
-									{folio.author.initials}
-								</Avatar.Fallback>
-							</Avatar.Root>
-							<span class="truncate font-serif tracking-wide">{folio.author.name}</span>
-						</div>
 					{/if}
 					{#if columns === 'default' && folio.tags.length}
 						<div class="mt-4 flex flex-nowrap gap-2 overflow-hidden">
