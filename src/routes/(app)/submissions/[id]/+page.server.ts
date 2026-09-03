@@ -43,13 +43,7 @@ async function save(event: Parameters<NonNullable<Actions['save']>>[0], submit: 
 			await submitForReview(user.id, event.params.id);
 			return { action: 'saveAndSubmit', success: true, message: '投稿已提交审核。' };
 		}
-		const nextStep = Number(formValue(data, 'next_step'));
-		return {
-			action: 'save',
-			success: true,
-			message: '草稿已保存。',
-			nextStep: nextStep >= 2 && nextStep <= 4 ? nextStep : undefined
-		};
+		return { action: 'save', success: true, message: '草稿已保存。' };
 	} catch (error) {
 		return submissionActionFailure(error, submit ? 'saveAndSubmit' : 'save');
 	}

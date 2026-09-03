@@ -37,17 +37,12 @@
 			<ArrowLeft data-icon="inline-start" />返回投稿
 		</Button>
 
-		<header class="mt-8 mb-10">
-			<p class="text-xs tracking-[0.22em] text-muted-foreground/70 uppercase">New folio</p>
-			<h1 class="mt-3 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">从文字开始</h1>
-			<p class="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-				选择主要语言，并完整填写该语言的标题、副标题与简介。点击下一步后，才会创建这份草稿。
-			</p>
-		</header>
-
-		<form method="POST" use:enhance={createSubmission} class="flex flex-col gap-8">
+		<form method="POST" use:enhance={createSubmission} class="mt-10 flex flex-col gap-8">
 			<Field.Field>
-				<Field.FieldLabel for="new-submission-language">主要语言</Field.FieldLabel>
+				<Field.FieldLabel for="new-submission-language">
+					主要语言 <span class="text-destructive" aria-hidden="true">*</span>
+					<span class="sr-only">必填</span>
+				</Field.FieldLabel>
 				<NativeSelect
 					id="new-submission-language"
 					name="primary_locale"
@@ -58,12 +53,14 @@
 						<option value={lang}>{localeNames[lang]}</option>
 					{/each}
 				</NativeSelect>
-				<Field.FieldDescription>草稿创建后，主要语言不可更改。</Field.FieldDescription>
 			</Field.Field>
 
 			<Field.FieldGroup>
 				<Field.Field>
-					<Field.FieldLabel for="new-submission-title">标题</Field.FieldLabel>
+					<Field.FieldLabel for="new-submission-title">
+						标题 <span class="text-destructive" aria-hidden="true">*</span>
+						<span class="sr-only">必填</span>
+					</Field.FieldLabel>
 					<Input
 						id="new-submission-title"
 						name={`title_${primaryLocale}`}
@@ -73,7 +70,10 @@
 					/>
 				</Field.Field>
 				<Field.Field>
-					<Field.FieldLabel for="new-submission-subtitle">副标题</Field.FieldLabel>
+					<Field.FieldLabel for="new-submission-subtitle">
+						副标题 <span class="text-destructive" aria-hidden="true">*</span>
+						<span class="sr-only">必填</span>
+					</Field.FieldLabel>
 					<Input
 						id="new-submission-subtitle"
 						name={`subtitle_${primaryLocale}`}
@@ -82,7 +82,10 @@
 					/>
 				</Field.Field>
 				<Field.Field>
-					<Field.FieldLabel for="new-submission-introduction">简介</Field.FieldLabel>
+					<Field.FieldLabel for="new-submission-introduction">
+						简介 <span class="text-destructive" aria-hidden="true">*</span>
+						<span class="sr-only">必填</span>
+					</Field.FieldLabel>
 					<Textarea
 						id="new-submission-introduction"
 						name={`introduction_${primaryLocale}`}

@@ -2,7 +2,6 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
 	import Send from '@lucide/svelte/icons/send';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -25,7 +24,6 @@
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
-	let stage = $state(untrack(() => (data.submission.imageLandscapeUrl ? 4 : 2)));
 	let selectedLanguage = $state<ContentLanguage>(untrack(() => data.submission.primaryLocale));
 	let deleteDialogOpen = $state(false);
 
@@ -51,8 +49,6 @@
 				for (const input of formElement.querySelectorAll<HTMLInputElement>('input[type=file]')) {
 					input.value = '';
 				}
-				const nextStep = result.data?.nextStep;
-				if (typeof nextStep === 'number') stage = nextStep;
 				toast.success(result.data?.message ?? '操作成功。');
 			} else if (result.type === 'failure') {
 				toast.error(result.data?.message ?? '操作失败。');
@@ -153,16 +149,16 @@
 							>1</span
 						>
 						<div>
-							<h2 class="font-serif text-xl">基础内容</h2>
-							<p class="mt-1 text-sm text-muted-foreground">
-								主要语言的标题、副标题和简介均为必填。
-							</p>
+							<h2 class="font-serif text-xl">基础信息</h2>
 						</div>
 					</div>
 
 					<Field.FieldGroup>
 						<Field.Field>
-							<Field.FieldLabel for="submission-primary-locale">主要语言</Field.FieldLabel>
+							<Field.FieldLabel for="submission-primary-locale">
+								主要语言 <span class="text-destructive" aria-hidden="true">*</span>
+								<span class="sr-only">必填</span>
+							</Field.FieldLabel>
 							<NativeSelect
 								id="submission-primary-locale"
 								value={data.submission.primaryLocale}
@@ -174,7 +170,6 @@
 								{/each}
 							</NativeSelect>
 							<input type="hidden" name="primary_locale" value={data.submission.primaryLocale} />
-							<Field.FieldDescription>主要语言在草稿创建后不可更改。</Field.FieldDescription>
 						</Field.Field>
 
 						<Tabs.Root bind:value={selectedLanguage} class="w-full">
@@ -188,7 +183,13 @@
 								<Tabs.Content value={lang} class="pt-6">
 									<Field.FieldGroup>
 										<Field.Field>
-											<Field.FieldLabel for={`submission-title-${lang}`}>标题</Field.FieldLabel>
+											<Field.FieldLabel for={`submission-title-${lang}`}>
+												标题
+												{#if lang === data.submission.primaryLocale}
+													<span class="text-destructive" aria-hidden="true">*</span>
+													<span class="sr-only">必填</span>
+												{/if}
+											</Field.FieldLabel>
 											<Input
 												id={`submission-title-${lang}`}
 												name={`title_${lang}`}
@@ -198,8 +199,13 @@
 											/>
 										</Field.Field>
 										<Field.Field>
-											<Field.FieldLabel for={`submission-subtitle-${lang}`}>副标题</Field.FieldLabel
-											>
+											<Field.FieldLabel for={`submission-subtitle-${lang}`}>
+												副标题
+												{#if lang === data.submission.primaryLocale}
+													<span class="text-destructive" aria-hidden="true">*</span>
+													<span class="sr-only">必填</span>
+												{/if}
+											</Field.FieldLabel>
 											<Input
 												id={`submission-subtitle-${lang}`}
 												name={`subtitle_${lang}`}
@@ -209,9 +215,13 @@
 											/>
 										</Field.Field>
 										<Field.Field>
-											<Field.FieldLabel for={`submission-introduction-${lang}`}
-												>简介</Field.FieldLabel
-											>
+											<Field.FieldLabel for={`submission-introduction-${lang}`}>
+												简介
+												{#if lang === data.submission.primaryLocale}
+													<span class="text-destructive" aria-hidden="true">*</span>
+													<span class="sr-only">必填</span>
+												{/if}
+											</Field.FieldLabel>
 											<Textarea
 												id={`submission-introduction-${lang}`}
 												name={`introduction_${lang}`}
@@ -227,207 +237,171 @@
 					</Field.FieldGroup>
 				</section>
 
-				{#if stage >= 2}
-					<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
-						<div class="mb-7 flex items-start gap-4">
-							<span
-								class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
-								>2</span
-							>
-							<div>
-								<h2 class="font-serif text-xl">体验提示</h2>
-								<p class="mt-1 text-sm text-muted-foreground">
-									Instructions 为必填，用于说明体验的行为和展开方式。
-								</p>
-							</div>
+				<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
+					<div class="mb-7 flex items-start gap-4">
+						<span
+							class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
+							>2</span
+						>
+						<div>
+							<h2 class="font-serif text-xl">提示词</h2>
 						</div>
+					</div>
+					<Field.Field>
+						<Field.FieldLabel for="submission-instructions">
+							行为指令 <span class="text-destructive" aria-hidden="true">*</span>
+							<span class="sr-only">必填</span>
+						</Field.FieldLabel>
+						<Textarea
+							id="submission-instructions"
+							name="instructions"
+							value={data.submission.instructions}
+							rows={6}
+							required
+						/>
+					</Field.Field>
+				</section>
+
+				<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
+					<div class="mb-7 flex items-start gap-4">
+						<span
+							class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
+							>3</span
+						>
+						<div>
+							<h2 class="font-serif text-xl">图片与声音</h2>
+							<p class="mt-1 text-sm text-muted-foreground">单个文件须小于 5 MB。</p>
+						</div>
+					</div>
+					<div class="grid gap-6 md:grid-cols-2">
 						<Field.Field>
-							<Field.FieldLabel for="submission-instructions">Instructions（必填）</Field.FieldLabel
-							>
-							<Textarea
-								id="submission-instructions"
-								name="instructions"
-								value={data.submission.instructions}
-								rows={6}
-								required
+							<Field.FieldLabel for="submission-landscape">
+								4:3 图片 <span class="text-destructive" aria-hidden="true">*</span>
+								<span class="sr-only">必填</span>
+							</Field.FieldLabel>
+							<Input
+								id="submission-landscape"
+								name="image_landscape_file"
+								type="file"
+								accept="image/png,image/jpeg,image/webp"
+								required={!data.submission.imageLandscapeUrl}
+							/>
+							{#if data.submission.imageLandscapeUrl}
+								<img
+									class="aspect-[4/3] w-40 rounded-lg object-cover"
+									src={data.submission.imageLandscapeUrl}
+									alt="当前 4:3 投稿图片"
+								/>
+							{/if}
+						</Field.Field>
+						<Field.Field>
+							<Field.FieldLabel for="submission-portrait">3:4 图片</Field.FieldLabel>
+							<Input
+								id="submission-portrait"
+								name="image_portrait_file"
+								type="file"
+								accept="image/png,image/jpeg,image/webp"
+							/>
+							{#if data.submission.imagePortraitUrl}
+								<img
+									class="aspect-[3/4] w-28 rounded-lg object-cover"
+									src={data.submission.imagePortraitUrl}
+									alt="当前 3:4 投稿图片"
+								/>
+								<Field.Field orientation="horizontal">
+									<Checkbox id="remove-image-portrait" name="remove_image_portrait" />
+									<Field.FieldLabel for="remove-image-portrait">移除当前 3:4 图片</Field.FieldLabel>
+								</Field.Field>
+							{/if}
+						</Field.Field>
+						<Field.Field class="md:col-span-2">
+							<Field.FieldLabel for="submission-bgm">背景音乐</Field.FieldLabel>
+							<Input
+								id="submission-bgm"
+								name="bgm_file"
+								type="file"
+								accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.m4a"
+							/>
+							{#if data.submission.bgmUrl}
+								<audio controls preload="metadata" src={data.submission.bgmUrl} class="w-full"
+									><track kind="captions" /></audio
+								>
+								<Field.Field orientation="horizontal">
+									<Checkbox id="remove-bgm" name="remove_bgm" />
+									<Field.FieldLabel for="remove-bgm">移除当前背景音乐</Field.FieldLabel>
+								</Field.Field>
+							{/if}
+						</Field.Field>
+					</div>
+				</section>
+
+				<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
+					<div class="mb-7 flex items-start gap-4">
+						<span
+							class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
+							>4</span
+						>
+						<div>
+							<h2 class="font-serif text-xl">其他信息</h2>
+							<p class="mt-1 text-sm text-muted-foreground">
+								以下信息仅供审核参考，审核员可能做出一定修改。
+							</p>
+						</div>
+					</div>
+					<Field.FieldGroup>
+						<Field.FieldSet>
+							<Field.FieldLegend variant="label">主题词</Field.FieldLegend>
+							<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
+								{#each [0, 1, 2] as index (index)}
+									<Field.Field>
+										<Field.FieldLabel for={`submission-theme-${index}`}>
+											主题词 {index + 1}
+											{#if index === 0}
+												<span class="text-destructive" aria-hidden="true">*</span>
+												<span class="sr-only">必填</span>
+											{/if}
+										</Field.FieldLabel>
+										<Input
+											id={`submission-theme-${index}`}
+											name="theme_names"
+											value={data.submission.themes[index] ?? ''}
+											maxlength={128}
+											required={index === 0}
+										/>
+									</Field.Field>
+								{/each}
+							</Field.FieldGroup>
+						</Field.FieldSet>
+						<Field.Field>
+							<Field.FieldLabel for="submission-related-person">相关人物</Field.FieldLabel>
+							<Input
+								id="submission-related-person"
+								name="related_person"
+								value={data.submission.relatedPerson ?? ''}
+								maxlength={128}
 							/>
 						</Field.Field>
-						{#if stage === 2}
-							<div class="mt-7 flex justify-end border-t border-border/50 pt-5">
-								<Button type="submit" name="next_step" value="3"
-									>下一步<ArrowRight data-icon="inline-end" /></Button
+						<Field.Field orientation="horizontal">
+							<Checkbox
+								id="submission-publish-on-approval"
+								name="publish_on_approval"
+								checked={data.submission.publishOnApproval}
+							/>
+							<Field.FieldContent>
+								<Field.FieldLabel for="submission-publish-on-approval"
+									>审核通过后立即发布</Field.FieldLabel
 								>
-							</div>
-						{/if}
-					</section>
-				{/if}
+							</Field.FieldContent>
+						</Field.Field>
+					</Field.FieldGroup>
+				</section>
 
-				{#if stage >= 3}
-					<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
-						<div class="mb-7 flex items-start gap-4">
-							<span
-								class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
-								>3</span
-							>
-							<div>
-								<h2 class="font-serif text-xl">图片与声音</h2>
-								<p class="mt-1 text-sm text-muted-foreground">
-									单个文件须小于 5 MB，4:3 图片为必填。
-								</p>
-							</div>
-						</div>
-						<div class="grid gap-6 md:grid-cols-2">
-							<Field.Field>
-								<Field.FieldLabel for="submission-landscape">4:3 图片（必填）</Field.FieldLabel>
-								<Input
-									id="submission-landscape"
-									name="image_landscape_file"
-									type="file"
-									accept="image/png,image/jpeg,image/webp"
-									required={!data.submission.imageLandscapeUrl}
-								/>
-								{#if data.submission.imageLandscapeUrl}
-									<img
-										class="aspect-[4/3] w-40 rounded-lg object-cover"
-										src={data.submission.imageLandscapeUrl}
-										alt="当前 4:3 投稿图片"
-									/>
-								{/if}
-							</Field.Field>
-							<Field.Field>
-								<Field.FieldLabel for="submission-portrait">3:4 图片（可选）</Field.FieldLabel>
-								<Input
-									id="submission-portrait"
-									name="image_portrait_file"
-									type="file"
-									accept="image/png,image/jpeg,image/webp"
-								/>
-								{#if data.submission.imagePortraitUrl}
-									<img
-										class="aspect-[3/4] w-28 rounded-lg object-cover"
-										src={data.submission.imagePortraitUrl}
-										alt="当前 3:4 投稿图片"
-									/>
-									<Field.Field orientation="horizontal">
-										<Checkbox id="remove-image-portrait" name="remove_image_portrait" />
-										<Field.FieldLabel for="remove-image-portrait"
-											>移除当前 3:4 图片</Field.FieldLabel
-										>
-									</Field.Field>
-								{/if}
-							</Field.Field>
-							<Field.Field class="md:col-span-2">
-								<Field.FieldLabel for="submission-bgm">背景音乐（可选）</Field.FieldLabel>
-								<Input
-									id="submission-bgm"
-									name="bgm_file"
-									type="file"
-									accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.m4a"
-								/>
-								{#if data.submission.bgmUrl}
-									<audio controls preload="metadata" src={data.submission.bgmUrl} class="w-full"
-										><track kind="captions" /></audio
-									>
-									<Field.Field orientation="horizontal">
-										<Checkbox id="remove-bgm" name="remove_bgm" />
-										<Field.FieldLabel for="remove-bgm">移除当前背景音乐</Field.FieldLabel>
-									</Field.Field>
-								{/if}
-							</Field.Field>
-						</div>
-						{#if stage === 3}
-							<div class="mt-7 flex justify-end border-t border-border/50 pt-5">
-								<Button type="submit" name="next_step" value="4"
-									>下一步<ArrowRight data-icon="inline-end" /></Button
-								>
-							</div>
-						{/if}
-					</section>
-				{/if}
-
-				{#if stage >= 4}
-					<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
-						<div class="mb-7 flex items-start gap-4">
-							<span
-								class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
-								>4</span
-							>
-							<div>
-								<h2 class="font-serif text-xl">投稿参考</h2>
-								<p class="mt-1 text-sm text-muted-foreground">
-									主题词填写一到三个；相关人物最多一位，均仅供管理员参考。
-								</p>
-							</div>
-						</div>
-						<Field.FieldGroup>
-							<Field.FieldSet>
-								<Field.FieldLegend variant="label">主题词</Field.FieldLegend>
-								<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
-									{#each [0, 1, 2] as index (index)}
-										<Field.Field>
-											<Field.FieldLabel for={`submission-theme-${index}`}
-												>主题词 {index + 1}</Field.FieldLabel
-											>
-											<Input
-												id={`submission-theme-${index}`}
-												name="theme_names"
-												value={data.submission.themes[index] ?? ''}
-												maxlength={128}
-												required={index === 0}
-											/>
-										</Field.Field>
-									{/each}
-								</Field.FieldGroup>
-							</Field.FieldSet>
-							<Field.Field>
-								<Field.FieldLabel for="submission-related-person">相关人物（可选）</Field.FieldLabel
-								>
-								<Input
-									id="submission-related-person"
-									name="related_person"
-									value={data.submission.relatedPerson ?? ''}
-									maxlength={128}
-								/>
-							</Field.Field>
-							<Field.Field orientation="horizontal">
-								<Checkbox
-									id="submission-publish-on-approval"
-									name="publish_on_approval"
-									checked={data.submission.publishOnApproval}
-								/>
-								<Field.FieldContent>
-									<Field.FieldLabel for="submission-publish-on-approval"
-										>审核通过后立即发布</Field.FieldLabel
-									>
-									<Field.FieldDescription
-										>默认开启；关闭后可在审核通过后手动发布。</Field.FieldDescription
-									>
-								</Field.FieldContent>
-							</Field.Field>
-						</Field.FieldGroup>
-					</section>
-				{:else}
-					{#each data.submission.themes as theme (theme)}<input
-							type="hidden"
-							name="theme_names"
-							value={theme}
-						/>{/each}
-					<input type="hidden" name="related_person" value={data.submission.relatedPerson ?? ''} />
-					{#if data.submission.publishOnApproval}<input
-							type="hidden"
-							name="publish_on_approval"
-							value="on"
-						/>{/if}
-				{/if}
-
-				{#if stage === 4}
-					<div class="flex flex-wrap justify-end gap-2 border-t border-border/50 pt-6">
-						<Button type="submit" variant="outline">保存草稿</Button>
-						<Button type="submit" formaction="?/saveAndSubmit"
-							><Send data-icon="inline-start" />提交审核</Button
-						>
-					</div>
-				{/if}
+				<div class="flex flex-wrap justify-end gap-2 border-t border-border/50 pt-6">
+					<Button type="submit" variant="outline">保存草稿</Button>
+					<Button type="submit" formaction="?/saveAndSubmit"
+						><Send data-icon="inline-start" />提交审核</Button
+					>
+				</div>
 			</form>
 		{:else}
 			<div class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">

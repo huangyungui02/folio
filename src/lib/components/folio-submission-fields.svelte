@@ -40,7 +40,10 @@
 
 <Field.FieldGroup>
 	<Field.Field>
-		<Field.FieldLabel for="submission-primary-locale">主要语言</Field.FieldLabel>
+		<Field.FieldLabel for="submission-primary-locale">
+			主要语言 <span class="text-destructive" aria-hidden="true">*</span>
+			<span class="sr-only">必填</span>
+		</Field.FieldLabel>
 		<NativeSelect
 			id="submission-primary-locale"
 			value={submission.primaryLocale}
@@ -51,9 +54,6 @@
 				<option value={lang}>{localeNames[lang]}</option>
 			{/each}
 		</NativeSelect>
-		<Field.FieldDescription>
-			主要语言的标题、副标题和简介必须完整填写；其他语言留空即可。
-		</Field.FieldDescription>
 	</Field.Field>
 
 	<Tabs.Root bind:value={selectedLanguage} class="w-full">
@@ -67,7 +67,13 @@
 			<Tabs.Content value={lang} class="pt-6">
 				<Field.FieldGroup>
 					<Field.Field>
-						<Field.FieldLabel for={`submission-title-${lang}`}>标题</Field.FieldLabel>
+						<Field.FieldLabel for={`submission-title-${lang}`}>
+							标题
+							{#if lang === submission.primaryLocale}
+								<span class="text-destructive" aria-hidden="true">*</span>
+								<span class="sr-only">必填</span>
+							{/if}
+						</Field.FieldLabel>
 						<Input
 							id={`submission-title-${lang}`}
 							name={`title_${lang}`}
@@ -78,7 +84,13 @@
 						/>
 					</Field.Field>
 					<Field.Field>
-						<Field.FieldLabel for={`submission-subtitle-${lang}`}>副标题</Field.FieldLabel>
+						<Field.FieldLabel for={`submission-subtitle-${lang}`}>
+							副标题
+							{#if lang === submission.primaryLocale}
+								<span class="text-destructive" aria-hidden="true">*</span>
+								<span class="sr-only">必填</span>
+							{/if}
+						</Field.FieldLabel>
 						<Input
 							id={`submission-subtitle-${lang}`}
 							name={`subtitle_${lang}`}
@@ -89,7 +101,13 @@
 						/>
 					</Field.Field>
 					<Field.Field>
-						<Field.FieldLabel for={`submission-introduction-${lang}`}>简介</Field.FieldLabel>
+						<Field.FieldLabel for={`submission-introduction-${lang}`}>
+							简介
+							{#if lang === submission.primaryLocale}
+								<span class="text-destructive" aria-hidden="true">*</span>
+								<span class="sr-only">必填</span>
+							{/if}
+						</Field.FieldLabel>
 						<Textarea
 							id={`submission-introduction-${lang}`}
 							name={`introduction_${lang}`}
@@ -105,7 +123,10 @@
 	</Tabs.Root>
 
 	<Field.Field>
-		<Field.FieldLabel for="submission-instructions">Instructions（必填）</Field.FieldLabel>
+		<Field.FieldLabel for="submission-instructions">
+			行为指令 <span class="text-destructive" aria-hidden="true">*</span>
+			<span class="sr-only">必填</span>
+		</Field.FieldLabel>
 		<Textarea
 			id="submission-instructions"
 			name="instructions"
@@ -118,13 +139,17 @@
 
 	<Field.FieldSet>
 		<Field.FieldLegend variant="label">投稿主题词</Field.FieldLegend>
-		<Field.FieldDescription>
-			提交审核前填写一到三个自由主题词，仅作为管理员审核参考，不会自动关联正式主题。
-		</Field.FieldDescription>
+		<Field.FieldDescription>以下信息仅供审核参考，审核员可能做出一定修改。</Field.FieldDescription>
 		<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
 			{#each [0, 1, 2] as index (index)}
 				<Field.Field>
-					<Field.FieldLabel for={`submission-theme-${index}`}>主题词 {index + 1}</Field.FieldLabel>
+					<Field.FieldLabel for={`submission-theme-${index}`}>
+						主题词 {index + 1}
+						{#if index === 0}
+							<span class="text-destructive" aria-hidden="true">*</span>
+							<span class="sr-only">必填</span>
+						{/if}
+					</Field.FieldLabel>
 					<Input
 						id={`submission-theme-${index}`}
 						name="theme_names"
@@ -138,7 +163,7 @@
 	</Field.FieldSet>
 
 	<Field.Field>
-		<Field.FieldLabel for="submission-related-person">相关人物（可选）</Field.FieldLabel>
+		<Field.FieldLabel for="submission-related-person">相关人物</Field.FieldLabel>
 		<Input
 			id="submission-related-person"
 			name="related_person"
@@ -146,7 +171,6 @@
 			maxlength={128}
 			readonly={!editable}
 		/>
-		<Field.FieldDescription>自由填写，最多一位，仅作为审核参考。</Field.FieldDescription>
 	</Field.Field>
 
 	{#if editable}
@@ -155,7 +179,10 @@
 			<Field.FieldDescription>每个文件必须严格小于 5 MB。</Field.FieldDescription>
 			<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
 				<Field.Field>
-					<Field.FieldLabel for="submission-landscape">4:3 图片（提交时必填）</Field.FieldLabel>
+					<Field.FieldLabel for="submission-landscape">
+						4:3 图片 <span class="text-destructive" aria-hidden="true">*</span>
+						<span class="sr-only">必填</span>
+					</Field.FieldLabel>
 					<Input
 						id="submission-landscape"
 						name="image_landscape_file"
@@ -164,7 +191,7 @@
 					/>
 				</Field.Field>
 				<Field.Field>
-					<Field.FieldLabel for="submission-portrait">3:4 图片（可选）</Field.FieldLabel>
+					<Field.FieldLabel for="submission-portrait">3:4 图片</Field.FieldLabel>
 					<Input
 						id="submission-portrait"
 						name="image_portrait_file"
@@ -173,7 +200,7 @@
 					/>
 				</Field.Field>
 				<Field.Field>
-					<Field.FieldLabel for="submission-bgm">背景音乐（可选）</Field.FieldLabel>
+					<Field.FieldLabel for="submission-bgm">背景音乐</Field.FieldLabel>
 					<Input
 						id="submission-bgm"
 						name="bgm_file"
@@ -185,7 +212,7 @@
 		</Field.FieldSet>
 		{#if submission.imagePortraitUrl || submission.bgmUrl}
 			<Field.FieldSet>
-				<Field.FieldLegend variant="label">移除可选媒体</Field.FieldLegend>
+				<Field.FieldLegend variant="label">移除媒体</Field.FieldLegend>
 				<Field.FieldGroup class="gap-3">
 					{#if submission.imagePortraitUrl}
 						<Field.Field orientation="horizontal">
@@ -246,7 +273,6 @@
 			/>
 			<Field.FieldContent>
 				<Field.FieldLabel for="submission-publish-on-approval">审核通过后立即发布</Field.FieldLabel>
-				<Field.FieldDescription>默认开启；关闭后可在通过审核后手动发布。</Field.FieldDescription>
 			</Field.FieldContent>
 		</Field.Field>
 	{/if}
