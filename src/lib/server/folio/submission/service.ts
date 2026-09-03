@@ -33,14 +33,14 @@ const relatedPersonSchema = z
 	.trim()
 	.max(128)
 	.transform((value) => value || null);
-const translationSchema = z.object({
+const draftTranslationSchema = z.object({
 	lang: contentLanguageSchema,
-	title: z.string().trim().min(1).max(128),
-	subtitle: z.string().trim().min(1).max(500),
-	introduction: z.string().trim().min(1).max(20_000)
+	title: z.string().trim().max(128),
+	subtitle: z.string().trim().max(500),
+	introduction: z.string().trim().max(20_000)
 });
 
-export type DraftTranslation = z.infer<typeof translationSchema>;
+export type DraftTranslation = z.infer<typeof draftTranslationSchema>;
 export type DraftInput = {
 	primaryLocale: ContentLanguage;
 	instructions: string;
@@ -57,6 +57,8 @@ export type SubmissionFiles = {
 	imagePortrait: File | null;
 	bgm: File | null;
 };
+
+type UploadedSubmissionFiles = Partial<Record<keyof SubmissionFiles, string>>;
 
 function normalizeThemes(values: string[]) {
 	const result: string[] = [];
@@ -75,33 +77,24 @@ function normalizeThemes(values: string[]) {
 	return result;
 }
 
-function normalizeDraft(input: DraftInput, requireInstructions = true) {
+function normalizeDraft(input: DraftInput) {
 	const primaryLocale = contentLanguageSchema.safeParse(input.primaryLocale);
 	if (!primaryLocale.success) throw new SubmissionError('主要语言无效。');
 
 	const translations: FolioSubmissionTranslations = {};
 	for (const value of input.translations) {
-		const fields = [value.title.trim(), value.subtitle.trim(), value.introduction.trim()];
-		if (fields.every((field) => !field)) continue;
-		if (fields.some((field) => !field)) {
-			throw new SubmissionError('已添加语言的标题、副标题和简介必须全部填写。');
-		}
-		const parsed = translationSchema.safeParse(value);
+		const parsed = draftTranslationSchema.safeParse(value);
 		if (!parsed.success) throw new SubmissionError('语言内容过长或格式不正确。');
 		const { lang, ...translation } = parsed.data;
+		if (Object.values(translation).every((field) => !field)) continue;
 		translations[lang] = translation;
-	}
-	if (!translations[primaryLocale.data]) {
-		throw new SubmissionError('请完整填写主要语言的标题、副标题和简介。');
 	}
 	const normalizedThemes = normalizeThemes(input.themes);
 
-	const instructions = requireInstructions
-		? instructionsSchema.safeParse(input.instructions)
-		: instructionsSchema.or(z.literal('')).safeParse(input.instructions.trim());
+	const instructions = instructionsSchema.or(z.literal('')).safeParse(input.instructions.trim());
 	const relatedPerson = relatedPersonSchema.safeParse(input.relatedPerson);
 	if (!instructions.success) {
-		throw new SubmissionError('Instructions 必须填写且不能超过 10,000 个字符。');
+		throw new SubmissionError('行为指令不能超过 10,000 个字符。');
 	}
 	if (!relatedPerson.success) throw new SubmissionError('相关人物不能超过 128 个字符。');
 
@@ -115,6 +108,30 @@ function normalizeDraft(input: DraftInput, requireInstructions = true) {
 		themes: normalizedThemes,
 		translations
 	};
+}
+
+function assertReadyForReview(submission: {
+	primaryLocale: ContentLanguage;
+	translations: FolioSubmissionTranslations;
+	themes: string[];
+	instructions: string;
+	imageLandscape: string | null | undefined;
+}) {
+	const primary = submission.translations[submission.primaryLocale];
+	if (!primary || !primary.title || !primary.subtitle || !primary.introduction) {
+		throw new SubmissionError('请完整填写主要语言的标题、副标题和简介。');
+	}
+	for (const translation of Object.values(submission.translations)) {
+		const fields = [translation.title, translation.subtitle, translation.introduction];
+		if (fields.some(Boolean) && !fields.every(Boolean)) {
+			throw new SubmissionError('已添加语言的标题、副标题和简介必须全部填写。');
+		}
+	}
+	if (submission.themes.length < 1 || submission.themes.length > 3) {
+		throw new SubmissionError('请填写一到三个主题词。');
+	}
+	if (!submission.imageLandscape) throw new SubmissionError('请上传 4:3 图片后再提交。');
+	if (!submission.instructions) throw new SubmissionError('请填写行为指令后再提交。');
 }
 
 function withMediaUrls<
@@ -149,20 +166,54 @@ export async function getUserSubmission(userId: string, id: string) {
 	return row ? withMediaUrls(row) : null;
 }
 
-export async function createSubmission(userId: string, input: DraftInput) {
-	const draft = normalizeDraft(input, false);
-	const [{ id }] = await db
-		.insert(folioSubmissions)
-		.values({
+export async function createSubmission(
+	bucket: R2Bucket,
+	userId: string,
+	input: DraftInput,
+	files: SubmissionFiles,
+	submit: boolean
+) {
+	const draft = normalizeDraft(input);
+	const id = crypto.randomUUID();
+	const uploads: UploadedSubmissionFiles = {};
+
+	try {
+		for (const [field, kind] of [
+			['imageLandscape', 'cover'],
+			['imagePortrait', 'background'],
+			['bgm', 'bgm']
+		] as const) {
+			const file = files[field];
+			if (file) uploads[field] = (await uploadMedia(bucket, kind, id, file)).key;
+		}
+
+		if (submit) {
+			assertReadyForReview({
+				...draft,
+				imageLandscape: uploads.imageLandscape
+			});
+		}
+
+		await db.insert(folioSubmissions).values({
+			id,
 			userId,
 			primaryLocale: draft.primaryLocale,
 			translations: draft.translations,
 			themes: draft.themes,
 			instructions: draft.instructions,
 			relatedPerson: draft.relatedPerson,
-			publishOnApproval: draft.publishOnApproval
-		})
-		.returning({ id: folioSubmissions.id });
+			publishOnApproval: draft.publishOnApproval,
+			imageLandscape: uploads.imageLandscape,
+			imagePortrait: uploads.imagePortrait,
+			bgm: uploads.bgm,
+			status: submit ? 'submitted' : 'draft',
+			submittedAt: submit ? new Date() : null
+		});
+	} catch (error) {
+		await Promise.allSettled(Object.values(uploads).map((key) => deleteMedia(bucket, key)));
+		throw error;
+	}
+
 	return id;
 }
 
@@ -213,11 +264,8 @@ export async function saveSubmissionDraft(
 	});
 	if (!existing) throw new SubmissionError('未找到投稿。', 404);
 	if (existing.status === 'submitted') throw new SubmissionError('审核中的投稿不能修改。', 409);
-	if (existing.primaryLocale !== draft.primaryLocale) {
-		throw new SubmissionError('主要语言在草稿创建后不能更改。', 409);
-	}
 
-	const uploads: Partial<Record<keyof SubmissionFiles, string>> = {};
+	const uploads: UploadedSubmissionFiles = {};
 	try {
 		for (const [field, kind] of [
 			['imageLandscape', 'cover'],
@@ -234,13 +282,11 @@ export async function saveSubmissionDraft(
 			});
 			if (!current) throw new SubmissionError('未找到投稿。', 404);
 			if (current.status === 'submitted') throw new SubmissionError('审核中的投稿不能修改。', 409);
-			if (current.primaryLocale !== draft.primaryLocale) {
-				throw new SubmissionError('主要语言在草稿创建后不能更改。', 409);
-			}
 
 			await tx
 				.update(folioSubmissions)
 				.set({
+					primaryLocale: draft.primaryLocale,
 					translations: draft.translations,
 					themes: draft.themes,
 					instructions: draft.instructions,
@@ -288,14 +334,7 @@ export async function submitForReview(userId: string, id: string) {
 		if (submission.status !== 'draft' && submission.status !== 'rejected') {
 			throw new SubmissionError('只有草稿或被拒绝的投稿可以提交。', 409);
 		}
-		const primary = submission.translations[submission.primaryLocale];
-		if (!primary) throw new SubmissionError('请完整填写主要语言的标题、副标题和简介。');
-		if (submission.themes.length < 1 || submission.themes.length > 3) {
-			throw new SubmissionError('请填写一到三个主题词。');
-		}
-		if (!submission.imageLandscape) throw new SubmissionError('请上传 4:3 图片后再提交。');
-		if (!submission.instructions.trim())
-			throw new SubmissionError('请填写 Instructions 后再提交。');
+		assertReadyForReview(submission);
 
 		const updated = await tx
 			.update(folioSubmissions)
