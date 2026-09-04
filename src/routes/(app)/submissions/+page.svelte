@@ -122,7 +122,6 @@
 				<Empty.Header>
 					<Empty.Media variant="icon"><FilePenLine /></Empty.Media>
 					<Empty.Title>写下你的第一份 Folio</Empty.Title>
-					<Empty.Description>内容只会在你保存后成为草稿。</Empty.Description>
 				</Empty.Header>
 				<Empty.Content>
 					<Button href={resolve(localizeHref('/submissions/new') as Pathname)}>

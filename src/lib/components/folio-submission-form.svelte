@@ -269,29 +269,26 @@
 			</div>
 		</div>
 		<Field.FieldGroup>
-			<Field.FieldSet>
-				<Field.FieldLegend variant="label">主题词</Field.FieldLegend>
-				<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
-					{#each [0, 1, 2] as index (index)}
-						<Field.Field>
-							<Field.FieldLabel for={`submission-theme-${index}`}>
-								主题词 {index + 1}
-								{#if index === 0}
-									<span class="text-destructive" aria-hidden="true">*</span>
-									<span class="sr-only">必填</span>
-								{/if}
-							</Field.FieldLabel>
-							<Input
-								id={`submission-theme-${index}`}
-								name="theme_names"
-								value={submission.themes[index] ?? ''}
-								maxlength={128}
-								required={index === 0}
-							/>
-						</Field.Field>
-					{/each}
-				</Field.FieldGroup>
-			</Field.FieldSet>
+			<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
+				{#each [0, 1, 2] as index (index)}
+					<Field.Field>
+						<Field.FieldLabel for={`submission-theme-${index}`}>
+							主题词 {index + 1}
+							{#if index === 0}
+								<span class="text-destructive" aria-hidden="true">*</span>
+								<span class="sr-only">必填</span>
+							{/if}
+						</Field.FieldLabel>
+						<Input
+							id={`submission-theme-${index}`}
+							name="theme_names"
+							value={submission.themes[index] ?? ''}
+							maxlength={128}
+							required={index === 0}
+						/>
+					</Field.Field>
+				{/each}
+			</Field.FieldGroup>
 			<Field.Field>
 				<Field.FieldLabel for="submission-related-person">相关人物</Field.FieldLabel>
 				<Input
@@ -316,7 +313,7 @@
 		</Field.FieldGroup>
 	</section>
 
-	<div class="flex flex-wrap justify-end gap-2 border-t border-border/50 pt-6">
+	<div class="flex flex-wrap justify-end gap-2">
 		<Button type="submit" variant="outline" formnovalidate disabled={submittingAction !== null}>
 			{#if submittingAction === 'save'}<Spinner
 					data-icon="inline-start"
