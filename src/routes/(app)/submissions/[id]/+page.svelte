@@ -53,17 +53,9 @@
 		</Button>
 
 		<header class="mt-7 mb-9 flex flex-wrap items-start justify-between gap-5">
-			<div class="min-w-0">
-				<div class="flex flex-wrap items-center gap-2">
-					<Badge variant="secondary">{statusLabel[data.submission.status]}</Badge>
-					{#if data.submission.folio?.isPublic}<Badge variant="outline">已发布</Badge>{/if}
-				</div>
-				<h1 class="mt-3 truncate font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-					{currentTranslation?.title ?? '未命名 Folio'}
-				</h1>
-				{#if currentTranslation?.subtitle}
-					<p class="mt-2 text-sm leading-6 text-muted-foreground">{currentTranslation.subtitle}</p>
-				{/if}
+			<div class="flex flex-wrap items-center gap-2">
+				<Badge variant="secondary">{statusLabel[data.submission.status]}</Badge>
+				{#if data.submission.folio?.isPublic}<Badge variant="outline">已发布</Badge>{/if}
 			</div>
 
 			<div class="flex flex-wrap gap-2">
