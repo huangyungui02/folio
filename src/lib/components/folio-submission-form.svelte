@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Send from '@lucide/svelte/icons/send';
+	import Save from '@lucide/svelte/icons/save';
 	import { toast } from 'svelte-sonner';
 	import { untrack } from 'svelte';
 	import type { SubmitFunction } from '@sveltejs/kit';
@@ -313,38 +314,37 @@
 		</Field.FieldGroup>
 	</section>
 
-	<div class="flex justify-end pt-3">
-		<Button
-			type="submit"
-			formaction="?/saveAndSubmit"
-			class="rounded-full"
-			disabled={submittingAction !== null}
+	<div
+		class="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-30"
+	>
+		<div
+			class="mx-auto flex w-full max-w-4xl justify-end gap-3 px-5 sm:px-8 lg:px-12"
 		>
-			{#if submittingAction === 'submit'}
-				<Spinner data-icon="inline-start" />提交中…
-			{:else}
-				<Send data-icon="inline-start" />提交审核
-			{/if}
-		</Button>
-	</div>
-
-	<div class="pointer-events-none fixed inset-x-0 bottom-6 z-30">
-		<div class="mx-auto flex w-full max-w-4xl justify-end px-5 sm:px-8 lg:px-12">
-			<div
-				class="pointer-events-auto rounded-full border border-border/40 bg-background/80 p-1.5 shadow-lg backdrop-blur-xl"
+			<Button
+				type="submit"
+				variant="secondary"
+				class="pointer-events-auto rounded-full shadow-lg"
+				formnovalidate
+				disabled={submittingAction !== null}
 			>
-				<Button
-					type="submit"
-					variant="secondary"
-					class="rounded-full"
-					formnovalidate
-					disabled={submittingAction !== null}
-				>
-					{#if submittingAction === 'save'}<Spinner
-							data-icon="inline-start"
-						/>保存中…{:else}保存草稿{/if}
-				</Button>
-			</div>
+				{#if submittingAction === 'save'}
+					<Spinner data-icon="inline-start" />保存中…
+				{:else}
+					<Save data-icon="inline-start" />保存草稿
+				{/if}
+			</Button>
+			<Button
+				type="submit"
+				formaction="?/saveAndSubmit"
+				class="pointer-events-auto rounded-full shadow-lg"
+				disabled={submittingAction !== null}
+			>
+				{#if submittingAction === 'submit'}
+					<Spinner data-icon="inline-start" />提交中…
+				{:else}
+					<Send data-icon="inline-start" />提交审核
+				{/if}
+			</Button>
 		</div>
 	</div>
 </form>
