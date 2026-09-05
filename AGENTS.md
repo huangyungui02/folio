@@ -8,6 +8,8 @@ Organize server business code by feature under `src/lib/server/`. Within a featu
 
 Keep components used only by a specific page or route feature alongside their owner under `src/routes/`. When sibling routes within the same feature share a component, place it in their nearest common route directory. Reserve `src/lib/components/` for components shared across route features; do not move route-local components there merely because they are components.
 
+Use lowercase kebab-case for multi-word file names, not camelCase or PascalCase. Preserve framework-required and tool-defined file names.
+
 ## Technology Stack
 
 - **Application:** SvelteKit 5 with TypeScript and Vite.

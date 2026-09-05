@@ -5,9 +5,9 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
-	import ExperienceConversation from './ExperienceConversation.svelte';
-	import ExperienceHeader from './ExperienceHeader.svelte';
-	import ExperienceHistory from './ExperienceHistory.svelte';
+	import ExperienceConversation from './experience-conversation.svelte';
+	import ExperienceHeader from './experience-header.svelte';
+	import ExperienceHistory from './experience-history.svelte';
 	import { ExperienceState } from './experience-state.svelte';
 
 	let { data }: PageProps = $props();
