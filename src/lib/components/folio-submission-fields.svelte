@@ -193,6 +193,7 @@
 						id="submission-landscape"
 						name="image_landscape_file"
 						type="file"
+						class="text-transparent"
 						accept="image/png,image/jpeg,image/webp"
 					/>
 				</Field.Field>
@@ -202,6 +203,7 @@
 						id="submission-portrait"
 						name="image_portrait_file"
 						type="file"
+						class="text-transparent"
 						accept="image/png,image/jpeg,image/webp"
 					/>
 				</Field.Field>
@@ -211,6 +213,7 @@
 						id="submission-bgm"
 						name="bgm_file"
 						type="file"
+						class="text-transparent"
 						accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.m4a"
 					/>
 				</Field.Field>
