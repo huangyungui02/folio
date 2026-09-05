@@ -3,7 +3,7 @@
 	import type { Pathname } from '$app/types';
 	import BackButton from '$lib/components/back-button.svelte';
 	import FolioPageHeader from '$lib/components/folio-page-header.svelte';
-	import FolioSubmissionForm from '$lib/components/folio-submission-form.svelte';
+	import FolioSubmissionForm from '../folio-submission-form.svelte';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import type { PageData } from './$types';
 

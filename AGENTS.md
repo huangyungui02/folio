@@ -6,6 +6,8 @@ This is a SvelteKit 5 application deployed to Cloudflare Workers. Route pages an
 
 Organize server business code by feature under `src/lib/server/`. Within a feature or nested subfeature, prefer concise `service.ts` and `repository.ts` names for route/API-facing orchestration and persistence operations; use a qualified prefix only when multiple peers would otherwise be ambiguous.
 
+Keep components used only by a specific page or route feature alongside their owner under `src/routes/`. When sibling routes within the same feature share a component, place it in their nearest common route directory. Reserve `src/lib/components/` for components shared across route features; do not move route-local components there merely because they are components.
+
 ## Technology Stack
 
 - **Application:** SvelteKit 5 with TypeScript and Vite.

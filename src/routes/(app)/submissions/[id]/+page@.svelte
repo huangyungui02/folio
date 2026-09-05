@@ -9,7 +9,7 @@
 	import BackButton from '$lib/components/back-button.svelte';
 	import FolioPageHeader from '$lib/components/folio-page-header.svelte';
 	import FolioSubmissionFields from '$lib/components/folio-submission-fields.svelte';
-	import FolioSubmissionForm from '$lib/components/folio-submission-form.svelte';
+	import FolioSubmissionForm from '../folio-submission-form.svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
