@@ -1,21 +1,25 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import type { Pathname } from '$app/types';
 	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { toast } from 'svelte-sonner';
 	import type { SubmitFunction } from '@sveltejs/kit';
+	import BackButton from '$lib/components/back-button.svelte';
+	import FolioPageHeader from '$lib/components/folio-page-header.svelte';
 	import FolioSubmissionFields from '$lib/components/folio-submission-fields.svelte';
 	import FolioSubmissionForm from '$lib/components/folio-submission-form.svelte';
 	import * as Alert from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	let deleteDialogOpen = $state(false);
+	const submissionsHref = resolve(localizeHref('/submissions') as Pathname);
 
 	const statusLabel = {
 		draft: '草稿',
@@ -46,21 +50,29 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<section
-	class="min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-28 sm:px-8 lg:h-screen lg:min-h-0 lg:overscroll-contain lg:px-12 lg:py-12"
->
-	<div class="mx-auto w-full max-w-4xl">
-		<Button href={resolve('/submissions')} variant="ghost" class="-ml-2 text-muted-foreground">
-			<ArrowLeft data-icon="inline-start" />返回投稿
-		</Button>
+<main class="h-svh overflow-y-auto overscroll-contain pt-28 pb-28 lg:pb-12">
+	<FolioPageHeader>
+		<div class="flex min-w-0 items-center gap-4">
+			<BackButton
+				fallbackHref={submissionsHref}
+				variant="glass"
+				size="icon"
+				class="rounded-full"
+				aria-label="返回投稿"
+			/>
+			<h1 class="truncate font-serif text-lg font-normal tracking-widest text-foreground/90">
+				{currentTranslation?.title || '未命名 Folio'}
+			</h1>
+		</div>
+	</FolioPageHeader>
 
-		<header class="mt-7 mb-9 flex flex-wrap items-start justify-between gap-5">
+	<div class="mx-auto w-full max-w-4xl px-5 sm:px-8 lg:px-12">
+		<div class="mb-5 flex min-h-10 flex-wrap items-center justify-between gap-3 px-1">
 			<div class="flex flex-wrap items-center gap-2">
 				<Badge variant="secondary">{statusLabel[data.submission.status]}</Badge>
 				{#if data.submission.folio?.isPublic}<Badge variant="outline">已发布</Badge>{/if}
 			</div>
-
-			<div class="flex flex-wrap gap-2">
+			<div class="flex flex-wrap items-center justify-end gap-2">
 				{#if data.submission.status === 'approved'}
 					<form method="POST" action="?/publication" use:enhance={actionWithToast}>
 						<input
@@ -68,25 +80,34 @@
 							type="hidden"
 							value={data.submission.folio?.isPublic ? 'false' : 'true'}
 						/>
-						<Button type="submit" variant="outline">
+						<Button type="submit" variant="outline" size="sm" class="rounded-full">
 							{data.submission.folio?.isPublic ? '取消发布' : '发布'}
 						</Button>
 					</form>
 					<form method="POST" action="?/edit" use:enhance={actionWithToast}>
-						<Button type="submit" variant="outline"
+						<Button type="submit" variant="outline" size="sm" class="rounded-full"
 							><FilePenLine data-icon="inline-start" />再次编辑</Button
 						>
 					</form>
 				{:else if data.submission.status === 'rejected'}
 					<form method="POST" action="?/edit" use:enhance={actionWithToast}>
-						<Button type="submit"><FilePenLine data-icon="inline-start" />修改投稿</Button>
+						<Button type="submit" variant="outline" size="sm" class="rounded-full"
+							><FilePenLine data-icon="inline-start" />修改投稿</Button
+						>
 					</form>
 				{/if}
-				<Button variant="destructive" onclick={() => (deleteDialogOpen = true)}>
-					<Trash2 data-icon="inline-start" />删除
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					class="rounded-full text-muted-foreground"
+					onclick={() => (deleteDialogOpen = true)}
+					aria-label="删除投稿"
+					title="删除投稿"
+				>
+					<Trash2 />
 				</Button>
 			</div>
-		</header>
+		</div>
 
 		<Dialog.Root bind:open={deleteDialogOpen}>
 			<Dialog.Content class="sm:max-w-sm" closeLabel="关闭">
@@ -129,4 +150,4 @@
 			</Alert.Root>
 		{/if}
 	</div>
-</section>
+</main>

@@ -7,10 +7,13 @@
 	import { Button, type ButtonProps } from '$lib/components/ui/button';
 	import { localizeHref } from '$lib/paraglide/runtime';
 
-	type Props = Omit<ButtonProps, 'children' | 'href' | 'onclick'> & { children?: Snippet };
-
-	let { children, ...props }: Props = $props();
 	const homeHref = resolve(localizeHref('/') as Pathname);
+	type Props = Omit<ButtonProps, 'children' | 'href' | 'onclick'> & {
+		children?: Snippet;
+		fallbackHref?: ButtonProps['href'];
+	};
+
+	let { children, fallbackHref = homeHref, ...props }: Props = $props();
 	let canGoBackWithinSite = false;
 
 	afterNavigate(({ from, type }) => {
@@ -28,7 +31,7 @@
 	}
 </script>
 
-<Button href={homeHref} onclick={goBack} {...props}>
+<Button href={fallbackHref} onclick={goBack} {...props}>
 	<ArrowLeft data-icon={children ? 'inline-start' : undefined} />
 	{@render children?.()}
 </Button>

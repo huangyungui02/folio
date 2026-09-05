@@ -64,7 +64,7 @@
 	action="?/save"
 	enctype="multipart/form-data"
 	use:enhance={saveWithToast}
-	class="flex flex-col gap-5"
+	class="flex flex-col gap-5 pb-28"
 >
 	<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
 		<div class="mb-7 flex items-start gap-4">
@@ -313,18 +313,38 @@
 		</Field.FieldGroup>
 	</section>
 
-	<div class="flex flex-wrap justify-end gap-2">
-		<Button type="submit" variant="outline" formnovalidate disabled={submittingAction !== null}>
-			{#if submittingAction === 'save'}<Spinner
-					data-icon="inline-start"
-				/>保存中…{:else}保存草稿{/if}
-		</Button>
-		<Button type="submit" formaction="?/saveAndSubmit" disabled={submittingAction !== null}>
+	<div class="flex justify-end pt-3">
+		<Button
+			type="submit"
+			formaction="?/saveAndSubmit"
+			class="rounded-full"
+			disabled={submittingAction !== null}
+		>
 			{#if submittingAction === 'submit'}
 				<Spinner data-icon="inline-start" />提交中…
 			{:else}
 				<Send data-icon="inline-start" />提交审核
 			{/if}
 		</Button>
+	</div>
+
+	<div class="pointer-events-none fixed inset-x-0 bottom-6 z-30">
+		<div class="mx-auto flex w-full max-w-4xl justify-end px-5 sm:px-8 lg:px-12">
+			<div
+				class="pointer-events-auto rounded-full border border-border/40 bg-background/80 p-1.5 shadow-lg backdrop-blur-xl"
+			>
+				<Button
+					type="submit"
+					variant="secondary"
+					class="rounded-full"
+					formnovalidate
+					disabled={submittingAction !== null}
+				>
+					{#if submittingAction === 'save'}<Spinner
+							data-icon="inline-start"
+						/>保存中…{:else}保存草稿{/if}
+				</Button>
+			</div>
+		</div>
 	</div>
 </form>

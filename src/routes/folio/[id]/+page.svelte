@@ -6,6 +6,7 @@
 	import AuthDialog from '$lib/components/auth-dialog.svelte';
 	import BackButton from '$lib/components/back-button.svelte';
 	import BookmarkButton from '$lib/components/bookmark-button.svelte';
+	import FolioPageHeader from '$lib/components/folio-page-header.svelte';
 	import { IsMobile } from '$lib/hooks/is-mobile.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -57,11 +58,9 @@
 >
 
 <main class="min-h-screen bg-background pb-32 text-foreground">
-	<header class="fixed inset-x-0 top-0 z-20">
-		<div
-			class="mx-auto flex h-20 w-full max-w-[800px] items-center justify-between gap-4 px-6 sm:px-8"
-		>
-			<BackButton variant="glass" size="icon" class="rounded-full" aria-label={m.folio_back()} />
+	<FolioPageHeader>
+		<BackButton variant="glass" size="icon" class="rounded-full" aria-label={m.folio_back()} />
+		{#snippet actions()}
 			<BookmarkButton
 				folioId={data.folio.id}
 				initialBookmarked={data.folio.isBookmarked}
@@ -73,8 +72,8 @@
 					authOpen = true;
 				}}
 			/>
-		</div>
-	</header>
+		{/snippet}
+	</FolioPageHeader>
 
 	<div class="relative h-[280px] w-full overflow-hidden sm:h-[360px] md:h-[420px] lg:h-[480px]">
 		{#if data.folio.coverUrl}<img
@@ -93,7 +92,7 @@
 		></div>
 	</div>
 
-	<div class="relative z-10 mx-auto -mt-16 max-w-[800px] px-6 sm:px-8">
+	<div class="relative z-10 mx-auto -mt-16 w-full max-w-4xl px-5 sm:px-8 lg:px-12">
 		<h1
 			class="animate-in fade-in slide-in-from-bottom-6 font-serif text-4xl font-bold leading-[1.15] tracking-tight duration-700 sm:text-5xl md:text-6xl"
 		>

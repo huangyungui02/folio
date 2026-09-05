@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BackButton from '$lib/components/back-button.svelte';
+	import FolioPageHeader from '$lib/components/folio-page-header.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { m } from '$lib/paraglide/messages.js';
@@ -57,21 +58,19 @@
 	></audio>
 {/if}
 
-<header class="experience-header fixed inset-x-0 top-0 z-20 pb-4 pt-[env(safe-area-inset-top)]">
-	<div
-		class="relative mx-auto flex h-20 w-full max-w-[800px] items-center justify-between gap-4 px-6 sm:px-8"
-	>
-		<div class="flex min-w-0 items-center gap-4">
-			<BackButton
-				variant="glass"
-				size="icon"
-				class="rounded-full transition-transform hover:scale-105"
-				aria-label={m.experience_back()}
-			/>
-			<span class="truncate font-serif text-lg font-normal tracking-widest text-foreground/90">
-				{folio.title}
-			</span>
-		</div>
+<FolioPageHeader>
+	<div class="flex min-w-0 items-center gap-4">
+		<BackButton
+			variant="glass"
+			size="icon"
+			class="rounded-full transition-transform hover:scale-105"
+			aria-label={m.experience_back()}
+		/>
+		<span class="truncate font-serif text-lg font-normal tracking-widest text-foreground/90">
+			{folio.title}
+		</span>
+	</div>
+	{#snippet actions()}
 		<div class="flex shrink-0 items-center gap-1.5">
 			{#if folio.bgmUrl}
 				<Button
@@ -130,16 +129,5 @@
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
 		</div>
-	</div>
-</header>
-
-<style>
-	.experience-header::before {
-		position: absolute;
-		inset: 0 0 -1.5rem;
-		content: '';
-		pointer-events: none;
-		backdrop-filter: blur(10px) saturate(115%);
-		mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 100%);
-	}
-</style>
+	{/snippet}
+</FolioPageHeader>
