@@ -7,6 +7,7 @@ import {
 	type ContentLanguage
 } from '$lib/content-language';
 import { db } from '$lib/server/db';
+import { localeNames } from '$lib/language';
 import {
 	folioPrompts,
 	folios,
@@ -119,12 +120,16 @@ function assertReadyForReview(submission: {
 }) {
 	const primary = submission.translations[submission.primaryLocale];
 	if (!primary || !primary.title || !primary.subtitle || !primary.introduction) {
-		throw new SubmissionError('请完整填写主要语言的标题、副标题和简介。');
+		throw new SubmissionError(
+			`请完整填写主要语言「${localeNames[submission.primaryLocale]}」的标题、副标题和简介。`
+		);
 	}
-	for (const translation of Object.values(submission.translations)) {
+	for (const lang of CONTENT_LANGUAGES) {
+		const translation = submission.translations[lang];
+		if (!translation) continue;
 		const fields = [translation.title, translation.subtitle, translation.introduction];
 		if (fields.some(Boolean) && !fields.every(Boolean)) {
-			throw new SubmissionError('已添加语言的标题、副标题和简介必须全部填写。');
+			throw new SubmissionError(`「${localeNames[lang]}」的标题、副标题和简介必须全部填写。`);
 		}
 	}
 	if (submission.themes.length < 1 || submission.themes.length > 3) {

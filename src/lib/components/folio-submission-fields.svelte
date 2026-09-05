@@ -36,6 +36,10 @@
 
 	const translation = (lang: ContentLanguage) => submission.translations[lang];
 	let selectedLanguage = $derived(submission.primaryLocale);
+	const tabLanguages = $derived([
+		submission.primaryLocale,
+		...CONTENT_LANGUAGES.filter((lang) => lang !== submission.primaryLocale)
+	]);
 </script>
 
 <Field.FieldGroup>
@@ -56,12 +60,14 @@
 		</NativeSelect>
 	</Field.Field>
 
-	<Tabs.Root bind:value={selectedLanguage} class="w-full">
-		<Tabs.List variant="line">
-			{#each CONTENT_LANGUAGES as lang (lang)}
-				<Tabs.Trigger value={lang}>{localeNames[lang]}</Tabs.Trigger>
-			{/each}
-		</Tabs.List>
+	<Tabs.Root bind:value={selectedLanguage} class="w-full min-w-0">
+		<div class="overflow-x-auto overscroll-x-contain">
+			<Tabs.List variant="line">
+				{#each tabLanguages as lang (lang)}
+					<Tabs.Trigger value={lang}>{localeNames[lang]}</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
+		</div>
 		{#each CONTENT_LANGUAGES as lang (lang)}
 			{@const current = translation(lang)}
 			<Tabs.Content value={lang} class="pt-6">

@@ -3,7 +3,7 @@
 	import Send from '@lucide/svelte/icons/send';
 	import Save from '@lucide/svelte/icons/save';
 	import { toast } from 'svelte-sonner';
-	import { untrack } from 'svelte';
+	import { flushSync, untrack } from 'svelte';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
@@ -34,6 +34,10 @@
 	let selectedLanguage = $state<ContentLanguage>(untrack(() => submission.primaryLocale));
 	let primaryLocale = $state<ContentLanguage>(untrack(() => submission.primaryLocale));
 	let submittingAction = $state<'save' | 'submit' | null>(null);
+	const tabLanguages = $derived([
+		primaryLocale,
+		...CONTENT_LANGUAGES.filter((lang) => lang !== primaryLocale)
+	]);
 
 	function translation(lang: ContentLanguage) {
 		return submission.translations[lang];
@@ -41,6 +45,29 @@
 
 	function selectPrimaryLocale() {
 		selectedLanguage = primaryLocale;
+	}
+
+	function prepareReview(event: MouseEvent) {
+		const form = (event.currentTarget as HTMLButtonElement).form;
+		if (!form) return;
+		for (const lang of tabLanguages) {
+			const fields = ['title', 'subtitle', 'introduction'].map(
+				(field) =>
+					form.elements.namedItem(`${field}_${lang}`) as HTMLInputElement | HTMLTextAreaElement
+			);
+			if (lang !== primaryLocale && fields.every((field) => !field.value.trim())) continue;
+			const missing = fields.find((field) => !field.value.trim());
+			if (!missing) continue;
+
+			event.preventDefault();
+			flushSync(() => {
+				selectedLanguage = lang;
+			});
+			toast.error(`请完整填写「${localeNames[lang]}」的标题、副标题和简介。`);
+			missing.focus({ preventScroll: true });
+			missing.scrollIntoView({ block: 'center', inline: 'nearest' });
+			return;
+		}
 	}
 
 	const saveWithToast: SubmitFunction = ({ formElement, submitter }) => {
@@ -95,12 +122,14 @@
 				</NativeSelect>
 			</Field.Field>
 
-			<Tabs.Root bind:value={selectedLanguage} class="w-full">
-				<Tabs.List variant="line">
-					{#each CONTENT_LANGUAGES as lang (lang)}
-						<Tabs.Trigger value={lang}>{localeNames[lang]}</Tabs.Trigger>
-					{/each}
-				</Tabs.List>
+			<Tabs.Root bind:value={selectedLanguage} class="w-full min-w-0">
+				<div class="overflow-x-auto overscroll-x-contain">
+					<Tabs.List variant="line">
+						{#each tabLanguages as lang (lang)}
+							<Tabs.Trigger value={lang}>{localeNames[lang]}</Tabs.Trigger>
+						{/each}
+					</Tabs.List>
+				</div>
 				{#each CONTENT_LANGUAGES as lang (lang)}
 					{@const content = translation(lang)}
 					<Tabs.Content value={lang} class="pt-6">
@@ -317,9 +346,7 @@
 	<div
 		class="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-30"
 	>
-		<div
-			class="mx-auto flex w-full max-w-4xl justify-end gap-3 px-5 sm:px-8 lg:px-12"
-		>
+		<div class="mx-auto flex w-full max-w-4xl justify-end gap-3 px-5 sm:px-8 lg:px-12">
 			<Button
 				type="submit"
 				variant="secondary"
@@ -336,6 +363,7 @@
 			<Button
 				type="submit"
 				formaction="?/saveAndSubmit"
+				onclick={prepareReview}
 				class="pointer-events-auto rounded-full shadow-lg"
 				disabled={submittingAction !== null}
 			>
