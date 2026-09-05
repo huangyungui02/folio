@@ -84,27 +84,22 @@
 							{data.submission.folio?.isPublic ? '取消发布' : '发布'}
 						</Button>
 					</form>
+				{/if}
+				{#if data.submission.status !== 'draft'}
 					<form method="POST" action="?/edit" use:enhance={actionWithToast}>
 						<Button type="submit" variant="outline" size="sm" class="rounded-full"
-							><FilePenLine data-icon="inline-start" />再次编辑</Button
-						>
-					</form>
-				{:else if data.submission.status === 'rejected'}
-					<form method="POST" action="?/edit" use:enhance={actionWithToast}>
-						<Button type="submit" variant="outline" size="sm" class="rounded-full"
-							><FilePenLine data-icon="inline-start" />修改投稿</Button
+							><FilePenLine data-icon="inline-start" />编辑</Button
 						>
 					</form>
 				{/if}
 				<Button
-					variant="ghost"
-					size="icon-sm"
-					class="rounded-full text-muted-foreground"
+					variant="destructive"
+					size="sm"
+					class="rounded-full"
 					onclick={() => (deleteDialogOpen = true)}
 					aria-label="删除投稿"
-					title="删除投稿"
 				>
-					<Trash2 />
+					<Trash2 data-icon="inline-start" />删除
 				</Button>
 			</div>
 		</div>

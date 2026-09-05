@@ -354,12 +354,12 @@ export async function submitForReview(userId: string, id: string) {
 export async function startEditing(userId: string, id: string) {
 	const updated = await db
 		.update(folioSubmissions)
-		.set({ status: 'draft' })
+		.set({ status: 'draft', submittedAt: null })
 		.where(
 			and(
 				eq(folioSubmissions.id, id),
 				eq(folioSubmissions.userId, userId),
-				inArray(folioSubmissions.status, ['approved', 'rejected'])
+				inArray(folioSubmissions.status, ['submitted', 'approved', 'rejected'])
 			)
 		)
 		.returning({ id: folioSubmissions.id });
