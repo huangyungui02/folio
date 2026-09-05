@@ -95,7 +95,7 @@ function normalizeDraft(input: DraftInput) {
 	const instructions = instructionsSchema.or(z.literal('')).safeParse(input.instructions.trim());
 	const relatedPerson = relatedPersonSchema.safeParse(input.relatedPerson);
 	if (!instructions.success) {
-		throw new SubmissionError('行为指令不能超过 10,000 个字符。');
+		throw new SubmissionError('行为引导不能超过 10,000 个字符。');
 	}
 	if (!relatedPerson.success) throw new SubmissionError('相关人物不能超过 128 个字符。');
 
@@ -136,7 +136,7 @@ function assertReadyForReview(submission: {
 		throw new SubmissionError('请填写一到三个主题词。');
 	}
 	if (!submission.imageLandscape) throw new SubmissionError('请上传 4:3 图片后再提交。');
-	if (!submission.instructions) throw new SubmissionError('请填写行为指令后再提交。');
+	if (!submission.instructions) throw new SubmissionError('请填写行为引导后再提交。');
 }
 
 function withMediaUrls<

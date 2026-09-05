@@ -130,7 +130,7 @@
 
 	<Field.Field>
 		<Field.FieldLabel for="submission-instructions">
-			行为指令 <span class="text-destructive" aria-hidden="true">*</span>
+			行为引导 <span class="text-destructive" aria-hidden="true">*</span>
 			<span class="sr-only">必填</span>
 		</Field.FieldLabel>
 		<Textarea
@@ -145,7 +145,7 @@
 
 	<Field.FieldSet>
 		<Field.FieldLegend variant="label">投稿主题词</Field.FieldLegend>
-		<Field.FieldDescription>以下信息仅供审核参考，审核员可能做出一定修改。</Field.FieldDescription>
+		<Field.FieldDescription>供审核参考，可能酌情调整。</Field.FieldDescription>
 		<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
 			{#each [0, 1, 2] as index (index)}
 				<Field.Field>

@@ -187,7 +187,7 @@
 		<h2 class="mb-7 font-serif text-xl">提示词</h2>
 		<Field.Field>
 			<Field.FieldLabel for="submission-instructions">
-				行为指令 <span class="text-destructive" aria-hidden="true">*</span>
+				行为引导 <span class="text-destructive" aria-hidden="true">*</span>
 				<span class="sr-only">必填</span>
 			</Field.FieldLabel>
 			<Textarea
@@ -201,10 +201,7 @@
 	</section>
 
 	<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
-		<div class="mb-7">
-			<h2 class="font-serif text-xl">图片与声音</h2>
-			<p class="mt-1 text-sm text-muted-foreground">单个文件须小于 5 MB。</p>
-		</div>
+		<h2 class="mb-7 font-serif text-xl">图片与声音</h2>
 		<div class="grid gap-6 md:grid-cols-2">
 			<Field.Field>
 				<Field.FieldLabel for="submission-landscape">
@@ -273,9 +270,7 @@
 	<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
 		<div class="mb-7">
 			<h2 class="font-serif text-xl">其他信息</h2>
-			<p class="mt-1 text-sm text-muted-foreground">
-				以下信息仅供审核参考，审核员可能做出一定修改。
-			</p>
+			<p class="mt-1 text-sm text-muted-foreground">供审核参考，可能酌情调整。</p>
 		</div>
 		<Field.FieldGroup>
 			<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
