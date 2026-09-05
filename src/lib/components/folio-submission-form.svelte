@@ -95,13 +95,7 @@
 	class="flex flex-col gap-5 pb-28"
 >
 	<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
-		<div class="mb-7 flex items-start gap-4">
-			<span
-				class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground"
-				>1</span
-			>
-			<h2 class="font-serif text-xl">基础信息</h2>
-		</div>
+		<h2 class="mb-7 font-serif text-xl">基础信息</h2>
 
 		<Field.FieldGroup>
 			<Field.Field>
@@ -190,13 +184,7 @@
 	</section>
 
 	<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
-		<div class="mb-7 flex items-start gap-4">
-			<span
-				class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
-				>2</span
-			>
-			<h2 class="font-serif text-xl">提示词</h2>
-		</div>
+		<h2 class="mb-7 font-serif text-xl">提示词</h2>
 		<Field.Field>
 			<Field.FieldLabel for="submission-instructions">
 				行为指令 <span class="text-destructive" aria-hidden="true">*</span>
@@ -213,15 +201,9 @@
 	</section>
 
 	<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
-		<div class="mb-7 flex items-start gap-4">
-			<span
-				class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
-				>3</span
-			>
-			<div>
-				<h2 class="font-serif text-xl">图片与声音</h2>
-				<p class="mt-1 text-sm text-muted-foreground">单个文件须小于 5 MB。</p>
-			</div>
+		<div class="mb-7">
+			<h2 class="font-serif text-xl">图片与声音</h2>
+			<p class="mt-1 text-sm text-muted-foreground">单个文件须小于 5 MB。</p>
 		</div>
 		<div class="grid gap-6 md:grid-cols-2">
 			<Field.Field>
@@ -286,17 +268,11 @@
 	</section>
 
 	<section class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
-		<div class="mb-7 flex items-start gap-4">
-			<span
-				class="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
-				>4</span
-			>
-			<div>
-				<h2 class="font-serif text-xl">其他信息</h2>
-				<p class="mt-1 text-sm text-muted-foreground">
-					以下信息仅供审核参考，审核员可能做出一定修改。
-				</p>
-			</div>
+		<div class="mb-7">
+			<h2 class="font-serif text-xl">其他信息</h2>
+			<p class="mt-1 text-sm text-muted-foreground">
+				以下信息仅供审核参考，审核员可能做出一定修改。
+			</p>
 		</div>
 		<Field.FieldGroup>
 			<Field.FieldGroup class="grid gap-4 md:grid-cols-3">
