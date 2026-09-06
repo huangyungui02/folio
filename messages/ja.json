@@ -1,4 +1,7 @@
 {
+	"submission_unpublished": "未公開",
+	"submission_view_folio": "Folio を見る",
+	"submission_publication_hint": "公開設定の変更は承認済みのバージョンにのみ適用されます。",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"site_tagline": "世界を見る、もうひとつのまなざし。",
 	"nav_explore": "探索",

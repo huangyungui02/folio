@@ -373,13 +373,6 @@ export async function startEditing(userId: string, id: string) {
 }
 
 export async function setOwnedFolioPublication(userId: string, id: string, isPublic: boolean) {
-	const submission = await db.query.folioSubmissions.findFirst({
-		where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)),
-		columns: { status: true }
-	});
-	if (submission?.status !== 'approved') {
-		throw new SubmissionError(m.submission_cannot_publish(), 409);
-	}
 	const updated = await db
 		.update(folios)
 		.set({ isPublic })

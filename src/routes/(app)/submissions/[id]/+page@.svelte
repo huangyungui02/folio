@@ -5,6 +5,10 @@
 	import type { Pathname } from '$app/types';
 	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import Eye from '@lucide/svelte/icons/eye';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import X from '@lucide/svelte/icons/x';
 	import { toast } from 'svelte-sonner';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import BackButton from '$lib/components/back-button.svelte';
@@ -71,12 +75,22 @@
 		<div class="mb-5 flex min-h-10 flex-wrap items-center justify-between gap-3 px-1">
 			<div class="flex flex-wrap items-center gap-2">
 				<Badge variant="secondary">{statusLabel[data.submission.status]()}</Badge>
-				{#if data.submission.folio?.isPublic}<Badge variant="outline"
-						>{m.submission_published()}</Badge
-					>{/if}
+				{#if data.submission.folio}
+					<Badge variant="outline">
+						{data.submission.folio.isPublic ? m.submission_published() : m.submission_unpublished()}
+					</Badge>
+				{/if}
 			</div>
 			<div class="flex flex-wrap items-center justify-end gap-2">
-				{#if data.submission.status === 'approved'}
+				{#if data.submission.folio}
+					<Button
+						href={resolve(localizeHref(`/folio/${data.submission.id}`) as Pathname)}
+						variant="ghost"
+						size="sm"
+						class="rounded-full"
+					>
+						<ArrowUpRight data-icon="inline-start" />{m.submission_view_folio()}
+					</Button>
 					<form method="POST" action="?/publication" use:enhance={actionWithToast}>
 						<input
 							name="public"
@@ -84,6 +98,11 @@
 							value={data.submission.folio?.isPublic ? 'false' : 'true'}
 						/>
 						<Button type="submit" variant="outline" size="sm" class="rounded-full">
+							{#if data.submission.folio.isPublic}
+								<EyeOff data-icon="inline-start" />
+							{:else}
+								<Eye data-icon="inline-start" />
+							{/if}
 							{data.submission.folio?.isPublic ? m.submission_unpublish() : m.submission_publish()}
 						</Button>
 					</form>
@@ -106,6 +125,9 @@
 				</Button>
 			</div>
 		</div>
+		{#if data.submission.folio}
+			<p class="mb-5 px-1 text-sm text-muted-foreground">{m.submission_publication_hint()}</p>
+		{/if}
 
 		<Dialog.Root bind:open={deleteDialogOpen}>
 			<Dialog.Content class="sm:max-w-sm" closeLabel={m.dialog_close()}>
@@ -121,10 +143,12 @@
 				</Dialog.Header>
 				<Dialog.Footer>
 					<Button type="button" variant="outline" onclick={() => (deleteDialogOpen = false)}>
-						{m.account_cancel()}
+						<X data-icon="inline-start" />{m.account_cancel()}
 					</Button>
 					<form method="POST" action="?/delete">
-						<Button type="submit" variant="destructive">{m.submission_confirm_delete()}</Button>
+						<Button type="submit" variant="destructive"
+							><Trash2 data-icon="inline-start" />{m.submission_confirm_delete()}</Button
+						>
 					</form>
 				</Dialog.Footer>
 			</Dialog.Content>

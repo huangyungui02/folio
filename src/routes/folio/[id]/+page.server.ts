@@ -6,7 +6,12 @@ import { getFolioDetail } from '$lib/server/folio/service';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-	const folio = await getFolioDetail(params.id, getLocale(), locals.user?.role === 'admin');
+	const folio = await getFolioDetail(
+		params.id,
+		getLocale(),
+		locals.user?.role === 'admin',
+		locals.user?.id
+	);
 	if (!folio) error(404, 'Folio not found');
 
 	return {

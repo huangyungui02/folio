@@ -1,4 +1,7 @@
 {
+	"submission_unpublished": "Unveröffentlicht",
+	"submission_view_folio": "Folio ansehen",
+	"submission_publication_hint": "Änderungen am Veröffentlichungsstatus betreffen nur die freigegebene Version.",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"site_tagline": "Eine andere Art, die Welt zu sehen.",
 	"nav_explore": "Entdecken",

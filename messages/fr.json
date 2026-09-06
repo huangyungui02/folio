@@ -1,4 +1,7 @@
 {
+	"submission_unpublished": "Non publié",
+	"submission_view_folio": "Voir le Folio",
+	"submission_publication_hint": "Les changements de publication concernent uniquement la version approuvée.",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"site_tagline": "Une autre manière de voir le monde.",
 	"nav_explore": "Explorer",

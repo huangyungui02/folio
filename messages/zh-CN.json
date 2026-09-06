@@ -1,4 +1,7 @@
 {
+	"submission_unpublished": "未发布",
+	"submission_view_folio": "查看 Folio",
+	"submission_publication_hint": "发布操作仅影响已审核通过的版本。",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"site_tagline": "看见另一个世界",
 	"nav_explore": "探索",

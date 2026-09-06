@@ -1,4 +1,7 @@
 {
+	"submission_unpublished": "미게시",
+	"submission_view_folio": "Folio 보기",
+	"submission_publication_hint": "게시 설정 변경은 승인된 버전에만 적용됩니다.",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"site_tagline": "세상을 바라보는 또 하나의 방식.",
 	"nav_explore": "탐색",
