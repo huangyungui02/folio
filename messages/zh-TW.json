@@ -167,7 +167,6 @@
 	"submission_new": "新增投稿",
 	"submission_no_subtitle": "尚未填寫副標題",
 	"submission_empty": "寫下你的第一份 Folio",
-	"submission_your_work": "你的作品",
 	"submission_incomplete_language": "請完整填寫「{language}」的標題、副標題和簡介。",
 	"submission_incomplete_primary": "請完整填寫主要語言「{language}」的標題、副標題和簡介。",
 	"submission_saved": "草稿已儲存。",

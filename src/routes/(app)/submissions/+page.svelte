@@ -55,14 +55,9 @@
 >
 	<div class="mx-auto w-full max-w-5xl">
 		<header class="mb-7 flex flex-wrap items-end justify-between gap-5 px-1 sm:mb-9">
-			<div>
-				<p class="text-xs tracking-[0.24em] text-muted-foreground/70 uppercase">
-					{m.submission_your_work()}
-				</p>
-				<h1 class="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-					{m.submission_my()}
-				</h1>
-			</div>
+			<h1 class="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+				{m.submission_my()}
+			</h1>
 			<Button href={resolve(localizeHref('/submissions/new') as Pathname)}>
 				<Plus data-icon="inline-start" />{m.submission_new()}
 			</Button>

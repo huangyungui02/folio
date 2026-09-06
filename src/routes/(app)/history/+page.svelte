@@ -46,8 +46,7 @@
 >
 	<div class="mx-auto w-full max-w-5xl">
 		<header class="mb-7 px-1 sm:mb-9">
-			<p class="text-xs uppercase tracking-[0.24em] text-muted-foreground/70">Folio</p>
-			<h1 class="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+			<h1 class="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
 				{m.nav_history()}
 			</h1>
 		</header>
