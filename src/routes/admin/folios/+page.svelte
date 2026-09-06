@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Check from '@lucide/svelte/icons/check';
@@ -22,24 +24,24 @@
 	let { data }: { data: PageData } = $props();
 
 	const statusLabel = {
-		draft: '草稿',
-		submitted: '待审核',
-		approved: '已通过',
-		rejected: '已拒绝'
+		draft: m.submission_draft,
+		submitted: m.submission_pending,
+		approved: m.submission_approved,
+		rejected: m.submission_rejected
 	} as const;
 
 	const title = (submission: PageData['submissions'][number]) =>
 		submission.translations[submission.primaryLocale]?.title ??
 		Object.values(submission.translations)[0]?.title ??
-		'未命名 Folio';
+		m.submission_untitled();
 
 	const themeName = (theme: PageData['themes'][number]) =>
-		theme.translations.find((translation) => translation.lang === 'zh-CN')?.name ??
+		theme.translations.find((translation) => translation.lang === getLocale())?.name ??
 		theme.translations[0]?.name ??
 		theme.key;
 
 	const soulerName = (souler: PageData['soulers'][number]) =>
-		souler.translations.find((translation) => translation.lang === 'zh-CN')?.name ??
+		souler.translations.find((translation) => translation.lang === getLocale())?.name ??
 		souler.translations[0]?.name ??
 		souler.wikiId ??
 		souler.id;
@@ -51,8 +53,10 @@
 	const reviewWithToast: SubmitFunction = () => {
 		return async ({ result, update }) => {
 			await update({ reset: false });
-			if (result.type === 'success') toast.success(result.data?.message ?? '审核完成。');
-			else if (result.type === 'failure') toast.error(result.data?.message ?? '审核失败。');
+			if (result.type === 'success')
+				toast.success(result.data?.message ?? m.submission_review_success());
+			else if (result.type === 'failure')
+				toast.error(result.data?.message ?? m.submission_review_failure());
 		};
 	};
 </script>
@@ -61,11 +65,13 @@
 	<div class="mx-auto grid max-w-7xl gap-8 xl:grid-cols-[18rem_minmax(0,1fr)]">
 		<aside class="flex flex-col gap-5">
 			<div>
-				<p class="text-xs tracking-[0.18em] text-muted-foreground uppercase">Review queue</p>
-				<h1 class="mt-2 font-serif text-2xl">Folio 投稿审核</h1>
-				<p class="mt-2 text-sm leading-6 text-muted-foreground">正式 Folio 统一由投稿审核生成。</p>
+				<p class="text-xs tracking-[0.18em] text-muted-foreground uppercase">
+					{m.submission_review_queue()}
+				</p>
+				<h1 class="mt-2 font-serif text-2xl">{m.submission_review_title()}</h1>
+				<p class="mt-2 text-sm leading-6 text-muted-foreground">{m.submission_review_hint()}</p>
 			</div>
-			<nav class="flex flex-col gap-2" aria-label="投稿审核列表">
+			<nav class="flex flex-col gap-2" aria-label={m.submission_review_list()}>
 				{#each data.submissions as submission (submission.id)}
 					<a
 						href={resolve(`/admin/folios?id=${submission.id}`)}
@@ -79,9 +85,11 @@
 						<span class="truncate font-serif text-sm">{title(submission)}</span>
 						<span class="flex flex-wrap items-center gap-2">
 							<Badge variant={submission.status === 'submitted' ? 'default' : 'secondary'}>
-								{statusLabel[submission.status]}
+								{statusLabel[submission.status]()}
 							</Badge>
-							{#if submission.folio?.isPublic}<Badge variant="outline">公开中</Badge>{/if}
+							{#if submission.folio?.isPublic}<Badge variant="outline"
+									>{m.submission_public()}</Badge
+								>{/if}
 						</span>
 						<span class="truncate text-xs text-muted-foreground">{submission.user.email}</span>
 					</a>
@@ -97,28 +105,30 @@
 						<div>
 							<div class="flex items-center gap-2">
 								<Badge variant={submission.status === 'submitted' ? 'default' : 'secondary'}>
-									{statusLabel[submission.status]}
+									{statusLabel[submission.status]()}
 								</Badge>
-								{#if submission.folio?.isPublic}<Badge variant="outline">正式版公开中</Badge>{/if}
+								{#if submission.folio?.isPublic}<Badge variant="outline"
+										>{m.submission_live_public()}</Badge
+									>{/if}
 							</div>
 							<h2 class="mt-3 font-serif text-3xl">{title(submission)}</h2>
 							<p class="mt-2 text-sm text-muted-foreground">
-								投稿人：{submission.user.name} · {submission.user.id}
+								{m.submission_author({ name: submission.user.name, id: submission.user.id })}
 							</p>
 						</div>
 					</div>
 
 					{#if submission.reviewMessage}
 						<Alert.Root variant={submission.status === 'rejected' ? 'destructive' : 'default'}>
-							<Alert.Title>最近审核意见</Alert.Title>
+							<Alert.Title>{m.submission_latest_review()}</Alert.Title>
 							<Alert.Description>{submission.reviewMessage}</Alert.Description>
 						</Alert.Root>
 					{/if}
 
 					<Card.Root>
 						<Card.Header>
-							<Card.Title>投稿内容</Card.Title>
-							<Card.Description>标题、正文和 Instructions 按投稿原文只读展示。</Card.Description>
+							<Card.Title>{m.submission_content()}</Card.Title>
+							<Card.Description>{m.submission_readonly_hint()}</Card.Description>
 						</Card.Header>
 						<Card.Content>
 							<FolioSubmissionFields {submission} editable={false} />
@@ -127,17 +137,19 @@
 
 					<Card.Root>
 						<Card.Header>
-							<Card.Title>正式关联与审核</Card.Title>
+							<Card.Title>{m.submission_associations()}</Card.Title>
 							<Card.Description>
-								投稿主题和相关人物只作参考；下面的选择才会写入正式 Folio。
+								{m.submission_associations_hint()}
 							</Card.Description>
 						</Card.Header>
 						<Card.Content class="flex flex-col gap-8">
 							<Alert.Root>
-								<Alert.Title>投稿参考</Alert.Title>
+								<Alert.Title>{m.submission_reference()}</Alert.Title>
 								<Alert.Description>
-									主题：{submission.themes.join('、') || '未填写'}<br />
-									相关人物：{submission.relatedPerson || '未填写'}
+									{m.submission_themes()}: {new Intl.ListFormat(getLocale()).format(
+										submission.themes
+									) || m.submission_not_provided()}<br />
+									{m.submission_person()}: {submission.relatedPerson || m.submission_not_provided()}
 								</Alert.Description>
 							</Alert.Root>
 
@@ -150,14 +162,16 @@
 								>
 									<input type="hidden" name="id" value={submission.id} />
 									<Field.Field>
-										<Field.FieldLabel for="review-souler">正式相关人物</Field.FieldLabel>
+										<Field.FieldLabel for="review-souler"
+											>{m.submission_official_person()}</Field.FieldLabel
+										>
 										<NativeSelect
 											id="review-souler"
 											name="souler_id"
 											value={submission.folio?.soulerId ?? ''}
 											class="w-full"
 										>
-											<option value="">不关联</option>
+											<option value="">{m.submission_no_person()}</option>
 											{#each data.soulers as souler (souler.id)}
 												<option value={souler.id}>{soulerName(souler)}</option>
 											{/each}
@@ -165,10 +179,10 @@
 									</Field.Field>
 
 									<Field.FieldSet>
-										<Field.FieldLegend variant="label">正式主题</Field.FieldLegend>
-										<Field.FieldDescription
-											>可自由选择，不受投稿参考词数量限制。</Field.FieldDescription
+										<Field.FieldLegend variant="label"
+											>{m.submission_official_themes()}</Field.FieldLegend
 										>
+										<Field.FieldDescription>{m.submission_themes_hint()}</Field.FieldDescription>
 										<Field.FieldGroup class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 											{#each data.themes as theme (theme.id)}
 												<Field.Field orientation="horizontal">
@@ -194,17 +208,19 @@
 										/>
 										<Field.FieldContent>
 											<Field.FieldLabel for="review-publish-on-approval">
-												审核通过后立即发布
+												{m.submission_auto_publish()}
 											</Field.FieldLabel>
 										</Field.FieldContent>
 									</Field.Field>
 
 									<Field.Field>
-										<Field.FieldLabel for="approval-message">通过消息（可选）</Field.FieldLabel>
+										<Field.FieldLabel for="approval-message"
+											>{m.submission_approval_message()}</Field.FieldLabel
+										>
 										<Textarea id="approval-message" name="review_message" rows={4} />
 									</Field.Field>
 									<Button type="submit" class="self-start">
-										<Check data-icon="inline-start" />通过投稿
+										<Check data-icon="inline-start" />{m.submission_approve()}
 									</Button>
 								</form>
 
@@ -218,18 +234,19 @@
 								>
 									<input type="hidden" name="id" value={submission.id} />
 									<Field.Field>
-										<Field.FieldLabel for="rejection-message">拒绝原因</Field.FieldLabel>
-										<Textarea id="rejection-message" name="review_message" rows={4} required />
-										<Field.FieldDescription>请清楚说明需要投稿者修改的内容。</Field.FieldDescription
+										<Field.FieldLabel for="rejection-message"
+											>{m.submission_rejection_reason()}</Field.FieldLabel
 										>
+										<Textarea id="rejection-message" name="review_message" rows={4} required />
+										<Field.FieldDescription>{m.submission_rejection_hint()}</Field.FieldDescription>
 									</Field.Field>
 									<Button type="submit" variant="destructive" class="self-start">
-										<X data-icon="inline-start" />拒绝投稿
+										<X data-icon="inline-start" />{m.submission_reject()}
 									</Button>
 								</form>
 							{:else}
 								<p class="text-sm leading-6 text-muted-foreground">
-									只有待审核状态可以通过或拒绝。
+									{m.submission_review_pending_only()}
 								</p>
 							{/if}
 						</Card.Content>
@@ -239,8 +256,8 @@
 				<Empty.Root class="min-h-[32rem] border">
 					<Empty.Header>
 						<Empty.Media variant="icon"><Inbox /></Empty.Media>
-						<Empty.Title>暂无投稿</Empty.Title>
-						<Empty.Description>用户提交 Folio 后会出现在这里。</Empty.Description>
+						<Empty.Title>{m.submission_review_empty()}</Empty.Title>
+						<Empty.Description>{m.submission_review_empty_hint()}</Empty.Description>
 					</Empty.Header>
 				</Empty.Root>
 			{/if}

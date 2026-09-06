@@ -1,3 +1,4 @@
+import { m } from '$lib/paraglide/messages';
 import { z } from 'zod';
 import { dev } from '$app/environment';
 
@@ -39,7 +40,9 @@ const mediaKeySchema = z
 		/^(?:soulers|folios|users)\/[A-Za-z0-9-]+\/[A-Za-z0-9-]+\.(?:jpg|png|webp|mp3|m4a|ogg|wav|webm)$/
 	);
 const uploadSchema = z.object({
-	file: z.instanceof(File).refine((file) => file.size > 0, '上传的文件不能为空。')
+	file: z
+		.instanceof(File)
+		.refine((file) => file.size > 0, { error: () => m.submission_media_empty() })
 });
 
 function matches(bytes: Uint8Array, signature: number[], offset = 0) {
@@ -95,14 +98,14 @@ export function userAvatarUrl(value: string | null | undefined) {
 export async function uploadMedia(bucket: R2Bucket, kind: MediaKind, entityId: string, file: File) {
 	const parsed = uploadSchema.safeParse({ file });
 	if (!parsed.success) {
-		throw new MediaValidationError(parsed.error.issues[0]?.message ?? '媒体文件无效。');
+		throw new MediaValidationError(parsed.error.issues[0]?.message ?? m.submission_media_invalid());
 	}
 	const upload = parsed.data;
 	if (
 		(kind === 'cover' || kind === 'background' || kind === 'bgm') &&
 		upload.file.size >= MAX_MEDIA_BYTES
 	) {
-		throw new MediaValidationError('上传文件必须严格小于 5 MB。');
+		throw new MediaValidationError(m.submission_media_size());
 	}
 	const contentType = upload.file.type.toLowerCase();
 	const definition = mediaKinds[kind];
@@ -110,13 +113,11 @@ export async function uploadMedia(bucket: R2Bucket, kind: MediaKind, entityId: s
 
 	if (!extension) {
 		throw new MediaValidationError(
-			kind === 'bgm'
-				? '仅支持 MP3、M4A、OGG、WAV 和 WebM 音频。'
-				: '仅支持 PNG、JPEG 和 WebP 图片。'
+			kind === 'bgm' ? m.submission_media_audio() : m.submission_media_image()
 		);
 	}
 	if (!(await hasExpectedSignature(upload.file, contentType))) {
-		throw new MediaValidationError('文件内容与声明的媒体类型不一致。');
+		throw new MediaValidationError(m.submission_media_mismatch());
 	}
 	const key = `${definition.prefix}/${entityId}/${crypto.randomUUID()}.${extension}`;
 

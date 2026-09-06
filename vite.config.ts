@@ -25,6 +25,10 @@ export default defineConfig({
 			outdir: './src/lib/paraglide',
 			strategy: ['custom-browser-language', 'cookie', 'url', 'baseLocale'],
 			routeStrategies: [
+				{
+					match: '/admin/folios',
+					strategy: ['custom-browser-language', 'cookie', 'baseLocale']
+				},
 				{ match: '/admin/:path(.*)?', exclude: true },
 				{ match: '/api/auth/:path(.*)?', exclude: true }
 			]

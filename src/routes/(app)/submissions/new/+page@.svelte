@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
 	import BackButton from '$lib/components/back-button.svelte';
@@ -24,7 +25,7 @@
 </script>
 
 <svelte:head>
-	<title>新建投稿 · Folio</title>
+	<title>{m.submission_new()} · Folio</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -36,10 +37,10 @@
 				variant="glass"
 				size="icon"
 				class="rounded-full"
-				aria-label="返回投稿"
+				aria-label={m.submission_back()}
 			/>
 			<h1 class="truncate font-serif text-lg font-normal tracking-widest text-foreground/90">
-				未命名 Folio
+				{m.submission_untitled()}
 			</h1>
 		</div>
 	</FolioPageHeader>

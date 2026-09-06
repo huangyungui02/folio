@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { enhance } from '$app/forms';
 	import Send from '@lucide/svelte/icons/send';
 	import Save from '@lucide/svelte/icons/save';
@@ -38,7 +39,7 @@
 			flushSync(() => {
 				selectedLanguage = lang;
 			});
-			toast.error(`请完整填写「${localeNames[lang]}」的标题、副标题和简介。`);
+			toast.error(m.submission_incomplete_language({ language: localeNames[lang] }));
 			missing.focus({ preventScroll: true });
 			missing.scrollIntoView({ block: 'center', inline: 'nearest' });
 			return;
@@ -52,9 +53,9 @@
 				for (const input of formElement.querySelectorAll<HTMLInputElement>('input[type=file]')) {
 					input.value = '';
 				}
-				toast.success(result.data?.message ?? '操作成功。');
+				toast.success(result.data?.message ?? m.submission_success());
 			} else if (result.type === 'failure') {
-				toast.error(result.data?.message ?? '操作失败。');
+				toast.error(result.data?.message ?? m.submission_failure());
 			}
 			await update({ reset: false });
 			submittingAction = null;
@@ -74,7 +75,7 @@
 	<div
 		class="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-30"
 	>
-		<div class="mx-auto flex w-full max-w-4xl justify-end gap-3 px-5 sm:px-8 lg:px-12">
+		<div class="mx-auto flex w-full max-w-4xl flex-wrap justify-end gap-3 px-5 sm:px-8 lg:px-12">
 			<Button
 				type="submit"
 				variant="secondary"
@@ -83,9 +84,9 @@
 				disabled={submittingAction !== null}
 			>
 				{#if submittingAction === 'save'}
-					<Spinner data-icon="inline-start" />保存中…
+					<Spinner data-icon="inline-start" />{m.submission_saving()}
 				{:else}
-					<Save data-icon="inline-start" />保存草稿
+					<Save data-icon="inline-start" />{m.submission_save()}
 				{/if}
 			</Button>
 			<Button
@@ -96,9 +97,9 @@
 				disabled={submittingAction !== null}
 			>
 				{#if submittingAction === 'submit'}
-					<Spinner data-icon="inline-start" />提交中…
+					<Spinner data-icon="inline-start" />{m.submission_submitting()}
 				{:else}
-					<Send data-icon="inline-start" />提交审核
+					<Send data-icon="inline-start" />{m.submission_submit()}
 				{/if}
 			</Button>
 		</div>

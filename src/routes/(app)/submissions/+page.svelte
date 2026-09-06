@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
 	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
@@ -7,7 +8,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Empty from '$lib/components/ui/empty';
-	import { localizeHref } from '$lib/paraglide/runtime';
+	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -16,14 +17,14 @@
 	const relativeTimeDivisors = [60, 60, 24, 7, 4.345, 12] as const;
 
 	const statusLabel = {
-		draft: '草稿',
-		submitted: '审核中',
-		approved: '已通过',
-		rejected: '已拒绝'
+		draft: m.submission_draft,
+		submitted: m.submission_submitted,
+		approved: m.submission_approved,
+		rejected: m.submission_rejected
 	} as const;
 
 	onMount(() => {
-		relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+		relativeTimeFormatter = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' });
 	});
 
 	function translation(submission: PageData['submissions'][number]) {
@@ -45,7 +46,7 @@
 </script>
 
 <svelte:head>
-	<title>我的投稿 · Folio</title>
+	<title>{m.submission_my()} · Folio</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -53,13 +54,17 @@
 	class="min-w-0 flex-1 px-4 pt-10 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-14 lg:h-screen lg:overflow-y-auto lg:px-10 lg:py-12"
 >
 	<div class="mx-auto w-full max-w-5xl">
-		<header class="mb-7 flex items-end justify-between gap-5 px-1 sm:mb-9">
+		<header class="mb-7 flex flex-wrap items-end justify-between gap-5 px-1 sm:mb-9">
 			<div>
-				<p class="text-xs tracking-[0.24em] text-muted-foreground/70 uppercase">Your work</p>
-				<h1 class="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">我的投稿</h1>
+				<p class="text-xs tracking-[0.24em] text-muted-foreground/70 uppercase">
+					{m.submission_your_work()}
+				</p>
+				<h1 class="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+					{m.submission_my()}
+				</h1>
 			</div>
 			<Button href={resolve(localizeHref('/submissions/new') as Pathname)}>
-				<Plus data-icon="inline-start" />新建投稿
+				<Plus data-icon="inline-start" />{m.submission_new()}
 			</Button>
 		</header>
 
@@ -95,19 +100,21 @@
 							<span
 								class="line-clamp-1 font-serif text-base font-medium tracking-[0.01em] sm:text-xl"
 							>
-								{content?.title ?? '未命名 Folio'}
+								{content?.title ?? m.submission_untitled()}
 							</span>
 							<span
 								class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm"
 							>
-								{content?.subtitle ?? '尚未填写副标题'}
+								{content?.subtitle ?? m.submission_no_subtitle()}
 							</span>
 							<span
 								class="mt-auto flex items-center justify-between gap-3 pt-3 text-[11px] text-muted-foreground/75 sm:text-xs"
 							>
 								<span class="flex items-center gap-2">
-									<Badge variant="secondary">{statusLabel[submission.status]}</Badge>
-									{#if submission.folio?.isPublic}<Badge variant="outline">已发布</Badge>{/if}
+									<Badge variant="secondary">{statusLabel[submission.status]()}</Badge>
+									{#if submission.folio?.isPublic}<Badge variant="outline"
+											>{m.submission_published()}</Badge
+										>{/if}
 								</span>
 								<time datetime={new Date(submission.updatedAt).toISOString()}>
 									{formatRelativeTime(submission.updatedAt)}
@@ -121,11 +128,11 @@
 			<Empty.Root class="min-h-80 border border-dashed border-border/50 bg-card/15">
 				<Empty.Header>
 					<Empty.Media variant="icon"><FilePenLine /></Empty.Media>
-					<Empty.Title>写下你的第一份 Folio</Empty.Title>
+					<Empty.Title>{m.submission_empty()}</Empty.Title>
 				</Empty.Header>
 				<Empty.Content>
 					<Button href={resolve(localizeHref('/submissions/new') as Pathname)}>
-						<Plus data-icon="inline-start" />新建投稿
+						<Plus data-icon="inline-start" />{m.submission_new()}
 					</Button>
 				</Empty.Content>
 			</Empty.Root>

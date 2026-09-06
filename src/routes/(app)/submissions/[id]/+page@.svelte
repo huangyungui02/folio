@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
@@ -22,10 +23,10 @@
 	const submissionsHref = resolve(localizeHref('/submissions') as Pathname);
 
 	const statusLabel = {
-		draft: '草稿',
-		submitted: '审核中',
-		approved: '已通过',
-		rejected: '已拒绝'
+		draft: m.submission_draft,
+		submitted: m.submission_submitted,
+		approved: m.submission_approved,
+		rejected: m.submission_rejected
 	} as const;
 
 	const currentTranslation = $derived(
@@ -36,9 +37,9 @@
 	const actionWithToast: SubmitFunction = () => {
 		return async ({ result, update }) => {
 			if (result.type === 'success') {
-				toast.success(result.data?.message ?? '操作成功。');
+				toast.success(result.data?.message ?? m.submission_success());
 			} else if (result.type === 'failure') {
-				toast.error(result.data?.message ?? '操作失败。');
+				toast.error(result.data?.message ?? m.submission_failure());
 			}
 			await update({ reset: false });
 		};
@@ -46,7 +47,7 @@
 </script>
 
 <svelte:head>
-	<title>{currentTranslation?.title ?? '投稿'} · Folio</title>
+	<title>{currentTranslation?.title ?? m.nav_submissions()} · Folio</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -58,10 +59,10 @@
 				variant="glass"
 				size="icon"
 				class="rounded-full"
-				aria-label="返回投稿"
+				aria-label={m.submission_back()}
 			/>
 			<h1 class="truncate font-serif text-lg font-normal tracking-widest text-foreground/90">
-				{currentTranslation?.title || '未命名 Folio'}
+				{currentTranslation?.title || m.submission_untitled()}
 			</h1>
 		</div>
 	</FolioPageHeader>
@@ -69,8 +70,10 @@
 	<div class="mx-auto w-full max-w-4xl px-5 sm:px-8 lg:px-12">
 		<div class="mb-5 flex min-h-10 flex-wrap items-center justify-between gap-3 px-1">
 			<div class="flex flex-wrap items-center gap-2">
-				<Badge variant="secondary">{statusLabel[data.submission.status]}</Badge>
-				{#if data.submission.folio?.isPublic}<Badge variant="outline">已发布</Badge>{/if}
+				<Badge variant="secondary">{statusLabel[data.submission.status]()}</Badge>
+				{#if data.submission.folio?.isPublic}<Badge variant="outline"
+						>{m.submission_published()}</Badge
+					>{/if}
 			</div>
 			<div class="flex flex-wrap items-center justify-end gap-2">
 				{#if data.submission.status === 'approved'}
@@ -81,14 +84,14 @@
 							value={data.submission.folio?.isPublic ? 'false' : 'true'}
 						/>
 						<Button type="submit" variant="outline" size="sm" class="rounded-full">
-							{data.submission.folio?.isPublic ? '取消发布' : '发布'}
+							{data.submission.folio?.isPublic ? m.submission_unpublish() : m.submission_publish()}
 						</Button>
 					</form>
 				{/if}
 				{#if data.submission.status !== 'draft'}
 					<form method="POST" action="?/edit" use:enhance={actionWithToast}>
 						<Button type="submit" variant="outline" size="sm" class="rounded-full"
-							><FilePenLine data-icon="inline-start" />编辑</Button
+							><FilePenLine data-icon="inline-start" />{m.submission_edit()}</Button
 						>
 					</form>
 				{/if}
@@ -97,31 +100,31 @@
 					size="sm"
 					class="rounded-full"
 					onclick={() => (deleteDialogOpen = true)}
-					aria-label="删除投稿"
+					aria-label={m.submission_delete_label()}
 				>
-					<Trash2 data-icon="inline-start" />删除
+					<Trash2 data-icon="inline-start" />{m.submission_delete()}
 				</Button>
 			</div>
 		</div>
 
 		<Dialog.Root bind:open={deleteDialogOpen}>
-			<Dialog.Content class="sm:max-w-sm" closeLabel="关闭">
+			<Dialog.Content class="sm:max-w-sm" closeLabel={m.dialog_close()}>
 				<Dialog.Header>
-					<Dialog.Title>删除这篇投稿？</Dialog.Title>
+					<Dialog.Title>{m.submission_delete_title()}</Dialog.Title>
 					<Dialog.Description>
 						{#if data.submission.folio}
-							这将同时删除已创建的正式 Folio 及其相关记录。此操作无法撤销。
+							{m.submission_delete_folio_hint()}
 						{:else}
-							这将删除当前草稿及已上传的媒体。此操作无法撤销。
+							{m.submission_delete_draft_hint()}
 						{/if}
 					</Dialog.Description>
 				</Dialog.Header>
 				<Dialog.Footer>
 					<Button type="button" variant="outline" onclick={() => (deleteDialogOpen = false)}>
-						取消
+						{m.account_cancel()}
 					</Button>
 					<form method="POST" action="?/delete">
-						<Button type="submit" variant="destructive">确认删除</Button>
+						<Button type="submit" variant="destructive">{m.submission_confirm_delete()}</Button>
 					</form>
 				</Dialog.Footer>
 			</Dialog.Content>
@@ -140,7 +143,7 @@
 				class="mt-8"
 				variant={data.submission.status === 'rejected' ? 'destructive' : 'default'}
 			>
-				<Alert.Title>审核意见</Alert.Title>
+				<Alert.Title>{m.submission_review_message()}</Alert.Title>
 				<Alert.Description>{data.submission.reviewMessage}</Alert.Description>
 			</Alert.Root>
 		{/if}

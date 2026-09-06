@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 import { createSubmission } from '$lib/server/folio/submission/service';
 import type { Actions, PageServerLoad } from './$types';
 import {
@@ -34,7 +34,7 @@ async function save(event: Parameters<NonNullable<Actions['save']>>[0], submit: 
 	} catch (error) {
 		return submissionActionFailure(error, submit ? 'saveAndSubmit' : 'save');
 	}
-	redirect(303, `/submissions/${id}`);
+	redirect(303, localizeHref(`/submissions/${id}`));
 }
 
 export const actions: Actions = {

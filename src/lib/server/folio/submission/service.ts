@@ -1,3 +1,4 @@
+import { m } from '$lib/paraglide/messages';
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -67,25 +68,25 @@ function normalizeThemes(values: string[]) {
 	for (const raw of values) {
 		const name = raw.trim();
 		if (!name) continue;
-		if (Array.from(name).length > 128) throw new SubmissionError('每个主题词不能超过 128 个字符。');
+		if (Array.from(name).length > 128) throw new SubmissionError(m.submission_theme_too_long());
 		const key = name.toLocaleLowerCase();
 		if (!seen.has(key)) {
 			seen.add(key);
 			result.push(name);
 		}
 	}
-	if (result.length > 3) throw new SubmissionError('主题词最多填写三个。');
+	if (result.length > 3) throw new SubmissionError(m.submission_too_many_themes());
 	return result;
 }
 
 function normalizeDraft(input: DraftInput) {
 	const primaryLocale = contentLanguageSchema.safeParse(input.primaryLocale);
-	if (!primaryLocale.success) throw new SubmissionError('主要语言无效。');
+	if (!primaryLocale.success) throw new SubmissionError(m.submission_invalid_locale());
 
 	const translations: FolioSubmissionTranslations = {};
 	for (const value of input.translations) {
 		const parsed = draftTranslationSchema.safeParse(value);
-		if (!parsed.success) throw new SubmissionError('语言内容过长或格式不正确。');
+		if (!parsed.success) throw new SubmissionError(m.submission_invalid_translation());
 		const { lang, ...translation } = parsed.data;
 		if (Object.values(translation).every((field) => !field)) continue;
 		translations[lang] = translation;
@@ -95,9 +96,9 @@ function normalizeDraft(input: DraftInput) {
 	const instructions = instructionsSchema.or(z.literal('')).safeParse(input.instructions.trim());
 	const relatedPerson = relatedPersonSchema.safeParse(input.relatedPerson);
 	if (!instructions.success) {
-		throw new SubmissionError('行为引导不能超过 10,000 个字符。');
+		throw new SubmissionError(m.submission_instructions_too_long());
 	}
-	if (!relatedPerson.success) throw new SubmissionError('相关人物不能超过 128 个字符。');
+	if (!relatedPerson.success) throw new SubmissionError(m.submission_person_too_long());
 
 	return {
 		primaryLocale: primaryLocale.data,
@@ -121,7 +122,7 @@ function assertReadyForReview(submission: {
 	const primary = submission.translations[submission.primaryLocale];
 	if (!primary || !primary.title || !primary.subtitle || !primary.introduction) {
 		throw new SubmissionError(
-			`请完整填写主要语言「${localeNames[submission.primaryLocale]}」的标题、副标题和简介。`
+			m.submission_incomplete_primary({ language: localeNames[submission.primaryLocale] })
 		);
 	}
 	for (const lang of CONTENT_LANGUAGES) {
@@ -129,14 +130,14 @@ function assertReadyForReview(submission: {
 		if (!translation) continue;
 		const fields = [translation.title, translation.subtitle, translation.introduction];
 		if (fields.some(Boolean) && !fields.every(Boolean)) {
-			throw new SubmissionError(`「${localeNames[lang]}」的标题、副标题和简介必须全部填写。`);
+			throw new SubmissionError(m.submission_incomplete_language({ language: localeNames[lang] }));
 		}
 	}
 	if (submission.themes.length < 1 || submission.themes.length > 3) {
-		throw new SubmissionError('请填写一到三个主题词。');
+		throw new SubmissionError(m.submission_themes_required());
 	}
-	if (!submission.imageLandscape) throw new SubmissionError('请上传 4:3 图片后再提交。');
-	if (!submission.instructions) throw new SubmissionError('请填写行为引导后再提交。');
+	if (!submission.imageLandscape) throw new SubmissionError(m.submission_landscape_required());
+	if (!submission.instructions) throw new SubmissionError(m.submission_instructions_required());
 }
 
 function withMediaUrls<
@@ -267,8 +268,8 @@ export async function saveSubmissionDraft(
 	const existing = await db.query.folioSubmissions.findFirst({
 		where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
 	});
-	if (!existing) throw new SubmissionError('未找到投稿。', 404);
-	if (existing.status === 'submitted') throw new SubmissionError('审核中的投稿不能修改。', 409);
+	if (!existing) throw new SubmissionError(m.submission_not_found(), 404);
+	if (existing.status === 'submitted') throw new SubmissionError(m.submission_locked(), 409);
 
 	const uploads: UploadedSubmissionFiles = {};
 	try {
@@ -285,8 +286,8 @@ export async function saveSubmissionDraft(
 			const current = await tx.query.folioSubmissions.findFirst({
 				where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
 			});
-			if (!current) throw new SubmissionError('未找到投稿。', 404);
-			if (current.status === 'submitted') throw new SubmissionError('审核中的投稿不能修改。', 409);
+			if (!current) throw new SubmissionError(m.submission_not_found(), 404);
+			if (current.status === 'submitted') throw new SubmissionError(m.submission_locked(), 409);
 
 			await tx
 				.update(folioSubmissions)
@@ -335,9 +336,9 @@ export async function submitForReview(userId: string, id: string) {
 		const submission = await tx.query.folioSubmissions.findFirst({
 			where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
 		});
-		if (!submission) throw new SubmissionError('未找到投稿。', 404);
+		if (!submission) throw new SubmissionError(m.submission_not_found(), 404);
 		if (submission.status !== 'draft' && submission.status !== 'rejected') {
-			throw new SubmissionError('只有草稿或被拒绝的投稿可以提交。', 409);
+			throw new SubmissionError(m.submission_cannot_submit(), 409);
 		}
 		assertReadyForReview(submission);
 
@@ -352,7 +353,7 @@ export async function submitForReview(userId: string, id: string) {
 				)
 			)
 			.returning({ id: folioSubmissions.id });
-		if (!updated.length) throw new SubmissionError('投稿状态已经改变，请刷新后重试。', 409);
+		if (!updated.length) throw new SubmissionError(m.submission_state_changed(), 409);
 	});
 }
 
@@ -368,7 +369,7 @@ export async function startEditing(userId: string, id: string) {
 			)
 		)
 		.returning({ id: folioSubmissions.id });
-	if (!updated.length) throw new SubmissionError('当前投稿不能进入编辑状态。', 409);
+	if (!updated.length) throw new SubmissionError(m.submission_cannot_edit(), 409);
 }
 
 export async function setOwnedFolioPublication(userId: string, id: string, isPublic: boolean) {
@@ -377,14 +378,14 @@ export async function setOwnedFolioPublication(userId: string, id: string, isPub
 		columns: { status: true }
 	});
 	if (submission?.status !== 'approved') {
-		throw new SubmissionError('只有已通过审核的 Folio 可以更改发布状态。', 409);
+		throw new SubmissionError(m.submission_cannot_publish(), 409);
 	}
 	const updated = await db
 		.update(folios)
 		.set({ isPublic })
 		.where(and(eq(folios.id, id), eq(folios.userId, userId)))
 		.returning({ id: folios.id });
-	if (!updated.length) throw new SubmissionError('未找到可操作的正式 Folio。', 404);
+	if (!updated.length) throw new SubmissionError(m.submission_folio_not_found(), 404);
 }
 
 export async function deleteUserSubmission(bucket: R2Bucket, userId: string, id: string) {
@@ -393,7 +394,7 @@ export async function deleteUserSubmission(bucket: R2Bucket, userId: string, id:
 			where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)),
 			columns: { imageLandscape: true, imagePortrait: true, bgm: true }
 		});
-		if (!submission) throw new SubmissionError('未找到投稿。', 404);
+		if (!submission) throw new SubmissionError(m.submission_not_found(), 404);
 
 		const formal = await tx.query.folios.findFirst({
 			where: eq(folios.id, id),
@@ -405,7 +406,7 @@ export async function deleteUserSubmission(bucket: R2Bucket, userId: string, id:
 			.delete(folioSubmissions)
 			.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)))
 			.returning({ id: folioSubmissions.id });
-		if (!deleted.length) throw new SubmissionError('投稿状态已经改变，请刷新后重试。', 409);
+		if (!deleted.length) throw new SubmissionError(m.submission_state_changed(), 409);
 
 		return [
 			submission.imageLandscape,
@@ -437,13 +438,13 @@ export async function getAdminSubmissions() {
 
 export async function rejectSubmission(id: string, reviewMessage: string) {
 	const message = reviewMessage.trim();
-	if (!message) throw new SubmissionError('拒绝投稿时必须填写审核意见。');
+	if (!message) throw new SubmissionError(m.submission_rejection_required());
 	const updated = await db
 		.update(folioSubmissions)
 		.set({ status: 'rejected', reviewMessage: message, reviewedAt: new Date() })
 		.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.status, 'submitted')))
 		.returning({ id: folioSubmissions.id });
-	if (!updated.length) throw new SubmissionError('投稿已不在待审核状态，请刷新后重试。', 409);
+	if (!updated.length) throw new SubmissionError(m.submission_not_pending(), 409);
 }
 
 export async function approveSubmission(
@@ -473,15 +474,16 @@ export async function approveSubmission(
 				})
 			: null
 	]);
-	if (validThemes.length !== themeIds.length) throw new SubmissionError('包含无效的正式主题。');
-	if (input.soulerId && !validSouler) throw new SubmissionError('所选相关人物不存在。');
+	if (validThemes.length !== themeIds.length)
+		throw new SubmissionError(m.submission_invalid_themes());
+	if (input.soulerId && !validSouler) throw new SubmissionError(m.submission_invalid_person());
 	if (
 		validThemes.some((theme) => {
 			const languages = new Set(theme.translations.map((translation) => translation.lang));
 			return !REQUIRED_CONTENT_LANGUAGES.every((language) => languages.has(language));
 		})
 	) {
-		throw new SubmissionError('所选正式主题需要先补齐简体中文和英文内容。');
+		throw new SubmissionError(m.submission_theme_translations_required());
 	}
 	if (validSouler) {
 		const languages = new Set(validSouler.translations.map((translation) => translation.lang));
@@ -489,7 +491,7 @@ export async function approveSubmission(
 			!validSouler.checked ||
 			!REQUIRED_CONTENT_LANGUAGES.every((language) => languages.has(language))
 		) {
-			throw new SubmissionError('所选相关人物需要先确认并补齐简体中文和英文内容。');
+			throw new SubmissionError(m.submission_person_translations_required());
 		}
 	}
 
@@ -498,15 +500,16 @@ export async function approveSubmission(
 			where: eq(folioSubmissions.id, id)
 		});
 		if (!submission || submission.status !== 'submitted') {
-			throw new SubmissionError('投稿已不在待审核状态，请刷新后重试。', 409);
+			throw new SubmissionError(m.submission_not_pending(), 409);
 		}
-		if (!submission.imageLandscape) throw new SubmissionError('投稿缺少 4:3 图片。');
-		if (!submission.instructions.trim()) throw new SubmissionError('投稿缺少 Instructions。');
+		if (!submission.imageLandscape) throw new SubmissionError(m.submission_missing_landscape());
+		if (!submission.instructions.trim())
+			throw new SubmissionError(m.submission_missing_instructions());
 		if (!submission.themes.length || !Object.keys(submission.translations).length) {
-			throw new SubmissionError('投稿内容不完整，无法通过。');
+			throw new SubmissionError(m.submission_incomplete());
 		}
 		if (!submission.translations[submission.primaryLocale]) {
-			throw new SubmissionError('投稿缺少主要语言内容。');
+			throw new SubmissionError(m.submission_missing_primary());
 		}
 
 		const formalMedia =
@@ -525,7 +528,7 @@ export async function approveSubmission(
 			})
 			.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.status, 'submitted')))
 			.returning({ id: folioSubmissions.id });
-		if (!claimed.length) throw new SubmissionError('投稿状态已经改变，请刷新后重试。', 409);
+		if (!claimed.length) throw new SubmissionError(m.submission_state_changed(), 409);
 
 		await tx
 			.insert(folios)

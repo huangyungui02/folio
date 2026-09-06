@@ -1,3 +1,5 @@
+import { m } from '$lib/paraglide/messages';
+import { localizeHref } from '$lib/paraglide/runtime';
 import { redirect } from '@sveltejs/kit';
 import {
 	deleteUserSubmission,
@@ -20,7 +22,7 @@ import {
 export const load: PageServerLoad = async (event) => {
 	const user = requireSubmissionUser(event);
 	const submission = await getUserSubmission(user.id, event.params.id);
-	if (!submission) redirect(303, '/submissions');
+	if (!submission) redirect(303, localizeHref('/submissions'));
 	return { submission };
 };
 
@@ -41,9 +43,9 @@ async function save(event: Parameters<NonNullable<Actions['save']>>[0], submit: 
 		);
 		if (submit) {
 			await submitForReview(user.id, event.params.id);
-			return { action: 'saveAndSubmit', success: true, message: '投稿已提交审核。' };
+			return { action: 'saveAndSubmit', success: true, message: m.submission_sent() };
 		}
-		return { action: 'save', success: true, message: '草稿已保存。' };
+		return { action: 'save', success: true, message: m.submission_saved() };
 	} catch (error) {
 		return submissionActionFailure(error, submit ? 'saveAndSubmit' : 'save');
 	}
@@ -56,7 +58,7 @@ export const actions: Actions = {
 		const user = requireSubmissionUser(event);
 		try {
 			await startEditing(user.id, event.params.id);
-			return { action: 'edit', success: true, message: '已进入编辑状态。' };
+			return { action: 'edit', success: true, message: m.submission_editing() };
 		} catch (error) {
 			return submissionActionFailure(error, 'edit');
 		}
@@ -70,7 +72,7 @@ export const actions: Actions = {
 				event.params.id,
 				formValue(data, 'public') === 'true'
 			);
-			return { action: 'publication', success: true, message: '发布状态已更新。' };
+			return { action: 'publication', success: true, message: m.submission_publication_updated() };
 		} catch (error) {
 			return submissionActionFailure(error, 'publication');
 		}
@@ -82,6 +84,6 @@ export const actions: Actions = {
 		} catch (error) {
 			return submissionActionFailure(error, 'delete');
 		}
-		redirect(303, '/submissions');
+		redirect(303, localizeHref('/submissions'));
 	}
 };

@@ -1,3 +1,4 @@
+import { m } from '$lib/paraglide/messages';
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { getAdminSoulers, getAdminThemes } from '$lib/server/admin/repository';
 import {
@@ -14,7 +15,7 @@ function text(data: FormData, name: string) {
 
 function bucket(event: RequestEvent) {
 	const mediaBucket = event.platform?.env.MEDIA_BUCKET;
-	if (!mediaBucket) throw new SubmissionError('当前环境未配置 MEDIA_BUCKET。', 500);
+	if (!mediaBucket) throw new SubmissionError(m.submission_storage_missing(), 500);
 	return mediaBucket;
 }
 
@@ -22,7 +23,7 @@ function actionFailure(error: unknown, action: string) {
 	if (error instanceof SubmissionError)
 		return fail(error.status, { action, message: error.message });
 	console.error(`Admin review action ${action} failed`, error);
-	return fail(500, { action, message: '审核操作失败，请稍后重试。' });
+	return fail(500, { action, message: m.submission_review_retry() });
 }
 
 export const load: PageServerLoad = async ({ url }) => {
@@ -50,7 +51,7 @@ export const actions: Actions = {
 				reviewMessage: text(data, 'review_message'),
 				publishOnApproval: data.get('publish_on_approval') === 'on'
 			});
-			return { action: 'approve', success: true, message: '投稿已通过并同步到正式 Folio。' };
+			return { action: 'approve', success: true, message: m.submission_approval_saved() };
 		} catch (error) {
 			return actionFailure(error, 'approve');
 		}
@@ -59,7 +60,7 @@ export const actions: Actions = {
 		const data = await event.request.formData();
 		try {
 			await rejectSubmission(text(data, 'id'), text(data, 'review_message'));
-			return { action: 'reject', success: true, message: '投稿已拒绝。' };
+			return { action: 'reject', success: true, message: m.submission_rejection_saved() };
 		} catch (error) {
 			return actionFailure(error, 'reject');
 		}

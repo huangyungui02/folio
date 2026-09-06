@@ -1,16 +1,18 @@
+import { m } from '$lib/paraglide/messages';
+import { localizeHref } from '$lib/paraglide/runtime';
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { contentLanguageSchema, CONTENT_LANGUAGES } from '$lib/content-language';
 import { SubmissionError, type DraftInput } from '$lib/server/folio/submission/service';
 import { MediaValidationError } from '$lib/server/media';
 
 export function requireSubmissionUser(event: RequestEvent) {
-	if (!event.locals.user) redirect(303, '/?auth=sign-in');
+	if (!event.locals.user) redirect(303, localizeHref('/?auth=sign-in'));
 	return event.locals.user;
 }
 
 export function submissionBucket(event: RequestEvent) {
 	const bucket = event.platform?.env.MEDIA_BUCKET;
-	if (!bucket) throw new SubmissionError('当前环境未配置媒体存储。', 500);
+	if (!bucket) throw new SubmissionError(m.submission_storage_missing(), 500);
 	return bucket;
 }
 
@@ -25,7 +27,7 @@ export function formFile(data: FormData, name: string) {
 
 export function submissionDraftInput(data: FormData, publishOnApproval = false): DraftInput {
 	const primaryLocale = contentLanguageSchema.safeParse(formValue(data, 'primary_locale'));
-	if (!primaryLocale.success) throw new SubmissionError('主要语言无效。');
+	if (!primaryLocale.success) throw new SubmissionError(m.submission_invalid_locale());
 	return {
 		primaryLocale: primaryLocale.data,
 		instructions: formValue(data, 'instructions'),
@@ -50,5 +52,5 @@ export function submissionActionFailure(error: unknown, action: string) {
 		return fail(error.status, { action, message: error.message });
 	if (error instanceof MediaValidationError) return fail(400, { action, message: error.message });
 	console.error(`Submission action ${action} failed`, error);
-	return fail(500, { action, message: '操作失败，请稍后重试。' });
+	return fail(500, { action, message: m.submission_retry() });
 }
