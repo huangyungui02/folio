@@ -5,14 +5,13 @@ import {
 	deleteUserSubmission,
 	getUserSubmission,
 	saveSubmissionDraft,
-	setOwnedFolioPublication,
+	unpublishOwnedFolio,
 	startEditing,
 	submitForReview
 } from '$lib/server/folio/submission/service';
 import type { Actions, PageServerLoad } from './$types';
 import {
 	formFile,
-	formValue,
 	requireSubmissionUser,
 	submissionActionFailure,
 	submissionBucket,
@@ -63,18 +62,13 @@ export const actions: Actions = {
 			return submissionActionFailure(error, 'edit');
 		}
 	},
-	publication: async (event) => {
+	unpublish: async (event) => {
 		const user = requireSubmissionUser(event);
-		const data = await event.request.formData();
 		try {
-			await setOwnedFolioPublication(
-				user.id,
-				event.params.id,
-				formValue(data, 'public') === 'true'
-			);
-			return { action: 'publication', success: true, message: m.submission_publication_updated() };
+			await unpublishOwnedFolio(user.id, event.params.id);
+			return { action: 'unpublish', success: true, message: m.submission_unpublished() };
 		} catch (error) {
-			return submissionActionFailure(error, 'publication');
+			return submissionActionFailure(error, 'unpublish');
 		}
 	},
 	delete: async (event) => {

@@ -3,20 +3,38 @@ import { and, eq, or, type SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { folios } from '../schema';
 import { getFolioDetail } from '../service';
-import { setOwnedFolioPublication } from './service';
+import {
+	approveSubmission,
+	rejectSubmission,
+	saveSubmissionDraft,
+	startEditing,
+	submitForReview,
+	unpublishOwnedFolio
+} from './service';
+import { folioSubmissions } from './schema';
 
 const mocks = vi.hoisted(() => ({
 	update: vi.fn(),
 	set: vi.fn(),
 	where: vi.fn(),
 	returning: vi.fn(),
-	findFirst: vi.fn()
+	findFirst: vi.fn(),
+	findSubmission: vi.fn(),
+	transaction: vi.fn(),
+	insert: vi.fn(),
+	values: vi.fn(),
+	onConflictDoUpdate: vi.fn(),
+	delete: vi.fn()
 }));
 
 vi.mock('$lib/server/db', () => ({
 	db: {
 		update: mocks.update,
-		query: { folios: { findFirst: mocks.findFirst } }
+		transaction: mocks.transaction,
+		query: {
+			folios: { findFirst: mocks.findFirst },
+			folioSubmissions: { findFirst: mocks.findSubmission }
+		}
 	}
 }));
 
@@ -29,24 +47,133 @@ beforeEach(() => {
 	mocks.where.mockReturnValue({ returning: mocks.returning });
 	mocks.returning.mockResolvedValue([{ id: 'folio' }]);
 	mocks.findFirst.mockResolvedValue(null);
+	mocks.insert.mockReturnValue({ values: mocks.values });
+	mocks.values.mockReturnValue({ onConflictDoUpdate: mocks.onConflictDoUpdate });
+	mocks.delete.mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
+	mocks.transaction.mockImplementation(async (run) =>
+		run({
+			update: mocks.update,
+			insert: mocks.insert,
+			delete: mocks.delete,
+			query: {
+				folios: { findFirst: mocks.findFirst },
+				folioSubmissions: { findFirst: mocks.findSubmission }
+			}
+		})
+	);
 });
 
 describe('formal Folio publication', () => {
-	it.each([true, false])(
-		'updates publication to %s without consulting draft status',
-		async (isPublic) => {
-			await setOwnedFolioPublication('owner', 'folio', isPublic);
-			expect(mocks.update).toHaveBeenCalledWith(folios);
-			expect(mocks.set).toHaveBeenCalledExactlyOnceWith({ isPublic });
-			const query = dialect.sqlToQuery(mocks.where.mock.calls[0][0] as SQL);
-			expect(query.params).toEqual(['folio', 'owner']);
-			expect(query.sql).toContain('"folios"."user_id"');
+	it.each(['', '  \n\t '])('requires a non-blank rejection reason: %j', async (message) => {
+		await expect(rejectSubmission('folio', message)).rejects.toMatchObject({ status: 400 });
+		expect(mocks.update).not.toHaveBeenCalled();
+	});
+
+	it('stores the trimmed rejection reason', async () => {
+		await rejectSubmission('folio', '  Please revise the introduction.  ');
+		expect(mocks.set).toHaveBeenCalledWith(
+			expect.objectContaining({
+				status: 'rejected',
+				reviewMessage: 'Please revise the introduction.'
+			})
+		);
+	});
+	it.each(['submitted', 'approved', 'rejected'])(
+		'requires explicit editing before saving or submitting %s',
+		async (status) => {
+			mocks.findSubmission.mockResolvedValue({ status });
+			await expect(
+				saveSubmissionDraft(
+					{} as R2Bucket,
+					'owner',
+					'folio',
+					{
+						primaryLocale: 'en',
+						instructions: '',
+						relatedPerson: '',
+						themes: [],
+						translations: [],
+						removeImagePortrait: false,
+						removeBgm: false
+					},
+					{ imageLandscape: null, imagePortrait: null, bgm: null }
+				)
+			).rejects.toMatchObject({ status: 409 });
+			await expect(submitForReview('owner', 'folio')).rejects.toMatchObject({ status: 409 });
+			expect(mocks.update).not.toHaveBeenCalled();
 		}
 	);
 
+	it('does not touch formal content when the submission is not owned', async () => {
+		mocks.returning.mockResolvedValueOnce([]);
+		await expect(unpublishOwnedFolio('other', 'folio')).rejects.toMatchObject({ status: 404 });
+		expect(mocks.update).toHaveBeenCalledExactlyOnceWith(folioSubmissions);
+	});
+	it('unpublishes and withdraws the submission together, regardless of its status', async () => {
+		await unpublishOwnedFolio('owner', 'folio');
+		expect(mocks.transaction).toHaveBeenCalledOnce();
+		expect(mocks.update).toHaveBeenNthCalledWith(1, folioSubmissions);
+		expect(mocks.update).toHaveBeenNthCalledWith(2, folios);
+		expect(mocks.set).toHaveBeenNthCalledWith(1, {
+			status: 'draft',
+			submittedAt: null,
+			reviewedAt: null,
+			reviewMessage: null
+		});
+		expect(mocks.set).toHaveBeenNthCalledWith(2, { isPublic: false });
+		for (const [where] of mocks.where.mock.calls) {
+			expect(dialect.sqlToQuery(where as SQL).params).toEqual(['folio', 'owner']);
+		}
+	});
+
+	it('editing changes only the submission and preserves the public version', async () => {
+		await startEditing('owner', 'folio');
+		expect(mocks.update).toHaveBeenCalledExactlyOnceWith(folioSubmissions);
+		expect(mocks.set).toHaveBeenCalledWith({
+			status: 'draft',
+			submittedAt: null,
+			reviewedAt: null,
+			reviewMessage: null
+		});
+		expect(dialect.sqlToQuery(mocks.where.mock.calls[0][0]).params).toEqual([
+			'folio',
+			'owner',
+			'submitted',
+			'approved',
+			'rejected'
+		]);
+	});
+
+	it('approval always publishes both new and existing formal versions', async () => {
+		mocks.findSubmission.mockResolvedValue({
+			status: 'submitted',
+			userId: 'owner',
+			primaryLocale: 'en',
+			instructions: 'Guide',
+			themes: ['Art'],
+			imageLandscape: 'cover',
+			imagePortrait: null,
+			bgm: null,
+			translations: { en: { title: 'Title', subtitle: 'Subtitle', introduction: 'Introduction' } }
+		});
+		await approveSubmission({} as R2Bucket, 'folio', {
+			themeIds: [],
+			soulerId: null
+		});
+		expect(mocks.set).toHaveBeenCalledWith(
+			expect.objectContaining({ status: 'approved', reviewMessage: null })
+		);
+		expect(mocks.values).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'folio', isPublic: true })
+		);
+		expect(mocks.onConflictDoUpdate).toHaveBeenCalledWith(
+			expect.objectContaining({ set: expect.objectContaining({ isPublic: true }) })
+		);
+	});
+
 	it('rejects a missing or non-owned formal Folio', async () => {
-		mocks.returning.mockResolvedValue([]);
-		await expect(setOwnedFolioPublication('other', 'folio', true)).rejects.toMatchObject({
+		mocks.returning.mockResolvedValueOnce([{ id: 'folio' }]).mockResolvedValueOnce([]);
+		await expect(unpublishOwnedFolio('other', 'folio')).rejects.toMatchObject({
 			status: 404
 		});
 	});

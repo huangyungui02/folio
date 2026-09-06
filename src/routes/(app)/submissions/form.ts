@@ -25,16 +25,13 @@ export function formFile(data: FormData, name: string) {
 	return entry instanceof File && entry.size ? entry : null;
 }
 
-export function submissionDraftInput(data: FormData, publishOnApproval = false): DraftInput {
+export function submissionDraftInput(data: FormData): DraftInput {
 	const primaryLocale = contentLanguageSchema.safeParse(formValue(data, 'primary_locale'));
 	if (!primaryLocale.success) throw new SubmissionError(m.submission_invalid_locale());
 	return {
 		primaryLocale: primaryLocale.data,
 		instructions: formValue(data, 'instructions'),
 		relatedPerson: formValue(data, 'related_person'),
-		publishOnApproval: data.has('publish_on_approval')
-			? data.get('publish_on_approval') === 'on'
-			: publishOnApproval,
 		removeImagePortrait: data.get('remove_image_portrait') === 'on',
 		removeBgm: data.get('remove_bgm') === 'on',
 		themes: data.getAll('theme_names').map(String),

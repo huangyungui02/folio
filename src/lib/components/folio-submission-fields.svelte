@@ -17,7 +17,6 @@
 		themes: string[];
 		instructions: string;
 		relatedPerson: string | null;
-		publishOnApproval: boolean;
 		imageLandscapeUrl: string | null;
 		imagePortraitUrl: string | null;
 		bgmUrl: string | null;
@@ -277,20 +276,6 @@
 					maxlength={128}
 				/>
 			</Field.Field>
-			{#if editable}
-				<Field.Field orientation="horizontal">
-					<Checkbox
-						id="submission-publish-on-approval"
-						name="publish_on_approval"
-						checked={submission.publishOnApproval}
-					/>
-					<Field.FieldContent>
-						<Field.FieldLabel for="submission-publish-on-approval"
-							>{m.submission_auto_publish()}</Field.FieldLabel
-						>
-					</Field.FieldContent>
-				</Field.Field>
-			{/if}
 		</Field.FieldGroup>
 	</section>
 </div>

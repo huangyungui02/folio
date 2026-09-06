@@ -47,9 +47,7 @@ export const actions: Actions = {
 		try {
 			await approveSubmission(bucket(event), text(data, 'id'), {
 				themeIds: data.getAll('theme_ids').map(String),
-				soulerId: text(data, 'souler_id') || null,
-				reviewMessage: text(data, 'review_message'),
-				publishOnApproval: data.get('publish_on_approval') === 'on'
+				soulerId: text(data, 'souler_id') || null
 			});
 			return { action: 'approve', success: true, message: m.submission_approval_saved() };
 		} catch (error) {

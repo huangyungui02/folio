@@ -19,7 +19,7 @@
 	const statusLabel = {
 		draft: m.submission_draft,
 		submitted: m.submission_submitted,
-		approved: m.submission_approved,
+		approved: m.submission_published,
 		rejected: m.submission_rejected
 	} as const;
 
@@ -112,9 +112,6 @@
 							>
 								<span class="flex items-center gap-2">
 									<Badge variant="secondary">{statusLabel[submission.status]()}</Badge>
-									{#if submission.folio?.isPublic}<Badge variant="outline"
-											>{m.submission_published()}</Badge
-										>{/if}
 								</span>
 								<time datetime={new Date(submission.updatedAt).toISOString()}>
 									{formatRelativeTime(submission.updatedAt)}

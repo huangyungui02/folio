@@ -14,7 +14,8 @@
 
 	type SubmissionFormData = ComponentProps<typeof FolioSubmissionFields>['submission'];
 
-	let { submission }: { submission: SubmissionFormData } = $props();
+	let { submission, isUpdate = false }: { submission: SubmissionFormData; isUpdate?: boolean } =
+		$props();
 	let selectedLanguage = $state<ContentLanguage>(untrack(() => submission.primaryLocale));
 	let primaryLocale = $state<ContentLanguage>(untrack(() => submission.primaryLocale));
 	let submittingAction = $state<'save' | 'submit' | null>(null);
@@ -99,7 +100,9 @@
 				{#if submittingAction === 'submit'}
 					<Spinner data-icon="inline-start" />{m.submission_submitting()}
 				{:else}
-					<Send data-icon="inline-start" />{m.submission_submit()}
+					<Send data-icon="inline-start" />{isUpdate
+						? m.submission_submit_update()
+						: m.submission_submit()}
 				{/if}
 			</Button>
 		</div>

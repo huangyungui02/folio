@@ -88,7 +88,6 @@ describe('localized submission validation', () => {
 		themes: [],
 		instructions: '',
 		relatedPerson: '',
-		publishOnApproval: true,
 		removeImagePortrait: false,
 		removeBgm: false
 	};

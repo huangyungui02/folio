@@ -17,7 +17,6 @@
 		themes: [],
 		instructions: '',
 		relatedPerson: null,
-		publishOnApproval: true,
 		imageLandscapeUrl: null,
 		imagePortraitUrl: null,
 		bgmUrl: null

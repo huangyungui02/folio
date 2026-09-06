@@ -1,0 +1,1 @@
+ALTER TABLE "folio_submissions" DROP COLUMN "publish_on_approval";

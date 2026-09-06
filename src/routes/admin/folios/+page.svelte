@@ -26,7 +26,7 @@
 	const statusLabel = {
 		draft: m.submission_draft,
 		submitted: m.submission_pending,
-		approved: m.submission_approved,
+		approved: m.submission_published,
 		rejected: m.submission_rejected
 	} as const;
 
@@ -200,25 +200,6 @@
 										</Field.FieldGroup>
 									</Field.FieldSet>
 
-									<Field.Field orientation="horizontal">
-										<Checkbox
-											id="review-publish-on-approval"
-											name="publish_on_approval"
-											checked={submission.publishOnApproval}
-										/>
-										<Field.FieldContent>
-											<Field.FieldLabel for="review-publish-on-approval">
-												{m.submission_auto_publish()}
-											</Field.FieldLabel>
-										</Field.FieldContent>
-									</Field.Field>
-
-									<Field.Field>
-										<Field.FieldLabel for="approval-message"
-											>{m.submission_approval_message()}</Field.FieldLabel
-										>
-										<Textarea id="approval-message" name="review_message" rows={4} />
-									</Field.Field>
 									<Button type="submit" class="self-start">
 										<Check data-icon="inline-start" />{m.submission_approve()}
 									</Button>

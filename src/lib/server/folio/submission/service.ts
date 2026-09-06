@@ -47,7 +47,6 @@ export type DraftInput = {
 	primaryLocale: ContentLanguage;
 	instructions: string;
 	relatedPerson: string;
-	publishOnApproval: boolean;
 	removeImagePortrait: boolean;
 	removeBgm: boolean;
 	themes: string[];
@@ -104,7 +103,6 @@ function normalizeDraft(input: DraftInput) {
 		primaryLocale: primaryLocale.data,
 		instructions: instructions.data,
 		relatedPerson: relatedPerson.data,
-		publishOnApproval: input.publishOnApproval,
 		removeImagePortrait: input.removeImagePortrait,
 		removeBgm: input.removeBgm,
 		themes: normalizedThemes,
@@ -208,7 +206,6 @@ export async function createSubmission(
 			themes: draft.themes,
 			instructions: draft.instructions,
 			relatedPerson: draft.relatedPerson,
-			publishOnApproval: draft.publishOnApproval,
 			imageLandscape: uploads.imageLandscape,
 			imagePortrait: uploads.imagePortrait,
 			bgm: uploads.bgm,
@@ -269,7 +266,7 @@ export async function saveSubmissionDraft(
 		where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
 	});
 	if (!existing) throw new SubmissionError(m.submission_not_found(), 404);
-	if (existing.status === 'submitted') throw new SubmissionError(m.submission_locked(), 409);
+	if (existing.status !== 'draft') throw new SubmissionError(m.submission_locked(), 409);
 
 	const uploads: UploadedSubmissionFiles = {};
 	try {
@@ -287,9 +284,9 @@ export async function saveSubmissionDraft(
 				where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
 			});
 			if (!current) throw new SubmissionError(m.submission_not_found(), 404);
-			if (current.status === 'submitted') throw new SubmissionError(m.submission_locked(), 409);
+			if (current.status !== 'draft') throw new SubmissionError(m.submission_locked(), 409);
 
-			await tx
+			const updated = await tx
 				.update(folioSubmissions)
 				.set({
 					primaryLocale: draft.primaryLocale,
@@ -297,7 +294,6 @@ export async function saveSubmissionDraft(
 					themes: draft.themes,
 					instructions: draft.instructions,
 					relatedPerson: draft.relatedPerson,
-					publishOnApproval: draft.publishOnApproval,
 					status: 'draft',
 					...(uploads.imageLandscape ? { imageLandscape: uploads.imageLandscape } : {}),
 					...(uploads.imagePortrait ? { imagePortrait: uploads.imagePortrait } : {}),
@@ -305,7 +301,15 @@ export async function saveSubmissionDraft(
 					...(uploads.bgm ? { bgm: uploads.bgm } : {}),
 					...(!uploads.bgm && draft.removeBgm ? { bgm: null } : {})
 				})
-				.where(eq(folioSubmissions.id, id));
+				.where(
+					and(
+						eq(folioSubmissions.id, id),
+						eq(folioSubmissions.userId, userId),
+						eq(folioSubmissions.status, 'draft')
+					)
+				)
+				.returning({ id: folioSubmissions.id });
+			if (!updated.length) throw new SubmissionError(m.submission_state_changed(), 409);
 		});
 	} catch (error) {
 		await Promise.allSettled(Object.values(uploads).map((key) => deleteMedia(bucket, key)));
@@ -337,19 +341,19 @@ export async function submitForReview(userId: string, id: string) {
 			where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
 		});
 		if (!submission) throw new SubmissionError(m.submission_not_found(), 404);
-		if (submission.status !== 'draft' && submission.status !== 'rejected') {
+		if (submission.status !== 'draft') {
 			throw new SubmissionError(m.submission_cannot_submit(), 409);
 		}
 		assertReadyForReview(submission);
 
 		const updated = await tx
 			.update(folioSubmissions)
-			.set({ status: 'submitted', submittedAt: new Date() })
+			.set({ status: 'submitted', submittedAt: new Date(), reviewedAt: null, reviewMessage: null })
 			.where(
 				and(
 					eq(folioSubmissions.id, id),
 					eq(folioSubmissions.userId, userId),
-					inArray(folioSubmissions.status, ['draft', 'rejected'])
+					eq(folioSubmissions.status, 'draft')
 				)
 			)
 			.returning({ id: folioSubmissions.id });
@@ -360,7 +364,7 @@ export async function submitForReview(userId: string, id: string) {
 export async function startEditing(userId: string, id: string) {
 	const updated = await db
 		.update(folioSubmissions)
-		.set({ status: 'draft', submittedAt: null })
+		.set({ status: 'draft', submittedAt: null, reviewedAt: null, reviewMessage: null })
 		.where(
 			and(
 				eq(folioSubmissions.id, id),
@@ -372,13 +376,21 @@ export async function startEditing(userId: string, id: string) {
 	if (!updated.length) throw new SubmissionError(m.submission_cannot_edit(), 409);
 }
 
-export async function setOwnedFolioPublication(userId: string, id: string, isPublic: boolean) {
-	const updated = await db
-		.update(folios)
-		.set({ isPublic })
-		.where(and(eq(folios.id, id), eq(folios.userId, userId)))
-		.returning({ id: folios.id });
-	if (!updated.length) throw new SubmissionError(m.submission_folio_not_found(), 404);
+export async function unpublishOwnedFolio(userId: string, id: string) {
+	await db.transaction(async (tx) => {
+		const submission = await tx
+			.update(folioSubmissions)
+			.set({ status: 'draft', submittedAt: null, reviewedAt: null, reviewMessage: null })
+			.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)))
+			.returning({ id: folioSubmissions.id });
+		if (!submission.length) throw new SubmissionError(m.submission_not_found(), 404);
+		const updated = await tx
+			.update(folios)
+			.set({ isPublic: false })
+			.where(and(eq(folios.id, id), eq(folios.userId, userId)))
+			.returning({ id: folios.id });
+		if (!updated.length) throw new SubmissionError(m.submission_folio_not_found(), 404);
+	});
 }
 
 export async function deleteUserSubmission(bucket: R2Bucket, userId: string, id: string) {
@@ -446,8 +458,6 @@ export async function approveSubmission(
 	input: {
 		themeIds: string[];
 		soulerId: string | null;
-		reviewMessage: string;
-		publishOnApproval: boolean;
 	}
 ) {
 	const themeIds = [...new Set(input.themeIds.filter(Boolean))];
@@ -515,8 +525,7 @@ export async function approveSubmission(
 			.update(folioSubmissions)
 			.set({
 				status: 'approved',
-				publishOnApproval: input.publishOnApproval,
-				reviewMessage: input.reviewMessage.trim() || null,
+				reviewMessage: null,
 				reviewedAt: new Date()
 			})
 			.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.status, 'submitted')))
@@ -533,7 +542,7 @@ export async function approveSubmission(
 				imageLandscape: submission.imageLandscape,
 				imagePortrait: submission.imagePortrait,
 				bgm: submission.bgm,
-				isPublic: input.publishOnApproval
+				isPublic: true
 			})
 			.onConflictDoUpdate({
 				target: folios.id,
@@ -544,7 +553,7 @@ export async function approveSubmission(
 					imageLandscape: submission.imageLandscape,
 					imagePortrait: submission.imagePortrait,
 					bgm: submission.bgm,
-					isPublic: input.publishOnApproval
+					isPublic: true
 				}
 			});
 

@@ -1,15 +1,5 @@
 import { relations, sql } from 'drizzle-orm';
-import {
-	boolean,
-	check,
-	index,
-	jsonb,
-	pgTable,
-	text,
-	timestamp,
-	uuid,
-	varchar
-} from 'drizzle-orm/pg-core';
+import { check, index, jsonb, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import type { ContentLanguage } from '$lib/content-language';
 import { users } from '$lib/server/auth/schema';
 import { folios } from '$lib/server/folio/schema';
@@ -52,7 +42,6 @@ export const folioSubmissions = pgTable(
 		imageLandscape: text('image_landscape'),
 		imagePortrait: text('image_portrait'),
 		bgm: text('bgm'),
-		publishOnApproval: boolean('publish_on_approval').default(true).notNull(),
 		reviewMessage: text('review_message'),
 		submittedAt: timestamp('submitted_at', { withTimezone: true }),
 		reviewedAt: timestamp('reviewed_at', { withTimezone: true }),

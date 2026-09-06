@@ -5,7 +5,12 @@
 	import type { Pathname } from '$app/types';
 	import FilePenLine from '@lucide/svelte/icons/file-pen-line';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
-	import Eye from '@lucide/svelte/icons/eye';
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import Clock from '@lucide/svelte/icons/clock';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import MessageSquare from '@lucide/svelte/icons/message-square';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+	import { Spinner } from '$lib/components/ui/spinner';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import X from '@lucide/svelte/icons/x';
@@ -16,7 +21,6 @@
 	import FolioSubmissionFields from '$lib/components/folio-submission-fields.svelte';
 	import FolioSubmissionForm from '../folio-submission-form.svelte';
 	import * as Alert from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -24,14 +28,9 @@
 
 	let { data }: { data: PageData } = $props();
 	let deleteDialogOpen = $state(false);
+	let unpublishDialogOpen = $state(false);
+	let actionPending = $state(false);
 	const submissionsHref = resolve(localizeHref('/submissions') as Pathname);
-
-	const statusLabel = {
-		draft: m.submission_draft,
-		submitted: m.submission_submitted,
-		approved: m.submission_approved,
-		rejected: m.submission_rejected
-	} as const;
 
 	const currentTranslation = $derived(
 		data.submission.translations[data.submission.primaryLocale] ??
@@ -39,6 +38,7 @@
 	);
 
 	const actionWithToast: SubmitFunction = () => {
+		actionPending = true;
 		return async ({ result, update }) => {
 			if (result.type === 'success') {
 				toast.success(result.data?.message ?? m.submission_success());
@@ -46,6 +46,8 @@
 				toast.error(result.data?.message ?? m.submission_failure());
 			}
 			await update({ reset: false });
+			actionPending = false;
+			if (result.type === 'success') unpublishDialogOpen = false;
 		};
 	};
 </script>
@@ -55,7 +57,7 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<main class="h-svh overflow-y-auto overscroll-contain pt-28 pb-28 lg:pb-12">
+<main class="h-svh overflow-y-auto overscroll-contain pt-28 pb-28">
 	<FolioPageHeader>
 		<div class="flex min-w-0 items-center gap-4">
 			<BackButton
@@ -69,66 +71,115 @@
 				{currentTranslation?.title || m.submission_untitled()}
 			</h1>
 		</div>
+
+		{#snippet actions()}
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant="glass"
+							size="icon"
+							class="rounded-full"
+							aria-label={m.submission_more_actions()}
+							disabled={actionPending}><Ellipsis /></Button
+						>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end">
+					<DropdownMenu.Group>
+						{#if data.submission.folio}
+							<DropdownMenu.Item>
+								{#snippet child({ props })}
+									<a
+										{...props}
+										href={resolve(localizeHref('/folio/' + data.submission.id) as Pathname)}
+										><ArrowUpRight />{m.submission_view_folio()}</a
+									>
+								{/snippet}
+							</DropdownMenu.Item>
+						{/if}
+						{#if data.submission.folio?.isPublic}
+							<DropdownMenu.Item onSelect={() => (unpublishDialogOpen = true)}
+								><EyeOff />{m.submission_unpublish()}</DropdownMenu.Item
+							>
+						{/if}
+						<DropdownMenu.Item variant="destructive" onSelect={() => (deleteDialogOpen = true)}
+							><Trash2 />{m.submission_delete()}</DropdownMenu.Item
+						>
+					</DropdownMenu.Group>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		{/snippet}
 	</FolioPageHeader>
 
 	<div class="mx-auto w-full max-w-4xl px-5 sm:px-8 lg:px-12">
-		<div class="mb-5 flex min-h-10 flex-wrap items-center justify-between gap-3 px-1">
-			<div class="flex flex-wrap items-center gap-2">
-				<Badge variant="secondary">{statusLabel[data.submission.status]()}</Badge>
-				{#if data.submission.folio}
-					<Badge variant="outline">
-						{data.submission.folio.isPublic ? m.submission_published() : m.submission_unpublished()}
-					</Badge>
+		{#if data.submission.status !== 'draft'}
+			<Alert.Root
+				class="mb-8"
+				variant={data.submission.status === 'rejected' ? 'destructive' : 'default'}
+			>
+				{#if data.submission.status === 'submitted'}
+					<Clock />
+					<Alert.Title>{m.submission_submitted()}</Alert.Title>
+					<Alert.Description>{m.submission_pending_hint()}</Alert.Description>
+				{:else if data.submission.status === 'rejected'}
+					<MessageSquare />
+					<Alert.Title>{m.submission_rejected()}</Alert.Title>
+					<Alert.Description>
+						{data.submission.reviewMessage || m.submission_rejected_hint()}
+					</Alert.Description>
+				{:else}
+					<CircleCheck />
+					<Alert.Title>{m.submission_published()}</Alert.Title>
+					<Alert.Description>{m.submission_approval_saved()}</Alert.Description>
 				{/if}
-			</div>
-			<div class="flex flex-wrap items-center justify-end gap-2">
-				{#if data.submission.folio}
+				<form
+					method="POST"
+					action="?/edit"
+					use:enhance={actionWithToast}
+					class="col-start-2 mt-3 flex justify-end"
+				>
 					<Button
-						href={resolve(localizeHref(`/folio/${data.submission.id}`) as Pathname)}
-						variant="ghost"
+						type="submit"
+						variant="outline"
 						size="sm"
 						class="rounded-full"
+						disabled={actionPending}
 					>
-						<ArrowUpRight data-icon="inline-start" />{m.submission_view_folio()}
+						{#if actionPending}
+							<Spinner data-icon="inline-start" />
+						{:else}
+							<FilePenLine data-icon="inline-start" />
+						{/if}
+						{m.submission_reedit()}
 					</Button>
-					<form method="POST" action="?/publication" use:enhance={actionWithToast}>
-						<input
-							name="public"
-							type="hidden"
-							value={data.submission.folio?.isPublic ? 'false' : 'true'}
-						/>
-						<Button type="submit" variant="outline" size="sm" class="rounded-full">
-							{#if data.submission.folio.isPublic}
-								<EyeOff data-icon="inline-start" />
-							{:else}
-								<Eye data-icon="inline-start" />
-							{/if}
-							{data.submission.folio?.isPublic ? m.submission_unpublish() : m.submission_publish()}
+				</form>
+			</Alert.Root>
+		{/if}
+		<Dialog.Root bind:open={unpublishDialogOpen}>
+			<Dialog.Content class="sm:max-w-sm" closeLabel={m.dialog_close()}>
+				<Dialog.Header
+					><Dialog.Title>{m.submission_unpublish()}</Dialog.Title><Dialog.Description
+						>{m.submission_unpublish_warning()}</Dialog.Description
+					></Dialog.Header
+				>
+				<Dialog.Footer>
+					<Button
+						variant="outline"
+						onclick={() => (unpublishDialogOpen = false)}
+						disabled={actionPending}><X data-icon="inline-start" />{m.account_cancel()}</Button
+					>
+					<form method="POST" action="?/unpublish" use:enhance={actionWithToast}>
+						<Button type="submit" variant="destructive" disabled={actionPending}>
+							{#if actionPending}<Spinner data-icon="inline-start" />{:else}<EyeOff
+									data-icon="inline-start"
+								/>{/if}{m.submission_unpublish()}
 						</Button>
 					</form>
-				{/if}
-				{#if data.submission.status !== 'draft'}
-					<form method="POST" action="?/edit" use:enhance={actionWithToast}>
-						<Button type="submit" variant="outline" size="sm" class="rounded-full"
-							><FilePenLine data-icon="inline-start" />{m.submission_edit()}</Button
-						>
-					</form>
-				{/if}
-				<Button
-					variant="destructive"
-					size="sm"
-					class="rounded-full"
-					onclick={() => (deleteDialogOpen = true)}
-					aria-label={m.submission_delete_label()}
-				>
-					<Trash2 data-icon="inline-start" />{m.submission_delete()}
-				</Button>
-			</div>
-		</div>
-		{#if data.submission.folio}
-			<p class="mb-5 px-1 text-sm text-muted-foreground">{m.submission_publication_hint()}</p>
-		{/if}
-
+				</Dialog.Footer>
+			</Dialog.Content>
+		</Dialog.Root>
 		<Dialog.Root bind:open={deleteDialogOpen}>
 			<Dialog.Content class="sm:max-w-sm" closeLabel={m.dialog_close()}>
 				<Dialog.Header>
@@ -155,21 +206,11 @@
 		</Dialog.Root>
 
 		{#if data.submission.status === 'draft'}
-			<FolioSubmissionForm submission={data.submission} />
+			<FolioSubmissionForm submission={data.submission} isUpdate={!!data.submission.folio} />
 		{:else}
 			<div class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
 				<FolioSubmissionFields submission={data.submission} editable={false} />
 			</div>
-		{/if}
-
-		{#if data.submission.reviewMessage}
-			<Alert.Root
-				class="mt-8"
-				variant={data.submission.status === 'rejected' ? 'destructive' : 'default'}
-			>
-				<Alert.Title>{m.submission_review_message()}</Alert.Title>
-				<Alert.Description>{data.submission.reviewMessage}</Alert.Description>
-			</Alert.Root>
 		{/if}
 	</div>
 </main>
