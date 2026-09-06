@@ -208,9 +208,7 @@
 		{#if data.submission.status === 'draft'}
 			<FolioSubmissionForm submission={data.submission} isUpdate={!!data.submission.folio} />
 		{:else}
-			<div class="rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7">
-				<FolioSubmissionFields submission={data.submission} editable={false} />
-			</div>
+			<FolioSubmissionFields submission={data.submission} editable={false} sectioned />
 		{/if}
 	</div>
 </main>

@@ -25,11 +25,13 @@
 	let {
 		submission,
 		editable = false,
+		sectioned = editable,
 		primaryLocale = $bindable(submission.primaryLocale),
 		selectedLanguage = $bindable(submission.primaryLocale)
 	}: {
 		submission: SubmissionFormData;
 		editable?: boolean;
+		sectioned?: boolean;
 		primaryLocale?: ContentLanguage;
 		selectedLanguage?: ContentLanguage;
 	} = $props();
@@ -42,7 +44,7 @@
 
 <div class="flex min-w-0 flex-col gap-5">
 	<section
-		class={editable ? 'rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7' : undefined}
+		class={sectioned ? 'rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7' : undefined}
 	>
 		<h2 class="mb-7 font-serif text-xl">{m.submission_basic()}</h2>
 
@@ -137,7 +139,7 @@
 	</section>
 
 	<section
-		class={editable ? 'rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7' : undefined}
+		class={sectioned ? 'rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7' : undefined}
 	>
 		<h2 class="mb-7 font-serif text-xl">{m.submission_prompts()}</h2>
 		<Field.Field>
@@ -157,7 +159,7 @@
 	</section>
 
 	<section
-		class={editable ? 'rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7' : undefined}
+		class={sectioned ? 'rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7' : undefined}
 	>
 		<h2 class="mb-7 font-serif text-xl">{m.submission_media()}</h2>
 		<div class="grid gap-6 md:grid-cols-2">
@@ -238,7 +240,7 @@
 	</section>
 
 	<section
-		class={editable ? 'rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7' : undefined}
+		class={sectioned ? 'rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7' : undefined}
 	>
 		<div class="mb-7">
 			<h2 class="font-serif text-xl">{m.submission_other()}</h2>
