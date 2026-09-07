@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { and, eq, or, type SQL } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import * as schema from '$lib/server/db/schema';
 import { folios } from '../schema';
 import { getFolioDetail } from '../service';
 import {
 	approveSubmission,
+	getAdminSubmissions,
 	rejectSubmission,
 	saveSubmissionDraft,
 	startEditing,
@@ -20,6 +23,8 @@ const mocks = vi.hoisted(() => ({
 	returning: vi.fn(),
 	findFirst: vi.fn(),
 	findSubmission: vi.fn(),
+	findSubmissions: vi.fn(),
+	select: vi.fn(),
 	transaction: vi.fn(),
 	insert: vi.fn(),
 	values: vi.fn(),
@@ -29,16 +34,21 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('$lib/server/db', () => ({
 	db: {
+		select: mocks.select,
 		update: mocks.update,
 		transaction: mocks.transaction,
 		query: {
 			folios: { findFirst: mocks.findFirst },
-			folioSubmissions: { findFirst: mocks.findSubmission }
+			folioSubmissions: {
+				findFirst: mocks.findSubmission,
+				findMany: mocks.findSubmissions
+			}
 		}
 	}
 }));
 
 const dialect = new PgDialect();
+const queryDb = drizzle.mock({ schema });
 
 beforeEach(() => {
 	vi.resetAllMocks();
@@ -47,6 +57,8 @@ beforeEach(() => {
 	mocks.where.mockReturnValue({ returning: mocks.returning });
 	mocks.returning.mockResolvedValue([{ id: 'folio' }]);
 	mocks.findFirst.mockResolvedValue(null);
+	mocks.findSubmissions.mockResolvedValue([]);
+	mocks.select.mockImplementation(queryDb.select.bind(queryDb));
 	mocks.insert.mockReturnValue({ values: mocks.values });
 	mocks.values.mockReturnValue({ onConflictDoUpdate: mocks.onConflictDoUpdate });
 	mocks.delete.mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
@@ -64,6 +76,15 @@ beforeEach(() => {
 });
 
 describe('formal Folio publication', () => {
+	it('builds the admin review query with the relational table alias', async () => {
+		await getAdminSubmissions();
+		const options = mocks.findSubmissions.mock.calls[0][0];
+		const query = queryDb.query.folioSubmissions.findMany(options).toSQL();
+
+		expect(query.sql).toContain('"folioSubmissions"."id" in (select "id" from "folios")');
+		expect(query.sql).not.toContain('"folios"."id" = "folio_submissions"."id"');
+	});
+
 	it.each(['', '  \n\t '])('requires a non-blank rejection reason: %j', async (message) => {
 		await expect(rejectSubmission('folio', message)).rejects.toMatchObject({ status: 400 });
 		expect(mocks.update).not.toHaveBeenCalled();

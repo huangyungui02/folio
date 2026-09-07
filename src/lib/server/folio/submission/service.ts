@@ -428,7 +428,10 @@ export async function deleteUserSubmission(bucket: R2Bucket, userId: string, id:
 
 export async function getAdminSubmissions() {
 	const rows = await db.query.folioSubmissions.findMany({
-		where: eq(folioSubmissions.status, 'submitted'),
+		where: or(
+			eq(folioSubmissions.status, 'submitted'),
+			inArray(folioSubmissions.id, db.select({ id: folios.id }).from(folios))
+		),
 		with: {
 			user: { columns: { id: true, name: true, email: true } },
 			folio: {
@@ -436,7 +439,7 @@ export async function getAdminSubmissions() {
 				with: { themes: { columns: { themeId: true } } }
 			}
 		},
-		orderBy: [desc(folioSubmissions.submittedAt), desc(folioSubmissions.updatedAt)]
+		orderBy: [desc(folioSubmissions.updatedAt)]
 	});
 	return rows.map(withMediaUrls);
 }
