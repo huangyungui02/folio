@@ -1,0 +1,70 @@
+name: Cleanup database preview
+
+on:
+  pull_request:
+    types:
+      - closed
+
+permissions:
+  contents: read
+
+concurrency:
+  group: folio-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    name: Delete preview resources
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      HYPERDRIVE_NAME: folio-pr-${{ github.event.pull_request.number }}
+
+    steps:
+      - name: Check required configuration
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || missing+=(CLOUDFLARE_ACCOUNT_ID)
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || missing+=(CLOUDFLARE_API_TOKEN)
+          [[ -n "$NEON_API_KEY" ]] || missing+=(NEON_API_KEY)
+          [[ -n "$NEON_PROJECT_ID" ]] || missing+=(NEON_PROJECT_ID)
+          if (( ${#missing[@]} )); then
+            echo "::error::Missing GitHub Actions configuration: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Delete preview Hyperdrive if present
+        run: |
+          set -euo pipefail
+          api_url="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/hyperdrive/configs"
+          curl_config="$RUNNER_TEMP/cloudflare-curl.conf"
+          list_response="$RUNNER_TEMP/hyperdrive-list.json"
+
+          umask 077
+          printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN" > "$curl_config"
+          printf 'header = "Content-Type: application/json"\n' >> "$curl_config"
+          printf 'silent\nshow-error\nfail-with-body\n' >> "$curl_config"
+
+          curl --config "$curl_config" --output "$list_response" "${api_url}?per_page=100"
+          jq -e '.success == true' "$list_response" > /dev/null
+          hyperdrive_id="$(jq -r --arg name "$HYPERDRIVE_NAME" '[.result[] | select(.name == $name)][0].id // empty' "$list_response")"
+
+          if [[ -n "$hyperdrive_id" ]]; then
+            curl --config "$curl_config" --request DELETE --output /dev/null "${api_url}/${hyperdrive_id}"
+          else
+            echo "Hyperdrive $HYPERDRIVE_NAME is already absent."
+          fi
+
+      - name: Delete Neon branch
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch: preview/pr-${{ github.event.pull_request.number }}
+          api_key: ${{ secrets.NEON_API_KEY }}
