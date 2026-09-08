@@ -4,10 +4,10 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import * as schema from '$lib/server/db/schema';
 import { folios } from '../schema';
-import { getFolioDetail } from '../service';
+import { getAdminFolios, getFolioDetail } from '../service';
 import {
 	approveSubmission,
-	getAdminSubmissions,
+	getAdminPendingSubmissions,
 	rejectSubmission,
 	saveSubmissionDraft,
 	startEditing,
@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
 	where: vi.fn(),
 	returning: vi.fn(),
 	findFirst: vi.fn(),
+	findFolios: vi.fn(),
 	findSubmission: vi.fn(),
 	findSubmissions: vi.fn(),
 	select: vi.fn(),
@@ -38,7 +39,7 @@ vi.mock('$lib/server/db', () => ({
 		update: mocks.update,
 		transaction: mocks.transaction,
 		query: {
-			folios: { findFirst: mocks.findFirst },
+			folios: { findFirst: mocks.findFirst, findMany: mocks.findFolios },
 			folioSubmissions: {
 				findFirst: mocks.findSubmission,
 				findMany: mocks.findSubmissions
@@ -57,6 +58,7 @@ beforeEach(() => {
 	mocks.where.mockReturnValue({ returning: mocks.returning });
 	mocks.returning.mockResolvedValue([{ id: 'folio' }]);
 	mocks.findFirst.mockResolvedValue(null);
+	mocks.findFolios.mockResolvedValue([]);
 	mocks.findSubmissions.mockResolvedValue([]);
 	mocks.select.mockImplementation(queryDb.select.bind(queryDb));
 	mocks.insert.mockReturnValue({ values: mocks.values });
@@ -76,13 +78,22 @@ beforeEach(() => {
 });
 
 describe('formal Folio publication', () => {
-	it('builds the admin review query with the relational table alias', async () => {
-		await getAdminSubmissions();
+	it('loads formal admin entries directly from the Folio table', async () => {
+		await getAdminFolios();
+		const options = mocks.findFolios.mock.calls[0][0];
+		const query = queryDb.query.folios.findMany(options).toSQL();
+
+		expect(query.sql).toContain('from "folios" "folios"');
+		expect(query.sql).not.toContain('folio_submissions');
+	});
+
+	it('only loads submissions awaiting review for the admin queue', async () => {
+		await getAdminPendingSubmissions();
 		const options = mocks.findSubmissions.mock.calls[0][0];
 		const query = queryDb.query.folioSubmissions.findMany(options).toSQL();
 
-		expect(query.sql).toContain('"folioSubmissions"."id" in (select "id" from "folios")');
-		expect(query.sql).not.toContain('"folios"."id" = "folio_submissions"."id"');
+		expect(query.sql).toMatch(/"folioSubmissions"\."status" = \$\d+/);
+		expect(query.params.at(-1)).toBe('submitted');
 	});
 
 	it.each(['', '  \n\t '])('requires a non-blank rejection reason: %j', async (message) => {

@@ -29,6 +29,38 @@ export async function getPublicHome(language: ContentLanguage) {
 	};
 }
 
+export async function getAdminFolios() {
+	const rows = await db.query.folios.findMany({
+		columns: {
+			id: true,
+			primaryLocale: true,
+			imageLandscape: true,
+			imagePortrait: true,
+			bgm: true,
+			isPublic: true,
+			soulerId: true,
+			updatedAt: true
+		},
+		with: {
+			user: { columns: { name: true } },
+			translations: {
+				columns: { lang: true, title: true, subtitle: true, introduction: true }
+			},
+			themes: { columns: { themeId: true } },
+			prompts: { columns: { instructions: true, isActive: true } }
+		},
+		orderBy: [desc(folios.updatedAt)]
+	});
+
+	return rows.map((folio) => ({
+		...folio,
+		instructions: folio.prompts.find((prompt) => prompt.isActive)?.instructions ?? '',
+		imageLandscapeUrl: originalMediaUrl(folio.imageLandscape),
+		imagePortraitUrl: originalMediaUrl(folio.imagePortrait),
+		bgmUrl: originalMediaUrl(folio.bgm)
+	}));
+}
+
 export async function getPublicFolioCards(language: ContentLanguage, folioIds?: string[]) {
 	if (folioIds?.length === 0) return [];
 

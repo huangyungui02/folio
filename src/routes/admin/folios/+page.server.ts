@@ -1,9 +1,10 @@
 import { m } from '$lib/paraglide/messages';
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { getAdminSoulers, getAdminThemes } from '$lib/server/admin/repository';
+import { getAdminFolios } from '$lib/server/folio/service';
 import {
 	approveSubmission,
-	getAdminSubmissions,
+	getAdminPendingSubmissions,
 	rejectSubmission,
 	SubmissionError
 } from '$lib/server/folio/submission/service';
@@ -27,13 +28,15 @@ function actionFailure(error: unknown, action: string) {
 }
 
 export const load: PageServerLoad = async () => {
-	const [submissions, themes, soulers] = await Promise.all([
-		getAdminSubmissions(),
+	const [submissions, folios, themes, soulers] = await Promise.all([
+		getAdminPendingSubmissions(),
+		getAdminFolios(),
 		getAdminThemes(),
 		getAdminSoulers()
 	]);
 	return {
 		submissions,
+		folios,
 		themes,
 		soulers
 	};

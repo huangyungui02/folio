@@ -11,7 +11,6 @@
 	import * as Alert from '$lib/components/ui/alert';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Empty from '$lib/components/ui/empty';
@@ -25,11 +24,7 @@
 
 	type ReviewFilter = 'pending' | 'unpublished' | 'published';
 	type Submission = PageData['submissions'][number];
-
-	const reviewState = (submission: Submission): ReviewFilter => {
-		if (submission.status === 'submitted') return 'pending';
-		return submission.folio?.isPublic ? 'published' : 'unpublished';
-	};
+	type Folio = PageData['folios'][number];
 
 	const statusLabel = {
 		pending: m.submission_pending,
@@ -37,9 +32,14 @@
 		published: m.submission_published
 	} as const;
 
-	const title = (submission: PageData['submissions'][number]) =>
+	const submissionTitle = (submission: Submission) =>
 		submission.translations[submission.primaryLocale]?.title ??
 		Object.values(submission.translations)[0]?.title ??
+		m.submission_untitled();
+
+	const folioTitle = (folio: Folio) =>
+		folio.translations.find((item) => item.lang === folio.primaryLocale)?.title ??
+		folio.translations[0]?.title ??
 		m.submission_untitled();
 
 	const themeName = (theme: PageData['themes'][number]) =>
@@ -53,20 +53,54 @@
 		souler.wikiId ??
 		souler.id;
 
+	const formalThemeNames = (folio: Folio) =>
+		folio.themes.flatMap((entry) => {
+			const theme = data.themes.find((item) => item.id === entry.themeId);
+			return theme ? [themeName(theme)] : [];
+		});
+
+	const formalSoulerName = (folio: Folio) => {
+		const souler = data.soulers.find((item) => item.id === folio.soulerId);
+		return souler ? soulerName(souler) : null;
+	};
+
+	const formalFields = (folio: Folio) => ({
+		primaryLocale: folio.primaryLocale,
+		translations: Object.fromEntries(
+			folio.translations.map(({ lang, title, subtitle, introduction }) => [
+				lang,
+				{ title, subtitle, introduction }
+			])
+		),
+		themes: formalThemeNames(folio),
+		instructions: folio.instructions,
+		relatedPerson: formalSoulerName(folio),
+		imageLandscapeUrl: folio.imageLandscapeUrl,
+		imagePortraitUrl: folio.imagePortraitUrl,
+		bgmUrl: folio.bgmUrl
+	});
+
 	let filter = $state<ReviewFilter>('pending');
 	let selectedId = $state('');
 	let rejectionDialogOpen = $state(false);
 
-	const filteredSubmissions = $derived(
-		data.submissions.filter((submission) => reviewState(submission) === filter)
+	const filteredFolios = $derived(
+		data.folios.filter((folio) => folio.isPublic === (filter === 'published'))
 	);
-	const selected = $derived(
-		filteredSubmissions.find((submission) => submission.id === selectedId) ??
-			filteredSubmissions[0] ??
-			null
+	const selectedSubmission = $derived(
+		filter === 'pending'
+			? (data.submissions.find((submission) => submission.id === selectedId) ??
+					data.submissions[0] ??
+					null)
+			: null
+	);
+	const selectedFolio = $derived(
+		filter !== 'pending'
+			? (filteredFolios.find((folio) => folio.id === selectedId) ?? filteredFolios[0] ?? null)
+			: null
 	);
 	const selectedThemeIds = $derived(
-		new Set(selected?.folio?.themes.map((theme) => theme.themeId) ?? [])
+		new Set(selectedSubmission?.folio?.themes.map((theme) => theme.themeId) ?? [])
 	);
 
 	function selectFilter(value: string) {
@@ -117,41 +151,48 @@
 				</ToggleGroup.Item>
 			</ToggleGroup.Root>
 			<nav class="flex flex-col gap-2" aria-label={m.submission_review_list()}>
-				{#each filteredSubmissions as submission (submission.id)}
-					<button
-						type="button"
-						onclick={() => (selectedId = submission.id)}
-						class={[
-							'flex w-full flex-col gap-2 rounded-xl border px-4 py-3 text-left transition-colors',
-							selected?.id === submission.id
-								? 'border-primary/25 bg-card shadow-xs'
-								: 'border-transparent hover:bg-card/60'
-						]}
-					>
-						<span class="truncate font-serif text-sm">{title(submission)}</span>
-						<span class="flex flex-wrap items-center gap-2">
-							<Badge variant={reviewState(submission) === 'pending' ? 'default' : 'secondary'}>
-								{statusLabel[reviewState(submission)]()}
-							</Badge>
-						</span>
-						<span class="truncate text-xs text-muted-foreground">{submission.user.email}</span>
-					</button>
-				{/each}
+				{#if filter === 'pending'}
+					{#each data.submissions as submission (submission.id)}
+						<button
+							type="button"
+							onclick={() => (selectedId = submission.id)}
+							class={[
+								'w-full truncate rounded-xl border px-4 py-3 text-left font-serif text-sm transition-colors',
+								selectedSubmission?.id === submission.id
+									? 'border-primary/25 bg-card shadow-xs'
+									: 'border-transparent hover:bg-card/60'
+							]}
+						>
+							{submissionTitle(submission)}
+						</button>
+					{/each}
+				{:else}
+					{#each filteredFolios as folio (folio.id)}
+						<button
+							type="button"
+							onclick={() => (selectedId = folio.id)}
+							class={[
+								'w-full truncate rounded-xl border px-4 py-3 text-left font-serif text-sm transition-colors',
+								selectedFolio?.id === folio.id
+									? 'border-primary/25 bg-card shadow-xs'
+									: 'border-transparent hover:bg-card/60'
+							]}
+						>
+							{folioTitle(folio)}
+						</button>
+					{/each}
+				{/if}
 			</nav>
 		</aside>
 
 		<section class="min-w-0">
-			{#if selected}
-				{@const submission = selected}
+			{#if selectedSubmission}
+				{@const submission = selectedSubmission}
 				<div class="flex flex-col gap-6">
 					<div class="flex flex-wrap items-start justify-between gap-4">
 						<div>
-							<div class="flex items-center gap-2">
-								<Badge variant={reviewState(submission) === 'pending' ? 'default' : 'secondary'}>
-									{statusLabel[reviewState(submission)]()}
-								</Badge>
-							</div>
-							<h2 class="mt-3 font-serif text-3xl">{title(submission)}</h2>
+							<Badge>{m.submission_pending()}</Badge>
+							<h2 class="mt-3 font-serif text-3xl">{submissionTitle(submission)}</h2>
 							<p class="mt-2 text-sm text-muted-foreground">
 								{m.submission_author({ name: submission.user.name, id: submission.user.id })}
 							</p>
@@ -165,86 +206,78 @@
 						</Alert.Root>
 					{/if}
 
-					<Card.Root>
-						<Card.Header>
-							<Card.Title>{m.submission_content()}</Card.Title>
-						</Card.Header>
-						<Card.Content>
-							<FolioSubmissionFields {submission} editable={false} />
-						</Card.Content>
-					</Card.Root>
+					<FolioSubmissionFields {submission} editable={false} sectioned />
+					<form
+						method="POST"
+						action="?/approve"
+						use:enhance={reviewWithToast()}
+						class="flex flex-col gap-7 rounded-2xl border border-border/50 bg-card/20 p-5 sm:p-7"
+					>
+						<input type="hidden" name="id" value={submission.id} />
+						<h2 class="font-serif text-xl">{m.submission_associations()}</h2>
+						<Field.Field>
+							<Field.FieldLabel for="review-souler"
+								>{m.submission_official_person()}</Field.FieldLabel
+							>
+							<NativeSelect
+								id="review-souler"
+								name="souler_id"
+								value={submission.folio?.soulerId ?? ''}
+								class="w-full"
+							>
+								<option value="">{m.submission_no_person()}</option>
+								{#each data.soulers as souler (souler.id)}
+									<option value={souler.id}>{soulerName(souler)}</option>
+								{/each}
+							</NativeSelect>
+						</Field.Field>
 
-					<Card.Root>
-						<Card.Header>
-							<Card.Title>{m.submission_associations()}</Card.Title>
-						</Card.Header>
-						<Card.Content class="flex flex-col gap-8">
-							{#if submission.status === 'submitted'}
-								<form
-									method="POST"
-									action="?/approve"
-									use:enhance={reviewWithToast()}
-									class="flex flex-col gap-7"
-								>
-									<input type="hidden" name="id" value={submission.id} />
-									<Field.Field>
-										<Field.FieldLabel for="review-souler"
-											>{m.submission_official_person()}</Field.FieldLabel
-										>
-										<NativeSelect
-											id="review-souler"
-											name="souler_id"
-											value={submission.folio?.soulerId ?? ''}
-											class="w-full"
-										>
-											<option value="">{m.submission_no_person()}</option>
-											{#each data.soulers as souler (souler.id)}
-												<option value={souler.id}>{soulerName(souler)}</option>
-											{/each}
-										</NativeSelect>
+						<Field.FieldSet>
+							<Field.FieldLegend variant="label">
+								{m.submission_official_themes()}
+							</Field.FieldLegend>
+							<Field.FieldGroup class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+								{#each data.themes as theme (theme.id)}
+									<Field.Field orientation="horizontal">
+										<Checkbox
+											id={`review-theme-${theme.id}`}
+											name="theme_ids"
+											value={theme.id}
+											checked={selectedThemeIds.has(theme.id)}
+										/>
+										<Field.FieldLabel for={`review-theme-${theme.id}`}>
+											{themeName(theme)}
+										</Field.FieldLabel>
 									</Field.Field>
+								{/each}
+							</Field.FieldGroup>
+						</Field.FieldSet>
 
-									<Field.FieldSet>
-										<Field.FieldLegend variant="label"
-											>{m.submission_official_themes()}</Field.FieldLegend
-										>
-										<Field.FieldGroup class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-											{#each data.themes as theme (theme.id)}
-												<Field.Field orientation="horizontal">
-													<Checkbox
-														id={`review-theme-${theme.id}`}
-														name="theme_ids"
-														value={theme.id}
-														checked={selectedThemeIds.has(theme.id)}
-													/>
-													<Field.FieldLabel for={`review-theme-${theme.id}`}>
-														{themeName(theme)}
-													</Field.FieldLabel>
-												</Field.Field>
-											{/each}
-										</Field.FieldGroup>
-									</Field.FieldSet>
-
-									<div class="flex flex-wrap items-center gap-3">
-										<Button
-											type="button"
-											variant="destructive"
-											onclick={() => (rejectionDialogOpen = true)}
-										>
-											<X data-icon="inline-start" />{m.submission_reject()}
-										</Button>
-										<Button type="submit">
-											<Check data-icon="inline-start" />{m.submission_approve()}
-										</Button>
-									</div>
-								</form>
-							{:else}
-								<p class="text-sm leading-6 text-muted-foreground">
-									{m.submission_review_pending_only()}
-								</p>
-							{/if}
-						</Card.Content>
-					</Card.Root>
+						<div class="flex flex-wrap items-center gap-3">
+							<Button
+								type="button"
+								variant="destructive"
+								onclick={() => (rejectionDialogOpen = true)}
+							>
+								<X data-icon="inline-start" />{m.submission_reject()}
+							</Button>
+							<Button type="submit">
+								<Check data-icon="inline-start" />{m.submission_approve()}
+							</Button>
+						</div>
+					</form>
+				</div>
+			{:else if selectedFolio}
+				{@const folio = selectedFolio}
+				<div class="flex flex-col gap-6">
+					<header>
+						<Badge variant="secondary">{statusLabel[filter]()}</Badge>
+						<h2 class="mt-3 font-serif text-3xl">{folioTitle(folio)}</h2>
+						{#if folio.user}
+							<p class="mt-2 text-sm text-muted-foreground">{folio.user.name}</p>
+						{/if}
+					</header>
+					<FolioSubmissionFields submission={formalFields(folio)} editable={false} sectioned />
 				</div>
 			{:else}
 				<Empty.Root class="min-h-[32rem] border">
@@ -259,7 +292,7 @@
 	</div>
 </main>
 
-{#if selected?.status === 'submitted'}
+{#if selectedSubmission}
 	<Dialog.Root bind:open={rejectionDialogOpen}>
 		<Dialog.Content class="sm:max-w-md" closeLabel={m.dialog_close()}>
 			<form
@@ -268,7 +301,7 @@
 				use:enhance={reviewWithToast(() => (rejectionDialogOpen = false))}
 				class="flex flex-col gap-6"
 			>
-				<input type="hidden" name="id" value={selected.id} />
+				<input type="hidden" name="id" value={selectedSubmission.id} />
 				<Dialog.Header>
 					<Dialog.Title>{m.submission_reject()}</Dialog.Title>
 					<Dialog.Description>{m.submission_rejection_hint()}</Dialog.Description>

@@ -426,14 +426,11 @@ export async function deleteUserSubmission(bucket: R2Bucket, userId: string, id:
 	await cleanupUnreferenced(bucket, [...new Set(media)]);
 }
 
-export async function getAdminSubmissions() {
+export async function getAdminPendingSubmissions() {
 	const rows = await db.query.folioSubmissions.findMany({
-		where: or(
-			eq(folioSubmissions.status, 'submitted'),
-			inArray(folioSubmissions.id, db.select({ id: folios.id }).from(folios))
-		),
+		where: eq(folioSubmissions.status, 'submitted'),
 		with: {
-			user: { columns: { id: true, name: true, email: true } },
+			user: { columns: { id: true, name: true } },
 			folio: {
 				columns: { isPublic: true, soulerId: true },
 				with: { themes: { columns: { themeId: true } } }
