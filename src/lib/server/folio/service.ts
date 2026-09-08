@@ -94,7 +94,7 @@ export async function getPublicFolioCards(language: ContentLanguage, folioIds?: 
 				orderBy: (item, { asc }) => [asc(item.sortOrder)]
 			}
 		},
-		orderBy: [desc(folios.featured), desc(folios.createdAt)],
+		orderBy: [desc(folios.updatedAt)],
 		limit: folioIds ? undefined : 12
 	});
 	const cards = folioRows.flatMap((folio) => {

@@ -86,7 +86,6 @@ export const folios = pgTable(
 		imageLandscape: text('image_landscape'),
 		imagePortrait: text('image_portrait'),
 		bgm: text('bgm'),
-		featured: boolean('featured').default(false).notNull(),
 		isPublic: boolean('is_public').default(false).notNull(),
 		createdAt,
 		updatedAt
@@ -94,8 +93,8 @@ export const folios = pgTable(
 	(table) => [
 		index('idx_folios_user_id').on(table.userId),
 		index('idx_folios_souler_id').on(table.soulerId),
-		index('idx_folios_public_featured_created_at')
-			.on(table.featured, table.createdAt)
+		index('idx_folios_public_updated_at_desc')
+			.on(table.updatedAt.desc())
 			.where(sql`${table.isPublic} = true`)
 	]
 );
