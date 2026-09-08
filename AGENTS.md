@@ -8,6 +8,8 @@ Organize server business code by feature under `src/lib/server/`. Within a featu
 
 Keep components used only by a specific page or route feature alongside their owner under `src/routes/`. When sibling routes within the same feature share a component, place it in their nearest common route directory. Reserve `src/lib/components/` for components shared across route features; do not move route-local components there merely because they are components.
 
+Prefer locality and meaningful ownership boundaries over speculative reuse. Keep short types, constants, and helpers with the nearest code that owns them, and inline them when doing so remains readable. Create a standalone module only when it has an independent responsibility, multiple real consumers, or protects a meaningful contract; if reuse emerges later, promote the smallest cohesive unit to the nearest common owner. Likewise, introduce a directory when it groups multiple cohesive peers or represents a durable feature boundary, not merely to contain one file. Avoid generic shared or utility dumping grounds, but do not merge unrelated responsibilities solely to reduce the file count.
+
 Use lowercase kebab-case for multi-word file names, not camelCase or PascalCase. Preserve framework-required and tool-defined file names.
 
 ## Technology Stack

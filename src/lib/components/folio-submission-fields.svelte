@@ -69,7 +69,9 @@
 			</Field.Field>
 
 			<Tabs.Root bind:value={selectedLanguage} class="w-full min-w-0">
-				<div class="overflow-x-auto overscroll-x-contain">
+				<div
+					class="overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+				>
 					<Tabs.List variant="line">
 						{#each tabLanguages as lang (lang)}
 							<Tabs.Trigger value={lang}>{localeNames[lang]}</Tabs.Trigger>

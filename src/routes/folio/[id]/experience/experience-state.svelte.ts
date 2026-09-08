@@ -54,6 +54,14 @@ export class ExperienceState {
 		return this.messages.at(-1)?.id ?? null;
 	}
 
+	get limitReached() {
+		return false;
+	}
+
+	get limitMessage() {
+		return null;
+	}
+
 	initialize() {
 		this.relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 		if (!this.runId) void this.streamReply('start');

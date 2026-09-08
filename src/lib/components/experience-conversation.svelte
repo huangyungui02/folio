@@ -8,9 +8,40 @@
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Square from '@lucide/svelte/icons/square';
 	import { marked } from 'marked';
-	import type { ExperienceState } from './experience-state.svelte';
 
-	let { state, accountHref }: { state: ExperienceState; accountHref: string } = $props();
+	type ExperienceMessage = {
+		id: string;
+		role: 'user' | 'assistant';
+		content: string;
+		failed?: boolean;
+	};
+
+	type ExperienceConversationState = {
+		folio: { imageLandscapeUrl: string | null; imagePortraitUrl: string | null };
+		messages: ExperienceMessage[];
+		options: string[];
+		runId: string | null;
+		draft: string;
+		backgroundVisible: boolean;
+		isStreaming: boolean;
+		isBusy: boolean;
+		creditsExhausted: boolean;
+		hasFailedMessage: boolean;
+		failedMessage: ExperienceMessage | undefined;
+		failedStart: boolean;
+		requestError: string | null;
+		lastMessageId: string | null;
+		limitReached: boolean;
+		limitMessage: string | null;
+		chatViewport: HTMLElement | null;
+		chatEnd: HTMLElement | null;
+		send(content: string): void;
+		retry(): void;
+		stop(): void;
+	};
+
+	let { state, accountHref }: { state: ExperienceConversationState; accountHref: string } =
+		$props();
 
 	function renderMarkdown(content: string) {
 		return marked.parse(content, { async: false });
@@ -57,11 +88,11 @@
 								'readable-pad assistant-readable-pad'
 						]}
 					>
-						<!-- The model output is intentionally rendered as Markdown, matching the existing page. -->
+						<!-- The model output is intentionally rendered as Markdown, matching the formal experience. -->
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 						{@html renderMarkdown(message.content)}
 					</article>
-					{#if message.id === state.lastMessageId && !state.isStreaming && !state.creditsExhausted}
+					{#if message.id === state.lastMessageId && !state.isStreaming && !state.creditsExhausted && !state.limitReached}
 						<div
 							class="animate-in fade-in slide-in-from-bottom-2 mt-6 flex flex-col gap-2.5 duration-700"
 						>
@@ -171,6 +202,14 @@
 				<Button variant="outline" size="xs" class="rounded-full" href={accountHref}>
 					{m.credits_get_more()}
 				</Button>
+			</Alert.Root>
+		{/if}
+		{#if state.limitMessage}
+			<Alert.Root class="quiet-capsule mt-8 rounded-[24px] px-5 py-4 shadow-none backdrop-blur-xl">
+				<CircleAlert class="size-4 text-muted-foreground" />
+				<Alert.Title class="text-sm leading-snug text-foreground/90">
+					{state.limitMessage}
+				</Alert.Title>
 			</Alert.Root>
 		{/if}
 		<div bind:this={state.chatEnd}></div>

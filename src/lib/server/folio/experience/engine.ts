@@ -1,6 +1,7 @@
-import type OpenAI from 'openai';
+import { env } from '$env/dynamic/private';
+import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import { parseFolioResponse } from './response';
+import { createFolioResponseStreamFilter, parseFolioResponse } from './response';
 
 export type FolioExperienceDefinition = {
 	title: string;
@@ -90,5 +91,55 @@ export async function generateFolioTurn({
 	);
 	const raw = completion.choices[0]?.message.content;
 	if (!raw) throw new Error('Folio model returned an empty response');
+	return { raw, ...parseFolioResponse(raw) };
+}
+
+function configuredAi() {
+	const baseURL = env.AI_BASE_URL?.trim();
+	const apiKey = env.AI_API_KEY?.trim();
+	const model = env.AI_MODEL?.trim();
+	if (!baseURL) throw new Error('AI_BASE_URL is not set');
+	if (!apiKey) throw new Error('AI_API_KEY is not set');
+	if (!model) throw new Error('AI_MODEL is not set');
+	return { client: new OpenAI({ apiKey, baseURL }), model };
+}
+
+export async function streamFolioTurn({
+	folio,
+	languageName,
+	messages,
+	contextStates = [],
+	signal,
+	onDelta
+}: {
+	folio: FolioExperienceDefinition;
+	languageName: string;
+	messages: ChatCompletionMessageParam[];
+	contextStates?: string[];
+	signal: AbortSignal;
+	onDelta: (delta: string) => void;
+}) {
+	const ai = configuredAi();
+	const completion = await ai.client.chat.completions.create(
+		{
+			model: ai.model,
+			messages: buildFolioMessages(folio, languageName, messages, contextStates),
+			stream: true,
+			reasoning_effort: 'minimal'
+		},
+		{ signal }
+	);
+	const rawChunks: string[] = [];
+	const streamFilter = createFolioResponseStreamFilter();
+	for await (const chunk of completion) {
+		const delta = chunk.choices[0]?.delta.content;
+		if (!delta) continue;
+		rawChunks.push(delta);
+		const visibleDelta = streamFilter.push(delta);
+		if (visibleDelta) onDelta(visibleDelta);
+	}
+	const finalVisibleDelta = streamFilter.finish();
+	if (finalVisibleDelta) onDelta(finalVisibleDelta);
+	const raw = rawChunks.join('');
 	return { raw, ...parseFolioResponse(raw) };
 }

@@ -30,15 +30,22 @@ export async function consumeStream(
 	const reader = stream.getReader();
 	const decoder = new TextDecoder();
 	let buffer = '';
-	while (true) {
-		const { done, value } = await reader.read();
-		if (value) buffer += decoder.decode(value, { stream: !done });
-		const entries = buffer.split('\n\n');
-		buffer = entries.pop() ?? '';
-		for (const entry of entries) {
-			const line = entry.split('\n').find((item) => item.startsWith('data: '));
-			if (line) onEvent(JSON.parse(line.slice(6)) as StreamEvent);
+	try {
+		while (true) {
+			const { done, value } = await reader.read();
+			if (value) buffer += decoder.decode(value, { stream: !done });
+			const entries = buffer.split('\n\n');
+			buffer = entries.pop() ?? '';
+			for (const entry of entries) {
+				const line = entry.split('\n').find((item) => item.startsWith('data: '));
+				if (line) onEvent(JSON.parse(line.slice(6)) as StreamEvent);
+			}
+			if (done) break;
 		}
-		if (done) break;
+	} catch (error) {
+		await reader.cancel(error).catch(() => undefined);
+		throw error;
+	} finally {
+		reader.releaseLock();
 	}
 }

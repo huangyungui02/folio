@@ -1,12 +1,11 @@
-import { env } from '$env/dynamic/private';
 import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
 import { originalMediaUrl } from '$lib/server/media';
 import { refundCredit, reserveCredit } from '$lib/server/credits/service';
-import { FOLIO_METADATA_OPEN_TAG, parseFolioResponse } from '$lib/server/folio/experience/response';
-import { buildFolioMessages } from '$lib/server/folio/experience/engine';
+import { parseFolioResponse } from '$lib/server/folio/experience/response';
+import { streamFolioTurn } from '$lib/server/folio/experience/engine';
 import {
 	completeFolioRunTurn,
 	createFolioRun,
@@ -28,27 +27,6 @@ type StreamEvent =
 	| { type: 'options'; options: string[] }
 	| { type: 'done'; runId: string }
 	| { type: 'error'; message: string };
-
-function createFolioResponseStreamFilter() {
-	let buffer = '';
-	let done = false;
-	return {
-		push(chunk: string) {
-			if (done) return '';
-			buffer += chunk;
-			const index = buffer.indexOf(FOLIO_METADATA_OPEN_TAG);
-			if (index >= 0) {
-				done = true;
-				return buffer.slice(0, index);
-			}
-			if (buffer.length < FOLIO_METADATA_OPEN_TAG.length) return '';
-			const visible = buffer.slice(0, 1 - FOLIO_METADATA_OPEN_TAG.length);
-			buffer = buffer.slice(1 - FOLIO_METADATA_OPEN_TAG.length);
-			return visible;
-		},
-		finish: () => (done ? '' : buffer)
-	};
-}
 
 const publicErrors: Record<Locale, string> = {
 	en: 'The experience cannot continue right now. Please try again shortly.',
@@ -103,20 +81,6 @@ function logCreditRefundError(
 				? { name: error.name, message: error.message, stack: error.stack }
 				: error
 	});
-}
-
-function aiClient() {
-	const baseURL = env.AI_BASE_URL?.trim();
-	const apiKey = env.AI_API_KEY?.trim();
-	const model = env.AI_MODEL?.trim();
-	if (!baseURL) throw new Error('AI_BASE_URL is not set');
-	if (!apiKey) throw new Error('AI_API_KEY is not set');
-	if (!model) throw new Error('AI_MODEL is not set');
-
-	return {
-		client: new OpenAI({ apiKey, baseURL }),
-		model
-	};
 }
 
 function summarizeRuns(runs: Awaited<ReturnType<typeof getFolioRuns>>) {
@@ -229,47 +193,20 @@ async function streamReply({
 			try {
 				const context = await getFolioRunContext(userId, runId, userContent ?? initialUserMessage);
 
-				const messages: ChatCompletionMessageParam[] = buildFolioMessages(
-					folio,
-					localeNames[language],
-					context.messages.map(
-						(message) =>
-							({ role: message.role, content: message.content }) as ChatCompletionMessageParam
-					),
-					context.contextStates
+				const messages: ChatCompletionMessageParam[] = context.messages.map(
+					(message) =>
+						({ role: message.role, content: message.content }) as ChatCompletionMessageParam
 				);
 				controller.enqueue(encoder.encode(sse({ type: 'ready', runId })));
-
-				const ai = aiClient();
-				const completion = await ai.client.chat.completions.create(
-					{
-						model: ai.model,
-						messages,
-						stream: true,
-						reasoning_effort: 'minimal'
-					},
-					{ signal }
-				);
-
-				const rawChunks: string[] = [];
-				const streamFilter = createFolioResponseStreamFilter();
-				for await (const chunk of completion) {
-					const delta = chunk.choices[0]?.delta.content;
-					if (!delta) continue;
-					rawChunks.push(delta);
-					const visibleDelta = streamFilter.push(delta);
-					if (visibleDelta) {
-						controller.enqueue(encoder.encode(sse({ type: 'delta', delta: visibleDelta })));
-					}
-				}
-				const finalVisibleDelta = streamFilter.finish();
-				if (finalVisibleDelta) {
-					controller.enqueue(encoder.encode(sse({ type: 'delta', delta: finalVisibleDelta })));
-				}
-
-				const rawContent = rawChunks.join('');
-				const response = parseFolioResponse(rawContent);
-				await completeFolioRunTurn(userId, runId, rawContent, response.state, userContent);
+				const response = await streamFolioTurn({
+					folio,
+					languageName: localeNames[language],
+					messages,
+					contextStates: context.contextStates,
+					signal,
+					onDelta: (delta) => controller.enqueue(encoder.encode(sse({ type: 'delta', delta })))
+				});
+				await completeFolioRunTurn(userId, runId, response.raw, response.state, userContent);
 				turnWritten = true;
 				controller.enqueue(encoder.encode(sse({ type: 'options', options: response.options })));
 				controller.enqueue(encoder.encode(sse({ type: 'done', runId })));

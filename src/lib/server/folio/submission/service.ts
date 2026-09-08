@@ -63,6 +63,7 @@ export type SubmissionFiles = {
 type UploadedSubmissionFiles = Partial<Record<keyof SubmissionFiles, string>>;
 
 const FIRST_APPROVAL_REWARD_CREDITS = 100;
+export const SUBMISSION_TEST_CONFIG = { initialMessage: '开始', maxTurns: 20 } as const;
 
 function normalizeThemes(values: string[]) {
 	const result: string[] = [];
@@ -113,7 +114,7 @@ function normalizeDraft(input: DraftInput) {
 	};
 }
 
-function assertReadyForReview(submission: {
+export function assertSubmissionReady(submission: {
 	primaryLocale: ContentLanguage;
 	translations: FolioSubmissionTranslations;
 	themes: string[];
@@ -173,6 +174,27 @@ export async function getUserSubmission(userId: string, id: string) {
 	return row ? withMediaUrls(row) : null;
 }
 
+export async function getSubmissionTestDefinition(userId: string, id: string) {
+	const submission = await getUserSubmission(userId, id);
+	if (!submission) return null;
+	assertSubmissionReady(submission);
+	const translation = submission.translations[submission.primaryLocale];
+	if (!translation) throw new SubmissionError(m.submission_missing_primary());
+	return {
+		id: submission.id,
+		language: submission.primaryLocale,
+		folio: {
+			title: translation.title,
+			subtitle: translation.subtitle,
+			introduction: translation.introduction,
+			instructions: submission.instructions
+		},
+		imageLandscapeUrl: submission.imageLandscapeUrl,
+		imagePortraitUrl: submission.imagePortraitUrl,
+		bgmUrl: submission.bgmUrl
+	};
+}
+
 export async function createSubmission(
 	bucket: R2Bucket,
 	userId: string,
@@ -195,7 +217,7 @@ export async function createSubmission(
 		}
 
 		if (submit) {
-			assertReadyForReview({
+			assertSubmissionReady({
 				...draft,
 				imageLandscape: uploads.imageLandscape
 			});
@@ -262,7 +284,8 @@ export async function saveSubmissionDraft(
 	userId: string,
 	id: string,
 	input: DraftInput,
-	files: SubmissionFiles
+	files: SubmissionFiles,
+	requireComplete = false
 ) {
 	const draft = normalizeDraft(input);
 	const existing = await db.query.folioSubmissions.findFirst({
@@ -280,6 +303,12 @@ export async function saveSubmissionDraft(
 		] as const) {
 			const file = files[field];
 			if (file) uploads[field] = (await uploadMedia(bucket, kind, id, file)).key;
+		}
+		if (requireComplete) {
+			assertSubmissionReady({
+				...draft,
+				imageLandscape: uploads.imageLandscape ?? existing.imageLandscape
+			});
 		}
 
 		await db.transaction(async (tx) => {
@@ -347,7 +376,7 @@ export async function submitForReview(userId: string, id: string) {
 		if (submission.status !== 'draft') {
 			throw new SubmissionError(m.submission_cannot_submit(), 409);
 		}
-		assertReadyForReview(submission);
+		assertSubmissionReady(submission);
 
 		const updated = await tx
 			.update(folioSubmissions)

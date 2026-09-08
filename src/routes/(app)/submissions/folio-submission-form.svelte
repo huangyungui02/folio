@@ -14,8 +14,17 @@
 
 	type SubmissionFormData = ComponentProps<typeof FolioSubmissionFields>['submission'];
 
-	let { submission, isUpdate = false }: { submission: SubmissionFormData; isUpdate?: boolean } =
-		$props();
+	let {
+		submission,
+		isUpdate = false,
+		formId,
+		onSubmittingChange
+	}: {
+		submission: SubmissionFormData;
+		isUpdate?: boolean;
+		formId?: string;
+		onSubmittingChange?: (submitting: boolean) => void;
+	} = $props();
 	let selectedLanguage = $state<ContentLanguage>(untrack(() => submission.primaryLocale));
 	let primaryLocale = $state<ContentLanguage>(untrack(() => submission.primaryLocale));
 	let submittingAction = $state<'save' | 'submit' | null>(null);
@@ -24,7 +33,7 @@
 		...CONTENT_LANGUAGES.filter((lang) => lang !== primaryLocale)
 	]);
 
-	function prepareReview(event: MouseEvent) {
+	export function prepareReview(event: MouseEvent) {
 		const form = (event.currentTarget as HTMLButtonElement).form;
 		if (!form) return;
 		for (const lang of tabLanguages) {
@@ -49,6 +58,7 @@
 
 	const saveWithToast: SubmitFunction = ({ formElement, submitter }) => {
 		submittingAction = submitter?.hasAttribute('formaction') ? 'submit' : 'save';
+		onSubmittingChange?.(true);
 		return async ({ result, update }) => {
 			if (result.type === 'success') {
 				for (const input of formElement.querySelectorAll<HTMLInputElement>('input[type=file]')) {
@@ -60,11 +70,13 @@
 			}
 			await update({ reset: false });
 			submittingAction = null;
+			onSubmittingChange?.(false);
 		};
 	};
 </script>
 
 <form
+	id={formId}
 	method="POST"
 	action="?/save"
 	enctype="multipart/form-data"

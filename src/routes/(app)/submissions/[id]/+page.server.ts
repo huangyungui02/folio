@@ -22,10 +22,13 @@ export const load: PageServerLoad = async (event) => {
 	const user = requireSubmissionUser(event);
 	const submission = await getUserSubmission(user.id, event.params.id);
 	if (!submission) redirect(303, localizeHref('/submissions'));
-	return { submission };
+	return { submission, testIncomplete: event.url.searchParams.get('test') === 'incomplete' };
 };
 
-async function save(event: Parameters<NonNullable<Actions['save']>>[0], submit: boolean) {
+async function save(
+	event: Parameters<NonNullable<Actions['save']>>[0],
+	action: 'save' | 'submit' | 'test'
+) {
 	const user = requireSubmissionUser(event);
 	const data = await event.request.formData();
 	try {
@@ -38,21 +41,27 @@ async function save(event: Parameters<NonNullable<Actions['save']>>[0], submit: 
 				imageLandscape: formFile(data, 'image_landscape_file'),
 				imagePortrait: formFile(data, 'image_portrait_file'),
 				bgm: formFile(data, 'bgm_file')
-			}
+			},
+			action === 'test'
 		);
-		if (submit) {
+		if (action === 'submit') {
 			await submitForReview(user.id, event.params.id);
 			return { action: 'saveAndSubmit', success: true, message: m.submission_sent() };
 		}
-		return { action: 'save', success: true, message: m.submission_saved() };
 	} catch (error) {
-		return submissionActionFailure(error, submit ? 'saveAndSubmit' : 'save');
+		return submissionActionFailure(
+			error,
+			action === 'submit' ? 'saveAndSubmit' : action === 'test' ? 'saveAndTest' : 'save'
+		);
 	}
+	if (action === 'test') redirect(303, localizeHref(`/submissions/${event.params.id}/test`));
+	return { action: 'save', success: true, message: m.submission_saved() };
 }
 
 export const actions: Actions = {
-	save: (event) => save(event, false),
-	saveAndSubmit: (event) => save(event, true),
+	save: (event) => save(event, 'save'),
+	saveAndSubmit: (event) => save(event, 'submit'),
+	saveAndTest: (event) => save(event, 'test'),
 	edit: async (event) => {
 		const user = requireSubmissionUser(event);
 		try {

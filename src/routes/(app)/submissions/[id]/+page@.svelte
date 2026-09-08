@@ -14,7 +14,9 @@
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import X from '@lucide/svelte/icons/x';
+	import Play from '@lucide/svelte/icons/play';
 	import { toast } from 'svelte-sonner';
+	import { onMount } from 'svelte';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import BackButton from '$lib/components/back-button.svelte';
 	import FolioPageHeader from '$lib/components/folio-page-header.svelte';
@@ -30,7 +32,16 @@
 	let deleteDialogOpen = $state(false);
 	let unpublishDialogOpen = $state(false);
 	let actionPending = $state(false);
+	let formPending = $state(false);
+	let submissionForm = $state<{ prepareReview(event: MouseEvent): void } | null>(null);
 	const submissionsHref = resolve(localizeHref('/submissions') as Pathname);
+	const testHref = $derived(
+		resolve(localizeHref(`/submissions/${data.submission.id}/test`) as Pathname)
+	);
+
+	onMount(() => {
+		if (data.testIncomplete) toast.error(m.submission_test_incomplete());
+	});
 
 	const currentTranslation = $derived(
 		data.submission.translations[data.submission.primaryLocale] ??
@@ -73,43 +84,70 @@
 		</div>
 
 		{#snippet actions()}
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<Button
-							{...props}
-							variant="glass"
-							size="icon"
-							class="rounded-full"
-							aria-label={m.submission_more_actions()}
-							disabled={actionPending}><Ellipsis /></Button
-						>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end">
-					<DropdownMenu.Group>
-						{#if data.submission.folio}
-							<DropdownMenu.Item>
-								{#snippet child({ props })}
-									<a
-										{...props}
-										href={resolve(localizeHref('/folio/' + data.submission.id) as Pathname)}
-										><ArrowUpRight />{m.submission_view_folio()}</a
-									>
-								{/snippet}
-							</DropdownMenu.Item>
-						{/if}
-						{#if data.submission.folio?.isPublic}
-							<DropdownMenu.Item onSelect={() => (unpublishDialogOpen = true)}
-								><EyeOff />{m.submission_unpublish()}</DropdownMenu.Item
+			<div class="flex items-center gap-1.5">
+				{#if data.submission.status === 'draft'}
+					<Button
+						type="submit"
+						form="submission-form"
+						formaction="?/saveAndTest"
+						variant="glass"
+						size="icon"
+						class="rounded-full"
+						disabled={actionPending || formPending}
+						onclick={(event) => submissionForm?.prepareReview(event)}
+						aria-label={m.submission_test_online()}
+					>
+						<Play />
+					</Button>
+				{:else}
+					<Button
+						variant="glass"
+						size="icon"
+						class="rounded-full"
+						href={testHref}
+						aria-label={m.submission_test_online()}
+					>
+						<Play />
+					</Button>
+				{/if}
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="glass"
+								size="icon"
+								class="rounded-full"
+								aria-label={m.submission_more_actions()}
+								disabled={actionPending}><Ellipsis /></Button
 							>
-						{/if}
-						<DropdownMenu.Item variant="destructive" onSelect={() => (deleteDialogOpen = true)}
-							><Trash2 />{m.submission_delete()}</DropdownMenu.Item
-						>
-					</DropdownMenu.Group>
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end">
+						<DropdownMenu.Group>
+							{#if data.submission.folio}
+								<DropdownMenu.Item>
+									{#snippet child({ props })}
+										<a
+											{...props}
+											href={resolve(localizeHref('/folio/' + data.submission.id) as Pathname)}
+											><ArrowUpRight />{m.submission_view_folio()}</a
+										>
+									{/snippet}
+								</DropdownMenu.Item>
+							{/if}
+							{#if data.submission.folio?.isPublic}
+								<DropdownMenu.Item onSelect={() => (unpublishDialogOpen = true)}
+									><EyeOff />{m.submission_unpublish()}</DropdownMenu.Item
+								>
+							{/if}
+							<DropdownMenu.Item variant="destructive" onSelect={() => (deleteDialogOpen = true)}
+								><Trash2 />{m.submission_delete()}</DropdownMenu.Item
+							>
+						</DropdownMenu.Group>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			</div>
 		{/snippet}
 	</FolioPageHeader>
 
@@ -206,7 +244,13 @@
 		</Dialog.Root>
 
 		{#if data.submission.status === 'draft'}
-			<FolioSubmissionForm submission={data.submission} isUpdate={!!data.submission.folio} />
+			<FolioSubmissionForm
+				bind:this={submissionForm}
+				formId="submission-form"
+				submission={data.submission}
+				isUpdate={!!data.submission.folio}
+				onSubmittingChange={(submitting) => (formPending = submitting)}
+			/>
 		{:else}
 			<FolioSubmissionFields submission={data.submission} editable={false} sectioned />
 		{/if}

@@ -10,6 +10,27 @@ const metadataSchema = z.object({
 
 type FolioResponse = z.infer<typeof metadataSchema> & { content: string };
 
+export function createFolioResponseStreamFilter() {
+	let buffer = '';
+	let done = false;
+	return {
+		push(chunk: string) {
+			if (done) return '';
+			buffer += chunk;
+			const index = buffer.indexOf(FOLIO_METADATA_OPEN_TAG);
+			if (index >= 0) {
+				done = true;
+				return buffer.slice(0, index);
+			}
+			if (buffer.length < FOLIO_METADATA_OPEN_TAG.length) return '';
+			const visible = buffer.slice(0, 1 - FOLIO_METADATA_OPEN_TAG.length);
+			buffer = buffer.slice(1 - FOLIO_METADATA_OPEN_TAG.length);
+			return visible;
+		},
+		finish: () => (done ? '' : buffer)
+	};
+}
+
 export function parseFolioResponse(raw: string): FolioResponse {
 	const openTagIndex = raw.indexOf(FOLIO_METADATA_OPEN_TAG);
 	if (openTagIndex < 0) throw new Error('Folio response metadata is missing');
