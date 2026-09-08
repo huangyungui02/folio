@@ -12,22 +12,23 @@ const PAYLOAD_BYTES = 6;
 const SIGNATURE_BYTES = 7;
 const encoder = new TextEncoder();
 
-export const redemptionDaysSchema = z.number().int().min(1).max(365);
+export const redemptionCreditsSchema = z.number().int().min(1).max(511);
 const canonicalRedemptionCodeSchema = z
 	.string()
 	.transform((code) =>
-		code
-			.toUpperCase()
-			.replace(/[\s-]/g, '')
-			.replaceAll('O', '0')
-			.replace(/[IL]/g, '1')
+		code.toUpperCase().replace(/[\s-]/g, '').replaceAll('O', '0').replace(/[IL]/g, '1')
 	)
-	.pipe(z.string().length(CODE_CHARACTERS).regex(/^[0-9A-HJKMNP-TV-Z]+$/));
+	.pipe(
+		z
+			.string()
+			.length(CODE_CHARACTERS)
+			.regex(/^[0-9A-HJKMNP-TV-Z]+$/)
+	);
 
 export type VerifiedRedemptionCode = {
 	id: string;
 	code: string;
-	days: number;
+	credits: number;
 	issuedAt: Date;
 };
 
@@ -118,16 +119,16 @@ function dateForTimeUnits(units: number) {
 	return new Date(CUSTOM_EPOCH_MS + Math.floor((units * 1000) / TIME_UNITS_PER_SECOND));
 }
 
-function encodePayload(timeUnits: number, days: number) {
-	return (BigInt(timeUnits) << 9n) | BigInt(days);
+function encodePayload(timeUnits: number, credits: number) {
+	return (BigInt(timeUnits) << 9n) | BigInt(credits);
 }
 
 function decodePayload(payload: bigint) {
-	const days = Number(payload & 0x1ffn);
+	const credits = Number(payload & 0x1ffn);
 	const timeUnits = Number(payload >> 9n);
-	const validDays = redemptionDaysSchema.safeParse(days);
-	if (!validDays.success) throw new InvalidRedemptionCodeError();
-	return { days: validDays.data, issuedAt: dateForTimeUnits(timeUnits) };
+	const validCredits = redemptionCreditsSchema.safeParse(credits);
+	if (!validCredits.success) throw new InvalidRedemptionCodeError();
+	return { credits: validCredits.data, issuedAt: dateForTimeUnits(timeUnits) };
 }
 
 async function signatureFor(payload: bigint, secret: string) {
@@ -163,16 +164,16 @@ async function hashCode(canonicalCode: string) {
 	return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function generateRedemptionCode(days: number, secret: string, now = new Date()) {
-	const validDays = redemptionDaysSchema.parse(days);
+export async function generateRedemptionCode(credits: number, secret: string, now = new Date()) {
+	const validCredits = redemptionCreditsSchema.parse(credits);
 	const timeUnits = timeUnitsFor(now);
-	const payload = encodePayload(timeUnits, validDays);
+	const payload = encodePayload(timeUnits, validCredits);
 	const signature = bytesToNumber(await signatureFor(payload, secret));
 	const canonicalCode = encodeBase32((payload << SIGNATURE_BITS) | signature);
 
 	return {
 		code: formatCode(canonicalCode),
-		days: validDays,
+		credits: validCredits,
 		issuedAt: dateForTimeUnits(timeUnits)
 	};
 }

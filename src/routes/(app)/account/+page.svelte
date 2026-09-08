@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { Pathname } from '$app/types';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import Clock3 from '@lucide/svelte/icons/clock-3';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import Languages from '@lucide/svelte/icons/languages';
 	import LogOut from '@lucide/svelte/icons/log-out';
@@ -20,7 +19,7 @@
 	import * as Field from '$lib/components/ui/field';
 	import { Input } from '$lib/components/ui/input';
 	import { Separator } from '$lib/components/ui/separator';
-	import AccessRedemption from '$lib/components/access-redemption.svelte';
+	import CreditRedemption from '$lib/components/credit-redemption.svelte';
 	import AvatarEditor from '$lib/components/avatar-editor.svelte';
 	import LanguageToggle from '$lib/components/language-toggle.svelte';
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
@@ -28,7 +27,6 @@
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData | null } = $props();
-	let browserReady = $state(false);
 	let profileName = $derived(data.user?.name ?? '');
 	let avatarPreview = $state<string | null>(null);
 	let avatarForm = $state<HTMLFormElement>();
@@ -40,10 +38,6 @@
 	let savingNickname = $state(false);
 	let nicknameDraftLength = $derived(Array.from(nicknameDraft.trim()).length);
 	const { openAuth } = getAppShellContext();
-
-	onMount(() => {
-		browserReady = true;
-	});
 
 	const nicknameError = $derived(
 		form?.action === 'updateNickname' && 'code' in form
@@ -66,14 +60,6 @@
 		nicknameDraft = profileName;
 		nicknameDialogOpen = true;
 	}
-	const accessExpiresAt = $derived(
-		browserReady && data.access?.accessExpiresAt
-			? new Intl.DateTimeFormat(undefined, {
-					dateStyle: 'medium',
-					timeStyle: 'short'
-				}).format(new Date(data.access.accessExpiresAt))
-			: ''
-	);
 </script>
 
 <svelte:head>
@@ -215,23 +201,19 @@
 			</button>
 		{/if}
 
-		{#if data.access}
+		{#if data.credits !== null}
 			<div class="mb-6 rounded-2xl border border-border/30 bg-card/30 backdrop-blur-xs">
 				<div class="flex min-h-14 items-center gap-3 px-5 py-3">
-					<Clock3 class="size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
-					<span class="text-sm font-normal text-foreground">{m.access_period()}</span>
+					<Sparkles class="size-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
+					<span class="text-sm font-normal text-foreground">{m.credits_balance()}</span>
 					<span class="ml-auto min-w-36 text-right text-xs tabular-nums text-muted-foreground">
-						{#if data.access.active}
-							{#if browserReady}{accessExpiresAt}{/if}
-						{:else}
-							{m.access_expired_short()}
-						{/if}
+						{m.credits_count({ credits: data.credits })}
 					</span>
 				</div>
 
 				<Separator class="bg-border/20" />
 
-				<AccessRedemption authenticated onunauthenticated={openAuth} />
+				<CreditRedemption authenticated onunauthenticated={openAuth} />
 			</div>
 		{/if}
 

@@ -8,7 +8,7 @@ export async function requestError(response: Response, fallback: string) {
 		message?: string;
 	} | null;
 	return {
-		accessExpired: body?.code === 'ACCESS_EXPIRED',
+		creditsExhausted: body?.code === 'CREDITS_EXHAUSTED',
 		message: body?.message ?? fallback
 	};
 }

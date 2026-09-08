@@ -14,7 +14,7 @@
 	const localizedHref = (path: string) => resolve(localizeHref(path) as Pathname);
 	// The experience is intentionally a local session snapshot for the lifetime of this page.
 	// svelte-ignore state_referenced_locally
-	const state = new ExperienceState(data.folio, data.current, data.access.active, localizedHref);
+	const state = new ExperienceState(data.folio, data.current, localizedHref);
 
 	onMount(() => {
 		state.initialize();
@@ -50,7 +50,7 @@
 	<ExperienceHeader
 		folio={state.folio}
 		isBusy={state.isBusy}
-		accessActive={state.accessActive}
+		creditsExhausted={state.creditsExhausted}
 		bind:backgroundVisible={state.backgroundVisible}
 		onStartNew={() => state.startNew()}
 		onOpenHistory={() => state.openHistory()}

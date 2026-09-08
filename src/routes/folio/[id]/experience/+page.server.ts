@@ -4,7 +4,6 @@ import {
 	canAccessFolioExperience,
 	getFolioExperiencePage
 } from '$lib/server/folio/experience/service';
-import { getAccessStatus } from '$lib/server/access/service';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -21,12 +20,5 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		isAdmin
 	);
 	if (!experience) error(404, 'Folio not found.');
-	const access = getAccessStatus(locals.user.accessExpiresAt);
-	return {
-		...experience,
-		access: {
-			active: access.active,
-			accessExpiresAt: access.accessExpiresAt?.toISOString() ?? ''
-		}
-	};
+	return experience;
 };

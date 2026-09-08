@@ -28,6 +28,7 @@
 		"gen": "wrangler types",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
+		"db:migrate:local": "drizzle-kit migrate --config=drizzle.local.config.ts",
 		"db:push": "drizzle-kit push",
 		"db:push:local": "drizzle-kit push --config=drizzle.local.config.ts",
 		"db:studio": "drizzle-kit studio",

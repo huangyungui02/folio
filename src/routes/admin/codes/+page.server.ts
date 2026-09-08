@@ -1,26 +1,26 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { m } from '$lib/paraglide/messages';
-import { generateAccessCode } from '$lib/server/access/service';
+import { generateCreditsCode } from '$lib/server/credits/service';
 import type { Actions } from './$types';
 
-const daysSchema = z.coerce.number().int().min(1).max(365);
+const creditsSchema = z.coerce.number().int().min(1).max(511);
 
 export const actions: Actions = {
 	generateCode: async (event) => {
 		const formData = await event.request.formData();
-		const days = daysSchema.safeParse(formData.get('days'));
-		if (!days.success) {
-			return fail(400, { action: 'generateCode', message: m.admin_days_invalid() });
+		const credits = creditsSchema.safeParse(formData.get('credits'));
+		if (!credits.success) {
+			return fail(400, { action: 'generateCode', message: m.admin_credits_invalid() });
 		}
 
 		try {
-			const result = await generateAccessCode(days.data);
+			const result = await generateCreditsCode(credits.data);
 			return {
 				action: 'generateCode',
 				success: true,
 				code: result.code,
-				days: result.days,
+				credits: result.credits,
 				issuedAt: result.issuedAt.toISOString()
 			};
 		} catch (error) {

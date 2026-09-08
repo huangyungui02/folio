@@ -1,9 +1,9 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { getAuth } from '$lib/server/auth';
-import { getAccessStatus, redeemAccessCode } from '$lib/server/access/service';
-import { InvalidRedemptionCodeError } from '$lib/server/access/code';
-import { CodeAlreadyRedeemedError } from '$lib/server/access/repository';
+import { getCredits, redeemCreditsCode } from '$lib/server/credits/service';
+import { InvalidRedemptionCodeError } from '$lib/server/credits/code';
+import { CodeAlreadyRedeemedError } from '$lib/server/credits/repository';
 import { getBookmarkedCount } from '$lib/server/folio/bookmark/service';
 import { updateUserAvatar, updateUserName } from '$lib/server/account/service';
 import type { Actions, PageServerLoad } from './$types';
@@ -13,15 +13,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (locals.user) {
 		bookmarkedCount = await getBookmarkedCount(locals.user.id);
 	}
-	const access = locals.user ? getAccessStatus(locals.user.accessExpiresAt) : null;
+	const credits = locals.user ? await getCredits(locals.user.id) : null;
 	return {
 		bookmarkedCount,
-		access: access
-			? {
-					active: access.active,
-					accessExpiresAt: access.accessExpiresAt?.toISOString() ?? ''
-				}
-			: null
+		credits
 	};
 };
 
@@ -95,12 +90,12 @@ export const actions: Actions = {
 		}
 
 		try {
-			const result = await redeemAccessCode(event.locals.user.id, parsed.data);
+			const result = await redeemCreditsCode(event.locals.user.id, parsed.data);
 			return {
 				action: 'redeemCode',
 				success: true,
-				days: result.days,
-				accessExpiresAt: result.accessExpiresAt.toISOString()
+				addedCredits: result.addedCredits,
+				credits: result.credits
 			};
 		} catch (error) {
 			if (error instanceof InvalidRedemptionCodeError) {

@@ -15,14 +15,14 @@
 	let {
 		folio,
 		isBusy,
-		accessActive,
+		creditsExhausted,
 		backgroundVisible = $bindable(),
 		onStartNew,
 		onOpenHistory
 	}: {
 		folio: ExperienceFolio;
 		isBusy: boolean;
-		accessActive: boolean;
+		creditsExhausted: boolean;
 		backgroundVisible: boolean;
 		onStartNew: () => void;
 		onOpenHistory: () => void;
@@ -111,7 +111,7 @@
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end" class="w-48">
 					<DropdownMenu.Group>
-						<DropdownMenu.Item disabled={isBusy || !accessActive} onSelect={onStartNew}>
+						<DropdownMenu.Item disabled={isBusy || creditsExhausted} onSelect={onStartNew}>
 							<Plus />
 							{m.experience_new()}
 						</DropdownMenu.Item>

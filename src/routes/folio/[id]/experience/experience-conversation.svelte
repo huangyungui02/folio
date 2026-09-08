@@ -61,7 +61,7 @@
 						<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 						{@html renderMarkdown(message.content)}
 					</article>
-					{#if message.id === state.lastMessageId && !state.isStreaming && state.accessActive}
+					{#if message.id === state.lastMessageId && !state.isStreaming && !state.creditsExhausted}
 						<div
 							class="animate-in fade-in slide-in-from-bottom-2 mt-6 flex flex-col gap-2.5 duration-700"
 						>
@@ -160,16 +160,16 @@
 				</Alert.Root>
 			{/if}
 		</section>
-		{#if !state.accessActive}
+		{#if state.creditsExhausted}
 			<Alert.Root
 				class="quiet-capsule animate-in fade-in slide-in-from-bottom-2 mt-8 flex items-center gap-3 rounded-[24px] px-4 py-3 shadow-none backdrop-blur-xl duration-500"
 			>
 				<CircleAlert class="size-4 shrink-0 text-muted-foreground" />
 				<Alert.Title class="min-w-0 flex-1 text-sm leading-snug text-foreground/90">
-					{m.access_required_title()}
+					{m.credits_exhausted_title()}
 				</Alert.Title>
 				<Button variant="outline" size="xs" class="rounded-full" href={accountHref}>
-					{m.access_go_to_account()}
+					{m.credits_get_more()}
 				</Button>
 			</Alert.Root>
 		{/if}

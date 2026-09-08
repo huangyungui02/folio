@@ -16,7 +16,7 @@
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
-	let days = $state('7');
+	let credits = $state('50');
 	let generating = $state(false);
 
 	const generateCode: SubmitFunction = () => {
@@ -52,7 +52,7 @@
 
 		<Card.Root>
 			<Card.Header>
-				<Card.Title>{m.admin_duration_days()}</Card.Title>
+				<Card.Title>{m.admin_credit_amount()}</Card.Title>
 				<Card.Description>{m.admin_code_storage_hint()}</Card.Description>
 			</Card.Header>
 			<Card.Content>
@@ -60,24 +60,25 @@
 					<Field.FieldGroup>
 						<Field.Field>
 							<Field.FieldLabel>{m.admin_quick_select()}</Field.FieldLabel>
-							<ToggleGroup.Root type="single" bind:value={days} variant="outline" spacing={2}>
-								<ToggleGroup.Item value="7">{m.admin_days({ days: 7 })}</ToggleGroup.Item>
-								<ToggleGroup.Item value="30">{m.admin_days({ days: 30 })}</ToggleGroup.Item>
+							<ToggleGroup.Root type="single" bind:value={credits} variant="outline" spacing={2}>
+								<ToggleGroup.Item value="10">{m.admin_credits({ credits: 10 })}</ToggleGroup.Item>
+								<ToggleGroup.Item value="50">{m.admin_credits({ credits: 50 })}</ToggleGroup.Item>
+								<ToggleGroup.Item value="100">{m.admin_credits({ credits: 100 })}</ToggleGroup.Item>
 							</ToggleGroup.Root>
 						</Field.Field>
 						<Field.Field>
-							<Field.FieldLabel for="days">{m.admin_custom_days()}</Field.FieldLabel>
+							<Field.FieldLabel for="credits">{m.admin_custom_credits()}</Field.FieldLabel>
 							<Input
-								id="days"
-								name="days"
+								id="credits"
+								name="credits"
 								type="number"
 								min="1"
-								max="365"
+								max="511"
 								step="1"
-								bind:value={days}
+								bind:value={credits}
 								required
 							/>
-							<Field.FieldDescription>{m.admin_days_range()}</Field.FieldDescription>
+							<Field.FieldDescription>{m.admin_credits_range()}</Field.FieldDescription>
 						</Field.Field>
 						<Field.Field orientation="horizontal">
 							<Button type="submit" disabled={generating}>
@@ -99,7 +100,7 @@
 				<Card.Header>
 					<Card.Title>{m.admin_code_generated()}</Card.Title>
 					<Card.Description
-						>{m.admin_code_details({ days: form.days, length: 20 })}</Card.Description
+						>{m.admin_code_details({ credits: form.credits, length: 20 })}</Card.Description
 					>
 				</Card.Header>
 				<Card.Content class="flex flex-col gap-4">

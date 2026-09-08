@@ -38,12 +38,12 @@ export function getAuth() {
 		},
 		user: {
 			additionalFields: {
-				accessExpiresAt: {
-					type: 'date',
+				credits: {
+					type: 'number',
 					required: true,
 					input: false,
 					returned: true,
-					defaultValue: () => new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+					defaultValue: 100
 				}
 			}
 		},

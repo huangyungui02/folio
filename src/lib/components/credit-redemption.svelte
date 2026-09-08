@@ -47,7 +47,11 @@
 				formElement.reset();
 				await invalidateAll();
 				open = false;
-				toast.success(m.access_redeem_success());
+				toast.success(
+					m.credits_redeem_success({
+						credits: typeof result.data?.addedCredits === 'number' ? result.data.addedCredits : 0
+					})
+				);
 				return;
 			}
 			if (result.type === 'failure') {

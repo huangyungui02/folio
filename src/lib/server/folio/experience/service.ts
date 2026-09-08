@@ -4,6 +4,7 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
 import { originalMediaUrl } from '$lib/server/media';
+import { refundCredit, reserveCredit } from '$lib/server/credits/service';
 import { FOLIO_METADATA_OPEN_TAG, parseFolioResponse } from '$lib/server/folio/experience/response';
 import { buildFolioMessages } from '$lib/server/folio/experience/engine';
 import {
@@ -83,6 +84,20 @@ function logExperienceError(error: unknown) {
 
 	console.error({
 		message: 'Folio experience failed',
+		error:
+			error instanceof Error
+				? { name: error.name, message: error.message, stack: error.stack }
+				: error
+	});
+}
+
+function logCreditRefundError(
+	error: unknown,
+	context: { userId: string; folioId: string; runId?: string }
+) {
+	console.error({
+		message: 'Folio AI credit refund failed',
+		...context,
 		error:
 			error instanceof Error
 				? { name: error.name, message: error.message, stack: error.stack }
@@ -262,6 +277,13 @@ async function streamReply({
 				if (!signal.aborted) {
 					logExperienceError(error);
 				}
+				if (!turnWritten) {
+					try {
+						await refundCredit(userId);
+					} catch (refundError) {
+						logCreditRefundError(refundError, { userId, folioId: folio.id, runId });
+					}
+				}
 				if (deleteRunOnFailure && !turnWritten) {
 					await deleteFolioRun(userId, runId).catch((cleanupError) =>
 						console.error(
@@ -296,15 +318,27 @@ export async function startFolioExperience({
 }) {
 	const folio = await getExperienceFolio(folioId, language, includeUnpublished);
 	if (!folio) return null;
-	const run = await createFolioRun(userId, folio);
-	return streamReply({
-		userId,
-		runId: run.id,
-		folio,
-		language,
-		deleteRunOnFailure: true,
-		signal
-	});
+	await reserveCredit(userId);
+	try {
+		const run = await createFolioRun(userId, folio);
+		if (!run) throw new Error('Folio run could not be created.');
+		const stream = await streamReply({
+			userId,
+			runId: run.id,
+			folio,
+			language,
+			deleteRunOnFailure: true,
+			signal
+		});
+		return stream;
+	} catch (error) {
+		try {
+			await refundCredit(userId);
+		} catch (refundError) {
+			logCreditRefundError(refundError, { userId, folioId });
+		}
+		throw error;
+	}
 }
 
 export async function continueFolioExperience({
@@ -327,6 +361,7 @@ export async function continueFolioExperience({
 	const folio = await getExperienceFolio(folioId, language, includeUnpublished);
 	const run = await getFolioRun(userId, runId, folioId);
 	if (!folio || !run) return null;
+	await reserveCredit(userId);
 	return streamReply({
 		userId,
 		runId,

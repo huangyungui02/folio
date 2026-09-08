@@ -10,7 +10,7 @@ export class ExperienceState {
 	messages = $state<ExperienceMessage[]>([]);
 	options = $state<string[]>([]);
 	runId = $state<string | null>(null);
-	accessActive = $state(false);
+	creditsExhausted = $state(false);
 	history = $state.raw<RunSummary[]>([]);
 	draft = $state('');
 	isStreaming = $state(false);
@@ -30,14 +30,12 @@ export class ExperienceState {
 	constructor(
 		readonly folio: ExperienceFolio,
 		current: SavedRun | null,
-		accessActive: boolean,
 		private readonly localizedHref: (path: string) => string
 	) {
 		this.messages = current?.messages ?? [];
 		this.options = current?.options ?? [];
 		this.runId = current?.id ?? null;
-		this.accessActive = accessActive;
-		this.isStreaming = !current && accessActive;
+		this.isStreaming = !current;
 	}
 
 	get isBusy() {
@@ -58,7 +56,7 @@ export class ExperienceState {
 
 	initialize() {
 		this.relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-		if (!this.runId && this.accessActive) void this.streamReply('start');
+		if (!this.runId) void this.streamReply('start');
 	}
 
 	destroy() {
@@ -67,9 +65,9 @@ export class ExperienceState {
 
 	private async getError(response: Response) {
 		const error = await requestError(response, m.experience_error());
-		if (error.accessExpired) {
-			this.accessActive = false;
-			return m.access_required_title();
+		if (error.creditsExhausted) {
+			this.creditsExhausted = true;
+			return m.credits_exhausted_title();
 		}
 		return error.message;
 	}
@@ -122,7 +120,9 @@ export class ExperienceState {
 					this.runId = event.runId;
 					completed = true;
 				}
-				if (event.type === 'error') throw new Error(event.message);
+				if (event.type === 'error') {
+					throw new Error(event.message);
+				}
 			});
 			if (!completed) throw new Error(m.experience_error());
 		} catch (error) {
@@ -134,11 +134,11 @@ export class ExperienceState {
 				this.failedStart = true;
 			}
 			if (!controller.signal.aborted) {
-				this.requestError = this.accessActive
-					? error instanceof Error
+				this.requestError = this.creditsExhausted
+					? null
+					: error instanceof Error
 						? error.message
-						: m.experience_error()
-					: null;
+						: m.experience_error();
 			}
 		} finally {
 			if (this.activeRequest === controller) this.activeRequest = null;
@@ -187,14 +187,20 @@ export class ExperienceState {
 
 	send(content: string) {
 		const message = content.trim();
-		if (!message || !this.accessActive || this.isStreaming || !this.runId || this.hasFailedMessage)
+		if (
+			!message ||
+			this.creditsExhausted ||
+			this.isStreaming ||
+			!this.runId ||
+			this.hasFailedMessage
+		)
 			return;
 		this.draft = '';
 		void this.streamReply(this.runId ? 'messages' : 'start', message);
 	}
 
 	retry() {
-		if (this.isStreaming || !this.accessActive) return;
+		if (this.isStreaming || this.creditsExhausted) return;
 		if (this.failedMessage) {
 			void this.streamReply(
 				this.runId ? 'messages' : 'start',
@@ -207,7 +213,7 @@ export class ExperienceState {
 	}
 
 	startNew() {
-		if (this.isBusy || !this.accessActive) return;
+		if (this.isBusy || this.creditsExhausted) return;
 		this.messages = [];
 		this.options = [];
 		this.runId = null;
