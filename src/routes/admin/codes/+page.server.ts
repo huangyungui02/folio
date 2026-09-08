@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
+import { m } from '$lib/paraglide/messages';
 import { generateAccessCode } from '$lib/server/access/service';
 import type { Actions } from './$types';
 
@@ -10,7 +11,7 @@ export const actions: Actions = {
 		const formData = await event.request.formData();
 		const days = daysSchema.safeParse(formData.get('days'));
 		if (!days.success) {
-			return fail(400, { action: 'generateCode', message: '请输入 1 到 365 之间的整数天数。' });
+			return fail(400, { action: 'generateCode', message: m.admin_days_invalid() });
 		}
 
 		try {
@@ -29,7 +30,7 @@ export const actions: Actions = {
 					error: error instanceof Error ? error.message : String(error)
 				})
 			);
-			return fail(500, { action: 'generateCode', message: '兑换码生成失败，请检查服务端配置。' });
+			return fail(500, { action: 'generateCode', message: m.admin_code_config_error() });
 		}
 	}
 };

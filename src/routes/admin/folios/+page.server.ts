@@ -26,18 +26,16 @@ function actionFailure(error: unknown, action: string) {
 	return fail(500, { action, message: m.submission_review_retry() });
 }
 
-export const load: PageServerLoad = async ({ url }) => {
+export const load: PageServerLoad = async () => {
 	const [submissions, themes, soulers] = await Promise.all([
 		getAdminSubmissions(),
 		getAdminThemes(),
 		getAdminSoulers()
 	]);
-	const selectedId = url.searchParams.get('id') ?? submissions[0]?.id ?? '';
 	return {
 		submissions,
 		themes,
-		soulers,
-		selected: submissions.find((submission) => submission.id === selectedId) ?? null
+		soulers
 	};
 };
 

@@ -12,11 +12,12 @@
 	import ThemeToggle from '$lib/components/theme-toggle.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Separator } from '$lib/components/ui/separator';
+	import { m } from '$lib/paraglide/messages';
 	import { localizeHref } from '$lib/paraglide/runtime';
 
 	let { children }: { children: Snippet } = $props();
 
-	const publicSiteHref = resolve(localizeHref('/', { locale: 'zh-CN' }) as Pathname);
+	const publicSiteHref = resolve(localizeHref('/') as Pathname);
 	let activeSection = $derived(page.route.id?.split('/')[2] ?? null);
 	let codesActive = $derived(page.route.id === '/admin/codes');
 </script>
@@ -28,11 +29,11 @@
 		<div class="flex min-h-0 flex-1 flex-col">
 			<div class="flex shrink-0 items-center gap-3 text-foreground">
 				<span class="flex size-9 items-center justify-center"><FolioMark /></span>
-				<span class="font-serif text-base font-normal tracking-[0.12em]">FOLIO ADMIN</span>
+				<span class="font-serif text-base font-normal tracking-[0.12em]">{m.admin_brand()}</span>
 			</div>
 			<nav
 				class="mt-10 flex flex-col gap-1.5 overflow-y-auto overscroll-y-contain pr-1"
-				aria-label="内容分区"
+				aria-label={m.admin_content_sections()}
 			>
 				<a
 					class={[
@@ -44,7 +45,7 @@
 					href={resolve('/admin/themes')}
 				>
 					<LayoutGrid class="size-4" />
-					<span>主题</span>
+					<span>{m.admin_themes()}</span>
 				</a>
 				<a
 					class={[
@@ -56,7 +57,7 @@
 					href={resolve('/admin/soulers')}
 				>
 					<UserRound class="size-4" />
-					<span>思想家</span>
+					<span>{m.admin_soulers()}</span>
 				</a>
 				<a
 					class={[
@@ -68,7 +69,7 @@
 					href={resolve('/admin/folios')}
 				>
 					<BookOpen class="size-4" />
-					<span>Folios</span>
+					<span>{m.admin_folios()}</span>
 				</a>
 			</nav>
 		</div>
@@ -82,7 +83,7 @@
 				aria-current={codesActive ? 'page' : undefined}
 			>
 				<KeyRound data-icon="inline-start" />
-				<span>生成兑换码</span>
+				<span>{m.admin_generate_code()}</span>
 			</Button>
 			<div class="flex items-center gap-2">
 				<Button
@@ -92,12 +93,12 @@
 					class="h-9 flex-1 gap-2 rounded-xl border border-border/30 bg-secondary/15 text-xs text-muted-foreground transition-all duration-300 hover:bg-secondary/30 hover:text-foreground"
 				>
 					<ArrowLeft />
-					<span>查看网站</span>
+					<span>{m.admin_view_site()}</span>
 				</Button>
 				<ThemeToggle
 					class="size-9 shrink-0 rounded-xl border border-border/30 bg-secondary/15 transition-all duration-300 hover:bg-secondary/30 [&_svg]:size-4"
-					toLightLabel="切换到日间模式"
-					toDarkLabel="切换到夜间模式"
+					toLightLabel={m.theme_to_light()}
+					toDarkLabel={m.theme_to_dark()}
 				/>
 			</div>
 		</div>

@@ -1,0 +1,158 @@
+name: Preview database changes
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+concurrency:
+  group: folio-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Migrate and upload preview
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      HYPERDRIVE_NAME: folio-pr-${{ github.event.pull_request.number }}
+
+    steps:
+      - name: Check required configuration
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || missing+=(CLOUDFLARE_ACCOUNT_ID)
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || missing+=(CLOUDFLARE_API_TOKEN)
+          [[ -n "$NEON_API_KEY" ]] || missing+=(NEON_API_KEY)
+          [[ -n "$NEON_PROJECT_ID" ]] || missing+=(NEON_PROJECT_ID)
+          if (( ${#missing[@]} )); then
+            echo "::error::Missing GitHub Actions configuration: ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Checkout pull request
+        uses: actions/checkout@v7
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Test
+        run: bun run test
+
+      - name: Build
+        run: bun run build
+
+      - name: Create or reuse Neon branch
+        id: neon
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: preview/pr-${{ github.event.pull_request.number }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+
+      - name: Migrate preview database
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.db_url }}
+        run: bun run db:migrate
+
+      - name: Create or update preview Hyperdrive
+        id: hyperdrive
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.db_url }}
+        run: |
+          set -euo pipefail
+          api_url="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/hyperdrive/configs"
+          curl_config="$RUNNER_TEMP/cloudflare-curl.conf"
+          list_response="$RUNNER_TEMP/hyperdrive-list.json"
+          payload="$RUNNER_TEMP/hyperdrive-payload.json"
+          response="$RUNNER_TEMP/hyperdrive-response.json"
+
+          umask 077
+          printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN" > "$curl_config"
+          printf 'header = "Content-Type: application/json"\n' >> "$curl_config"
+          printf 'silent\nshow-error\nfail-with-body\n' >> "$curl_config"
+
+          curl --config "$curl_config" --output "$list_response" "${api_url}?per_page=100"
+          jq -e '.success == true' "$list_response" > /dev/null
+          hyperdrive_id="$(jq -r --arg name "$HYPERDRIVE_NAME" '[.result[] | select(.name == $name)][0].id // empty' "$list_response")"
+
+          HYPERDRIVE_PAYLOAD="$payload" node <<'NODE'
+          const { writeFileSync } = require('node:fs');
+
+          const connection = new URL(process.env.DATABASE_URL);
+          const database = decodeURIComponent(connection.pathname.replace(/^\//, ''));
+          if (!connection.hostname || !connection.username || !connection.password || !database) {
+            throw new Error('Neon returned an incomplete database URL.');
+          }
+
+          writeFileSync(
+            process.env.HYPERDRIVE_PAYLOAD,
+            JSON.stringify({
+              name: process.env.HYPERDRIVE_NAME,
+              origin: {
+                scheme: 'postgresql',
+                host: connection.hostname,
+                port: Number(connection.port || 5432),
+                database,
+                user: decodeURIComponent(connection.username),
+                password: decodeURIComponent(connection.password)
+              },
+              caching: { disabled: true },
+              mtls: { sslmode: 'require' }
+            })
+          );
+          NODE
+
+          if [[ -n "$hyperdrive_id" ]]; then
+            curl --config "$curl_config" --request PATCH --data-binary "@$payload" \
+              --output "$response" "${api_url}/${hyperdrive_id}"
+          else
+            curl --config "$curl_config" --request POST --data-binary "@$payload" \
+              --output "$response" "$api_url"
+          fi
+
+          jq -e '.success == true' "$response" > /dev/null
+          hyperdrive_id="$(jq -r '.result.id' "$response")"
+          [[ -n "$hyperdrive_id" && "$hyperdrive_id" != "null" ]]
+          echo "id=$hyperdrive_id" >> "$GITHUB_OUTPUT"
+
+      - name: Select preview Hyperdrive binding
+        env:
+          HYPERDRIVE_ID: ${{ steps.hyperdrive.outputs.id }}
+        run: |
+          jq --arg id "$HYPERDRIVE_ID" \
+            '.hyperdrive = [{ "binding": "HYPERDRIVE", "id": $id }]' \
+            wrangler.jsonc > wrangler.preview.jsonc
+
+      - name: Upload Worker preview
+        run: |
+          bunx wrangler versions upload \
+            --config wrangler.preview.jsonc \
+            --preview-alias dev \
+            --keep-vars \
+            --message "PR #${{ github.event.pull_request.number }} preview"
+
+      - name: Write preview summary
+        run: |
+          {
+            echo '## Preview ready'
+            echo
+            echo '- Worker: https://dev-folio.brucehuang9909.workers.dev'
+            echo '- Neon branch: `preview/pr-${{ github.event.pull_request.number }}`'
+            echo '- Hyperdrive: `${{ env.HYPERDRIVE_NAME }}`'
+          } >> "$GITHUB_STEP_SUMMARY"

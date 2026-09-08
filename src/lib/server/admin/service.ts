@@ -1,4 +1,5 @@
 import { REQUIRED_CONTENT_LANGUAGES } from '$lib/content-language';
+import { m } from '$lib/paraglide/messages';
 import {
 	getAdminFolios,
 	getAdminSoulers,
@@ -24,18 +25,18 @@ export async function hasRequiredSoulerTranslations(soulerId: string) {
 
 export async function validateFolioPublication(folioId: string) {
 	const state = await getFolioPublicationState(folioId);
-	if (!state) return 'Folio 不存在。';
+	if (!state) return m.admin_folio_not_found();
 	if (!state.folioHasTranslation) {
-		return '精选或公开发布前，请先保存 Folio 的任意一种语言内容。';
+		return m.admin_folio_translation_required();
 	}
 	if (state.hasSouler && !state.soulerChecked) {
-		return '精选或公开发布 Folio 前，需要先确认所选思想家。';
+		return m.admin_selected_souler_confirmation_required();
 	}
 	if (state.hasSouler && !state.soulerHasTranslation) {
-		return '精选或公开发布前，请先保存所选思想家的任意一种语言内容。';
+		return m.admin_selected_souler_translation_required();
 	}
 	if (!state.allThemesHaveTranslation) {
-		return '精选或公开发布前，请先为全部所选主题各保存任意一种语言内容。';
+		return m.admin_selected_themes_translation_required();
 	}
 	return null;
 }

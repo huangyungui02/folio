@@ -11,6 +11,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Spinner } from '$lib/components/ui/spinner';
 	import * as ToggleGroup from '$lib/components/ui/toggle-group';
+	import { m } from '$lib/paraglide/messages';
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
 
@@ -23,19 +24,20 @@
 		return async ({ result, update }) => {
 			generating = false;
 			await update({ reset: false, invalidateAll: false });
-			if (result.type === 'failure') toast.error(result.data?.message ?? '兑换码生成失败。');
+			if (result.type === 'failure')
+				toast.error(result.data?.message ?? m.admin_code_generation_failed());
 		};
 	};
 
 	async function copyCode() {
 		if (!form || !('code' in form) || typeof form.code !== 'string') return;
 		await navigator.clipboard.writeText(form.code);
-		toast.success('兑换码已复制。');
+		toast.success(m.admin_code_copied());
 	}
 </script>
 
 <svelte:head>
-	<title>兑换码 · Folio 工作室</title>
+	<title>{m.admin_access_code()} · {m.admin_studio()}</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -44,27 +46,27 @@
 >
 	<div class="mx-auto flex w-full max-w-2xl flex-col gap-8">
 		<header>
-			<p class="text-xs tracking-[0.2em] text-muted-foreground uppercase">Folio 工作室</p>
-			<h1 class="mt-1 font-serif text-3xl">生成兑换码</h1>
+			<p class="text-xs tracking-[0.2em] text-muted-foreground uppercase">{m.admin_studio()}</p>
+			<h1 class="mt-1 font-serif text-3xl">{m.admin_generate_code()}</h1>
 		</header>
 
 		<Card.Root>
 			<Card.Header>
-				<Card.Title>使用天数</Card.Title>
-				<Card.Description>兑换码生成时不会写入数据库，成功兑换后才会留下记录。</Card.Description>
+				<Card.Title>{m.admin_duration_days()}</Card.Title>
+				<Card.Description>{m.admin_code_storage_hint()}</Card.Description>
 			</Card.Header>
 			<Card.Content>
 				<form method="POST" action="?/generateCode" use:enhance={generateCode}>
 					<Field.FieldGroup>
 						<Field.Field>
-							<Field.FieldLabel>快捷选择</Field.FieldLabel>
+							<Field.FieldLabel>{m.admin_quick_select()}</Field.FieldLabel>
 							<ToggleGroup.Root type="single" bind:value={days} variant="outline" spacing={2}>
-								<ToggleGroup.Item value="7">7 天</ToggleGroup.Item>
-								<ToggleGroup.Item value="30">30 天</ToggleGroup.Item>
+								<ToggleGroup.Item value="7">{m.admin_days({ days: 7 })}</ToggleGroup.Item>
+								<ToggleGroup.Item value="30">{m.admin_days({ days: 30 })}</ToggleGroup.Item>
 							</ToggleGroup.Root>
 						</Field.Field>
 						<Field.Field>
-							<Field.FieldLabel for="days">自定义天数</Field.FieldLabel>
+							<Field.FieldLabel for="days">{m.admin_custom_days()}</Field.FieldLabel>
 							<Input
 								id="days"
 								name="days"
@@ -75,7 +77,7 @@
 								bind:value={days}
 								required
 							/>
-							<Field.FieldDescription>可输入 1 到 365 之间的整数。</Field.FieldDescription>
+							<Field.FieldDescription>{m.admin_days_range()}</Field.FieldDescription>
 						</Field.Field>
 						<Field.Field orientation="horizontal">
 							<Button type="submit" disabled={generating}>
@@ -84,7 +86,7 @@
 								{:else}
 									<KeyRound data-icon="inline-start" />
 								{/if}
-								{generating ? '正在生成…' : '生成兑换码'}
+								{generating ? m.admin_generating() : m.admin_generate_code()}
 							</Button>
 						</Field.Field>
 					</Field.FieldGroup>
@@ -95,14 +97,16 @@
 		{#if form && 'code' in form && typeof form.code === 'string'}
 			<Card.Root>
 				<Card.Header>
-					<Card.Title>兑换码已生成</Card.Title>
-					<Card.Description>{form.days} 天 · 固定 20 位有效字符</Card.Description>
+					<Card.Title>{m.admin_code_generated()}</Card.Title>
+					<Card.Description
+						>{m.admin_code_details({ days: form.days, length: 20 })}</Card.Description
+					>
 				</Card.Header>
 				<Card.Content class="flex flex-col gap-4">
 					<Alert.Root>
 						<Check />
-						<Alert.Title>请立即保存</Alert.Title>
-						<Alert.Description>此码尚未入库，离开页面后无法再次找回。</Alert.Description>
+						<Alert.Title>{m.admin_save_now()}</Alert.Title>
+						<Alert.Description>{m.admin_code_recovery_warning()}</Alert.Description>
 					</Alert.Root>
 					<code class="rounded-lg bg-muted p-4 text-center text-lg tracking-wider">{form.code}</code
 					>
@@ -110,7 +114,7 @@
 				<Card.Footer>
 					<Button type="button" variant="outline" onclick={copyCode}>
 						<Clipboard data-icon="inline-start" />
-						复制兑换码
+						{m.admin_copy_code()}
 					</Button>
 				</Card.Footer>
 			</Card.Root>
