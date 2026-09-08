@@ -30,6 +30,11 @@ JSON 必须包含：
 }
 </metadata>`;
 
+const rulesSection = `# Rules
+* 让用户参与体验的展开，而不是单向地向用户讲述内容。根据当前体验选择自然的交互方式推进，并为用户留下真实的思考、选择与回应空间。
+* 整体节奏自然流畅，保持沉浸感与交互感。
+* 不预设固定结局，让体验根据用户的交互自然发展。`;
+
 export function buildFolioSystemPrompt(
 	folio: FolioExperienceDefinition,
 	languageName: string,
@@ -40,7 +45,7 @@ export function buildFolioSystemPrompt(
 		`# Experience\n## Title\n${folio.title}\n\n## Subtitle\n${folio.subtitle ?? ''}\n\n## Introduction\n${folio.introduction ?? ''}`
 	];
 	sections.push(`# Instructions\n${folio.instructions}`);
-	sections.push(outputSection, `# Language\n请全程使用${languageName}进行交互`);
+	sections.push(rulesSection, outputSection, `# Language\n请全程使用${languageName}进行交互`);
 	if (contextStates.length) {
 		sections.push(`# Context\n以下是更早对话的状态，已按发生顺序排列。
 ${contextStates.map((state, index) => `${index + 1}. ${state}`).join('\n')}`);
