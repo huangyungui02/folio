@@ -8,6 +8,8 @@
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
 	import { localeNames } from '$lib/language';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { saveWithoutNavigation } from '../save-with-toast';
 	import type { PageData } from './$types';
 
@@ -16,6 +18,7 @@
 	const translation = <T extends { lang: ContentLanguage }>(items: T[], lang: ContentLanguage) =>
 		items.find((item) => item.lang === lang);
 	const themeName = (theme: PageData['themes'][number]) =>
+		translation(theme.translations, getLocale())?.name ??
 		translation(theme.translations, 'zh-CN')?.name ??
 		translation(theme.translations, 'en')?.name ??
 		theme.key;
@@ -23,7 +26,7 @@
 </script>
 
 <svelte:head>
-	<title>主题 · Folio 工作室</title>
+	<title>{m.admin_themes()} · {m.admin_studio()}</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -34,7 +37,7 @@
 			variant="outline"
 			href={resolve('/admin/themes')}
 		>
-			<span>+ 新建主题</span>
+			<span>+ {m.admin_new_theme()}</span>
 		</Button>
 	</div>
 	<div class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-y-contain px-6 pb-6">
@@ -55,7 +58,7 @@
 			</a>
 		{/each}
 		{#if data.themes.length === 0}
-			<p class="py-4 text-xs text-muted-foreground">这里暂时没有内容，创建第一项内容来开始吧。</p>
+			<p class="py-4 text-xs text-muted-foreground">{m.admin_empty_content()}</p>
 		{/if}
 	</div>
 </section>
@@ -69,13 +72,13 @@
 {#snippet ThemeEditor(theme: PageData['themes'][number] | undefined)}
 	<div class="space-y-1 mb-6">
 		<h2 class="font-serif text-2xl font-normal text-foreground">
-			{theme ? `编辑 ${themeName(theme)}` : '新建主题'}
+			{theme ? m.admin_edit_named({ name: themeName(theme) }) : m.admin_new_theme()}
 		</h2>
 	</div>
 
 	<div class="space-y-6 mt-8">
 		<div class="border-b border-border/30 pb-2">
-			<h3 class="font-serif text-lg font-medium text-foreground/90">基础配置</h3>
+			<h3 class="font-serif text-lg font-medium text-foreground/90">{m.admin_base_settings()}</h3>
 		</div>
 		<form
 			method="POST"
@@ -88,7 +91,7 @@
 				<Field.FieldLabel
 					for="theme-key"
 					class="text-xs text-muted-foreground uppercase tracking-wider"
-					>标识 (Key)</Field.FieldLabel
+					>{m.admin_key()}</Field.FieldLabel
 				>
 				<Input
 					id="theme-key"
@@ -104,7 +107,7 @@
 				size="sm"
 				class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
 			>
-				{theme ? '保存标识' : '创建主题'}
+				{theme ? m.admin_save_key() : m.admin_create_theme()}
 			</Button>
 		</form>
 	</div>
@@ -112,7 +115,9 @@
 	{#if theme}
 		<div class="space-y-6 mt-12">
 			<div class="border-b border-border/30 pb-2">
-				<h3 class="font-serif text-lg font-medium text-foreground/90">名称翻译</h3>
+				<h3 class="font-serif text-lg font-medium text-foreground/90">
+					{m.admin_name_translations()}
+				</h3>
 			</div>
 
 			<Tabs.Root value="zh-CN" class="w-full">
@@ -144,7 +149,7 @@
 								<Field.FieldLabel
 									for={`theme-name-${lang}`}
 									class="text-xs text-muted-foreground uppercase tracking-wider"
-									>显示名称</Field.FieldLabel
+									>{m.admin_display_name()}</Field.FieldLabel
 								>
 								<Input
 									id={`theme-name-${lang}`}
@@ -159,7 +164,7 @@
 								size="sm"
 								class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
 							>
-								保存 {localeNames[lang]}
+								{m.admin_save_language({ language: localeNames[lang] })}
 							</Button>
 						</form>
 					</Tabs.Content>
@@ -169,12 +174,12 @@
 
 		<div class="mt-16 pt-6 border-t border-destructive/20 space-y-4">
 			<div>
-				<h3 class="text-sm font-semibold text-destructive/80">危险区域</h3>
+				<h3 class="text-sm font-semibold text-destructive/80">{m.admin_danger_zone()}</h3>
 			</div>
 			<form
 				method="POST"
 				action="?/deleteTheme"
-				onsubmit={(event) => !confirm('确定删除这个主题吗？') && event.preventDefault()}
+				onsubmit={(event) => !confirm(m.admin_delete_theme_confirm()) && event.preventDefault()}
 			>
 				<input type="hidden" name="id" value={theme.id} />
 				<Button
@@ -183,7 +188,7 @@
 					size="sm"
 					class="rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 transition-all text-xs"
 				>
-					删除主题
+					{m.admin_delete_theme()}
 				</Button>
 			</form>
 		</div>

@@ -8,6 +8,8 @@
 	import * as Tabs from '$lib/components/ui/tabs';
 	import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
 	import { localeNames } from '$lib/language';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { saveWithoutNavigation } from '../save-with-toast';
 	import type { PageData } from './$types';
 	import { Textarea } from '$lib/components/ui/textarea';
@@ -17,15 +19,16 @@
 	const translation = <T extends { lang: ContentLanguage }>(items: T[], lang: ContentLanguage) =>
 		items.find((item) => item.lang === lang);
 	const soulerName = (souler: PageData['soulers'][number]) =>
+		translation(souler.translations, getLocale())?.name ??
 		translation(souler.translations, 'zh-CN')?.name ??
 		translation(souler.translations, 'en')?.name ??
 		souler.wikiId ??
-		'未命名思想家';
+		m.admin_unnamed_souler();
 	let selectedSouler = $derived(data.soulers.find((souler) => souler.id === data.selectedId));
 </script>
 
 <svelte:head>
-	<title>思想家 · Folio 工作室</title>
+	<title>{m.admin_soulers()} · {m.admin_studio()}</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -36,7 +39,7 @@
 			variant="outline"
 			href={resolve('/admin/soulers')}
 		>
-			<span>+ 新建思想家</span>
+			<span>+ {m.admin_new_souler()}</span>
 		</Button>
 	</div>
 	<div class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-y-contain px-6 pb-6">
@@ -52,12 +55,12 @@
 			>
 				<strong class="text-sm font-medium">{soulerName(souler)}</strong>
 				<small class="text-[10px] tracking-wider text-muted-foreground/80 uppercase">
-					{souler.checked ? '已确认' : '草稿'}
+					{souler.checked ? m.admin_confirmed() : m.submission_draft()}
 				</small>
 			</a>
 		{/each}
 		{#if data.soulers.length === 0}
-			<p class="py-4 text-xs text-muted-foreground">这里暂时没有内容，创建第一项内容来开始吧。</p>
+			<p class="py-4 text-xs text-muted-foreground">{m.admin_empty_content()}</p>
 		{/if}
 	</div>
 </section>
@@ -71,13 +74,15 @@
 {#snippet SoulerEditor(souler: PageData['soulers'][number] | undefined)}
 	<div class="space-y-1 mb-6">
 		<h2 class="font-serif text-2xl font-normal text-foreground">
-			{souler ? `编辑 ${soulerName(souler)}` : '新建思想家'}
+			{souler ? m.admin_edit_named({ name: soulerName(souler) }) : m.admin_new_souler()}
 		</h2>
 	</div>
 
 	<div class="space-y-6 mt-8">
 		<div class="border-b border-border/30 pb-2">
-			<h3 class="font-serif text-lg font-medium text-foreground/90">基础信息</h3>
+			<h3 class="font-serif text-lg font-medium text-foreground/90">
+				{m.admin_basic_information()}
+			</h3>
 		</div>
 		<form
 			method="POST"
@@ -91,7 +96,8 @@
 				<Field.Field>
 					<Field.FieldLabel
 						for="souler-wiki-id"
-						class="text-xs text-muted-foreground uppercase tracking-wider">Wiki ID</Field.FieldLabel
+						class="text-xs text-muted-foreground uppercase tracking-wider"
+						>{m.admin_wiki_id()}</Field.FieldLabel
 					>
 					<Input
 						id="souler-wiki-id"
@@ -105,7 +111,7 @@
 					<Field.FieldLabel
 						for="souler-avatar"
 						class="text-xs text-muted-foreground uppercase tracking-wider"
-						>头像图片</Field.FieldLabel
+						>{m.admin_avatar_image()}</Field.FieldLabel
 					>
 					<Input
 						id="souler-avatar"
@@ -121,7 +127,7 @@
 					<img
 						class="aspect-square w-32 rounded-xl object-cover border border-border/40 shadow-sm"
 						src={souler.avatarUrl}
-						alt="思想家头像"
+						alt={m.admin_souler_avatar_alt()}
 					/>
 				</div>
 			{/if}
@@ -137,7 +143,7 @@
 					for="souler-checked"
 					class="text-sm font-medium text-foreground/80 cursor-pointer select-none"
 				>
-					已确认发布
+					{m.admin_confirmed_publish()}
 				</label>
 			</div>
 			<Button
@@ -145,7 +151,7 @@
 				size="sm"
 				class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
 			>
-				{souler ? '保存思想家' : '创建思想家'}
+				{souler ? m.admin_save_souler() : m.admin_create_souler()}
 			</Button>
 		</form>
 	</div>
@@ -153,7 +159,9 @@
 	{#if souler}
 		<div class="space-y-6 mt-12">
 			<div class="border-b border-border/30 pb-2">
-				<h3 class="font-serif text-lg font-medium text-foreground/90">别名设置</h3>
+				<h3 class="font-serif text-lg font-medium text-foreground/90">
+					{m.admin_alias_settings()}
+				</h3>
 			</div>
 			<form
 				method="POST"
@@ -163,14 +171,16 @@
 			>
 				<input type="hidden" name="id" value={souler.id} />
 				<Field.Field>
-					<Field.FieldLabel class="sr-only" for="souler-aliases">别名</Field.FieldLabel>
+					<Field.FieldLabel class="sr-only" for="souler-aliases"
+						>{m.admin_aliases()}</Field.FieldLabel
+					>
 					<Textarea
 						id="souler-aliases"
 						name="aliases"
 						rows={4}
 						value={souler.aliases.map((alias) => alias.alias).join('\n')}
 						class="bg-card/30 border-border/50 hover:bg-card/50 transition-colors font-mono text-sm leading-relaxed"
-						placeholder="每行输入一个别名..."
+						placeholder={m.admin_aliases_placeholder()}
 					/>
 				</Field.Field>
 				<Button
@@ -178,14 +188,16 @@
 					size="sm"
 					class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
 				>
-					保存别名
+					{m.admin_save_aliases()}
 				</Button>
 			</form>
 		</div>
 
 		<div class="space-y-6 mt-12">
 			<div class="border-b border-border/30 pb-2">
-				<h3 class="font-serif text-lg font-medium text-foreground/90">详细介绍</h3>
+				<h3 class="font-serif text-lg font-medium text-foreground/90">
+					{m.admin_detailed_introduction()}
+				</h3>
 			</div>
 			<Tabs.Root value="zh-CN" class="w-full">
 				<Tabs.List
@@ -216,7 +228,7 @@
 								<Field.FieldLabel
 									for={`souler-name-${lang}`}
 									class="text-xs text-muted-foreground uppercase tracking-wider"
-									>显示名称</Field.FieldLabel
+									>{m.admin_display_name()}</Field.FieldLabel
 								>
 								<Input
 									id={`souler-name-${lang}`}
@@ -230,7 +242,7 @@
 								<Field.FieldLabel
 									for={`souler-introduction-${lang}`}
 									class="text-xs text-muted-foreground uppercase tracking-wider"
-									>生平简介</Field.FieldLabel
+									>{m.admin_biography()}</Field.FieldLabel
 								>
 								<Textarea
 									id={`souler-introduction-${lang}`}
@@ -245,7 +257,7 @@
 								size="sm"
 								class="rounded-xl shadow-xs text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-200"
 							>
-								保存 {localeNames[lang]}
+								{m.admin_save_language({ language: localeNames[lang] })}
 							</Button>
 						</form>
 					</Tabs.Content>
@@ -255,14 +267,12 @@
 
 		<div class="mt-16 pt-6 border-t border-destructive/20 space-y-4">
 			<div>
-				<h3 class="text-sm font-semibold text-destructive/80">危险区域</h3>
+				<h3 class="text-sm font-semibold text-destructive/80">{m.admin_danger_zone()}</h3>
 			</div>
 			<form
 				method="POST"
 				action="?/deleteSouler"
-				onsubmit={(event) =>
-					!confirm('确定删除这个思想家吗？已关联的 Folio 会保留并解除关联。') &&
-					event.preventDefault()}
+				onsubmit={(event) => !confirm(m.admin_delete_souler_confirm()) && event.preventDefault()}
 			>
 				<input type="hidden" name="id" value={souler.id} />
 				<Button
@@ -271,7 +281,7 @@
 					size="sm"
 					class="rounded-xl bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/25 transition-all text-xs"
 				>
-					删除思想家
+					{m.admin_delete_souler()}
 				</Button>
 			</form>
 		</div>

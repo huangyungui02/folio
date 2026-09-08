@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
 import { contentLanguageSchema } from '$lib/content-language';
 import { localeNames } from '$lib/language';
+import { m } from '$lib/paraglide/messages';
 import { getAdminSoulers, replaceSoulerAliases } from '$lib/server/admin/repository';
 import { hasRequiredSoulerTranslations } from '$lib/server/admin/service';
 import { db } from '$lib/server/db';
@@ -12,7 +13,7 @@ import { text, uploadedFile } from '../form';
 
 function bucket(event: RequestEvent) {
 	const mediaBucket = event.platform?.env.MEDIA_BUCKET;
-	if (!mediaBucket) throw new Error('当前环境未配置 MEDIA_BUCKET。');
+	if (!mediaBucket) throw new Error(m.admin_media_bucket_missing());
 	return mediaBucket;
 }
 
@@ -60,7 +61,8 @@ export const actions: Actions = {
 				where: eq(soulers.id, id),
 				columns: { avatar: true }
 			});
-			if (!existing) return fail(400, { action: 'saveSoulerBase', message: '未找到思想家。' });
+			if (!existing)
+				return fail(400, { action: 'saveSoulerBase', message: m.admin_souler_not_found() });
 			previousAvatar = existing.avatar;
 			await db.update(soulers).set({ wikiId, checked: false }).where(eq(soulers.id, id));
 		} else {
@@ -81,13 +83,13 @@ export const actions: Actions = {
 			if (!(await hasRequiredSoulerTranslations(soulerId))) {
 				return fail(400, {
 					action: 'saveSoulerBase',
-					message: '确认前请先保存思想家的中文和英文内容。'
+					message: m.admin_souler_required_translations()
 				});
 			}
 			await db.update(soulers).set({ checked: true }).where(eq(soulers.id, soulerId));
 		}
 
-		if (id) return { action: 'saveSoulerBase', success: true, message: '思想家已保存。' };
+		if (id) return { action: 'saveSoulerBase', success: true, message: m.admin_souler_saved() };
 		return redirect(303, `/admin/soulers?id=${soulerId}`);
 	},
 
@@ -102,7 +104,7 @@ export const actions: Actions = {
 			)
 		];
 		await replaceSoulerAliases(text(data, 'id'), aliases);
-		return { action: 'saveSoulerAliases', success: true, message: '别名已保存。' };
+		return { action: 'saveSoulerAliases', success: true, message: m.admin_aliases_saved() };
 	},
 
 	saveSoulerTranslation: async (event) => {
@@ -112,7 +114,7 @@ export const actions: Actions = {
 		if (!lang.success || !name) {
 			return fail(400, {
 				action: 'saveSoulerTranslation',
-				message: '思想家、语言和名称均为必填项。'
+				message: m.admin_souler_fields_required()
 			});
 		}
 		const soulerId = text(data, 'id');
@@ -127,7 +129,7 @@ export const actions: Actions = {
 		return {
 			action: 'saveSoulerTranslation',
 			success: true,
-			message: `${localeNames[lang.data]}内容已保存。`
+			message: m.admin_language_content_saved({ language: localeNames[lang.data] })
 		};
 	},
 
@@ -137,7 +139,7 @@ export const actions: Actions = {
 			where: eq(soulers.id, id),
 			columns: { avatar: true }
 		});
-		if (!souler) return fail(400, { action: 'deleteSouler', message: '未找到思想家。' });
+		if (!souler) return fail(400, { action: 'deleteSouler', message: m.admin_souler_not_found() });
 		await db.delete(soulers).where(eq(soulers.id, id));
 		await deleteMedia(bucket(event), souler.avatar);
 		return redirect(303, '/admin/soulers');

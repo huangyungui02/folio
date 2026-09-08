@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
 import { contentLanguageSchema } from '$lib/content-language';
 import { localeNames } from '$lib/language';
+import { m } from '$lib/paraglide/messages';
 import { getAdminThemes } from '$lib/server/admin/repository';
 import { db } from '$lib/server/db';
 import { themes, themeTranslations } from '$lib/server/folio/schema';
@@ -24,8 +25,9 @@ export const actions: Actions = {
 		const theme = id
 			? await db.update(themes).set({ key }).where(eq(themes.id, id)).returning({ id: themes.id })
 			: await db.insert(themes).values({ key }).returning({ id: themes.id });
-		if (!theme[0]) return fail(400, { action: 'saveThemeBase', message: '未找到主题。' });
-		if (id) return { action: 'saveThemeBase', success: true, message: '主题已保存。' };
+		if (!theme[0])
+			return fail(400, { action: 'saveThemeBase', message: m.admin_theme_not_found() });
+		if (id) return { action: 'saveThemeBase', success: true, message: m.admin_theme_saved() };
 		return redirect(303, `/admin/themes?id=${theme[0].id}`);
 	},
 
@@ -36,7 +38,7 @@ export const actions: Actions = {
 		if (!lang.success || !name) {
 			return fail(400, {
 				action: 'saveThemeTranslation',
-				message: '主题、语言和名称均为必填项。'
+				message: m.admin_theme_fields_required()
 			});
 		}
 		const themeId = text(data, 'id');
@@ -50,7 +52,7 @@ export const actions: Actions = {
 		return {
 			action: 'saveThemeTranslation',
 			success: true,
-			message: `${localeNames[lang.data]}内容已保存。`
+			message: m.admin_language_content_saved({ language: localeNames[lang.data] })
 		};
 	},
 
