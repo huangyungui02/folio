@@ -1,5 +1,5 @@
 import { m } from '$lib/paraglide/messages';
-import { and, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
 	CONTENT_LANGUAGES,
@@ -8,6 +8,7 @@ import {
 	type ContentLanguage
 } from '$lib/content-language';
 import { db } from '$lib/server/db';
+import { users } from '$lib/server/auth/schema';
 import { localeNames } from '$lib/language';
 import {
 	folioPrompts,
@@ -60,6 +61,8 @@ export type SubmissionFiles = {
 };
 
 type UploadedSubmissionFiles = Partial<Record<keyof SubmissionFiles, string>>;
+
+const FIRST_APPROVAL_REWARD_CREDITS = 100;
 
 function normalizeThemes(values: string[]) {
 	const result: string[] = [];
@@ -531,6 +534,13 @@ export async function approveSubmission(
 			.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.status, 'submitted')))
 			.returning({ id: folioSubmissions.id });
 		if (!claimed.length) throw new SubmissionError(m.submission_state_changed(), 409);
+
+		if (!formalMedia) {
+			await tx
+				.update(users)
+				.set({ credits: sql`${users.credits} + ${FIRST_APPROVAL_REWARD_CREDITS}` })
+				.where(eq(users.id, submission.userId));
+		}
 
 		await tx
 			.insert(folios)

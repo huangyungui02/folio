@@ -3,6 +3,7 @@ import { and, eq, or, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import * as schema from '$lib/server/db/schema';
+import { users } from '$lib/server/auth/schema';
 import { folios } from '../schema';
 import { getAdminFolios, getFolioDetail } from '../service';
 import {
@@ -201,6 +202,50 @@ describe('formal Folio publication', () => {
 		expect(mocks.onConflictDoUpdate).toHaveBeenCalledWith(
 			expect.objectContaining({ set: expect.objectContaining({ isPublic: true }) })
 		);
+	});
+
+	it('rewards the author 100 credits on the first approval', async () => {
+		mocks.findSubmission.mockResolvedValue({
+			status: 'submitted',
+			userId: 'owner',
+			primaryLocale: 'en',
+			instructions: 'Guide',
+			themes: ['Art'],
+			imageLandscape: 'cover',
+			imagePortrait: null,
+			bgm: null,
+			translations: { en: { title: 'Title', subtitle: 'Subtitle', introduction: 'Introduction' } }
+		});
+
+		await approveSubmission({} as R2Bucket, 'folio', { themeIds: [], soulerId: null });
+
+		expect(mocks.update).toHaveBeenCalledWith(users);
+		const reward = mocks.set.mock.calls.find(([values]) => 'credits' in values)?.[0].credits;
+		expect(dialect.sqlToQuery(reward).sql).toContain('"users"."credits" + $1');
+		expect(dialect.sqlToQuery(reward).params).toEqual([100]);
+	});
+
+	it('does not reward the author when approving a later revision', async () => {
+		mocks.findSubmission.mockResolvedValue({
+			status: 'submitted',
+			userId: 'owner',
+			primaryLocale: 'en',
+			instructions: 'Guide',
+			themes: ['Art'],
+			imageLandscape: 'new-cover',
+			imagePortrait: null,
+			bgm: null,
+			translations: { en: { title: 'Title', subtitle: 'Subtitle', introduction: 'Introduction' } }
+		});
+		mocks.findFirst.mockResolvedValue({
+			imageLandscape: 'old-cover',
+			imagePortrait: null,
+			bgm: null
+		});
+
+		await approveSubmission({} as R2Bucket, 'folio', { themeIds: [], soulerId: null });
+
+		expect(mocks.update).not.toHaveBeenCalledWith(users);
 	});
 
 	it('rejects a missing or non-owned formal Folio', async () => {
