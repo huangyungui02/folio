@@ -8,6 +8,7 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { CONTENT_LANGUAGES, type ContentLanguage } from '$lib/content-language';
 	import { localeNames } from '$lib/language';
+	import { onDestroy } from 'svelte';
 
 	type SubmissionFormData = {
 		primaryLocale: ContentLanguage;
@@ -40,6 +41,39 @@
 		primaryLocale,
 		...CONTENT_LANGUAGES.filter((lang) => lang !== primaryLocale)
 	]);
+	let landscapePreviewUrl = $state<string | null>(null);
+	let portraitPreviewUrl = $state<string | null>(null);
+	let bgmPreviewUrl = $state<string | null>(null);
+	const displayedLandscapeUrl = $derived(landscapePreviewUrl ?? submission.imageLandscapeUrl);
+	const displayedPortraitUrl = $derived(portraitPreviewUrl ?? submission.imagePortraitUrl);
+	const displayedBgmUrl = $derived(bgmPreviewUrl ?? submission.bgmUrl);
+
+	function replacePreview(currentUrl: string | null, file: File | undefined) {
+		if (!file) return currentUrl;
+		if (currentUrl) URL.revokeObjectURL(currentUrl);
+		return URL.createObjectURL(file);
+	}
+
+	function previewLandscape(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		landscapePreviewUrl = replacePreview(landscapePreviewUrl, input.files?.[0]);
+	}
+
+	function previewPortrait(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		portraitPreviewUrl = replacePreview(portraitPreviewUrl, input.files?.[0]);
+	}
+
+	function previewBgm(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		bgmPreviewUrl = replacePreview(bgmPreviewUrl, input.files?.[0]);
+	}
+
+	onDestroy(() => {
+		if (landscapePreviewUrl) URL.revokeObjectURL(landscapePreviewUrl);
+		if (portraitPreviewUrl) URL.revokeObjectURL(portraitPreviewUrl);
+		if (bgmPreviewUrl) URL.revokeObjectURL(bgmPreviewUrl);
+	});
 </script>
 
 <div class="flex min-w-0 flex-col gap-5">
@@ -178,12 +212,13 @@
 						class="text-transparent"
 						accept="image/png,image/jpeg,image/webp"
 						required={!submission.imageLandscapeUrl}
+						onchange={previewLandscape}
 					/>
 				{/if}
-				{#if submission.imageLandscapeUrl}
+				{#if displayedLandscapeUrl}
 					<img
 						class="aspect-[4/3] w-40 rounded-lg object-cover"
-						src={submission.imageLandscapeUrl}
+						src={displayedLandscapeUrl}
 						alt={m.submission_landscape_alt()}
 					/>
 				{/if}
@@ -197,12 +232,13 @@
 						type="file"
 						class="text-transparent"
 						accept="image/png,image/jpeg,image/webp"
+						onchange={previewPortrait}
 					/>
 				{/if}
-				{#if submission.imagePortraitUrl}
+				{#if displayedPortraitUrl}
 					<img
 						class="aspect-[3/4] w-28 rounded-lg object-cover"
-						src={submission.imagePortraitUrl}
+						src={displayedPortraitUrl}
 						alt={m.submission_portrait_alt()}
 					/>
 					{#if editable}
@@ -224,10 +260,11 @@
 						type="file"
 						class="text-transparent"
 						accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.m4a"
+						onchange={previewBgm}
 					/>
 				{/if}
-				{#if submission.bgmUrl}
-					<audio controls preload="metadata" src={submission.bgmUrl} class="w-full"
+				{#if displayedBgmUrl}
+					<audio controls preload="metadata" src={displayedBgmUrl} class="w-full"
 						><track kind="captions" /></audio
 					>
 					{#if editable}
