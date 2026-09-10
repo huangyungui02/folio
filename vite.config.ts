@@ -13,7 +13,7 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter(),
+			adapter: adapter({ config: 'wrangler.svelte.jsonc' }),
 			typescript: {
 				config: (config) => {
 					config.include.push('../drizzle.config.ts');

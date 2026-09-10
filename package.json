@@ -15,7 +15,7 @@
 		"build": "wrangler types && vite build",
 		"deploy:preview": "bun run build && wrangler versions upload --preview-alias dev --secrets-file .env",
 		"deploy": "bun run build && wrangler deploy --secrets-file .env",
-		"preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
+		"preview": "bun run build && wrangler dev --var MEDIA_LOCAL:true --port 4173",
 		"pr:start": "bash scripts/pr.sh start",
 		"pr:create": "bash scripts/pr.sh create",
 		"pr:merge": "bash scripts/pr.sh merge",
@@ -77,8 +77,8 @@
 		"wrangler": "^4.112.0"
 	},
 	"dependencies": {
+		"@google/genai": "^2.21.0",
 		"marked": "^18.0.7",
-		"openai": "^6.46.0",
 		"pg": "^8.16.3",
 		"zod": "^4.3.6"
 	}

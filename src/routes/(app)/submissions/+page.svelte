@@ -18,6 +18,7 @@
 
 	const statusLabel = {
 		draft: m.submission_draft,
+		pre_review: m.submission_pre_review,
 		submitted: m.submission_submitted,
 		approved: m.submission_published,
 		rejected: m.submission_rejected

@@ -3,7 +3,10 @@
 	"name": "folio",
 	"compatibility_date": "2026-07-12",
 	"compatibility_flags": ["nodejs_compat", "nodejs_als"],
-	"main": ".svelte-kit/cloudflare/_worker.js",
+	"main": "worker.ts",
+	"alias": {
+		"sveltekit-worker": "./.svelte-kit/cloudflare/_worker.js"
+	},
 	"assets": {
 		"binding": "ASSETS",
 		"directory": ".svelte-kit/cloudflare"
@@ -31,6 +34,23 @@
 			"localConnectionString": "postgresql://folio:folio@127.0.0.1:5432/folio"
 		}
 	],
+	"queues": {
+		"producers": [
+			{
+				"binding": "FOLIO_REVIEW_QUEUE",
+				"queue": "folio-pre-review"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "folio-pre-review",
+				"max_batch_size": 5,
+				"max_batch_timeout": 5,
+				"max_retries": 5,
+				"dead_letter_queue": "folio-pre-review-dlq"
+			}
+		]
+	},
 	"routes": [
 		{
 			"pattern": "folio.echoversa.com",

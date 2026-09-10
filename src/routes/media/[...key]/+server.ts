@@ -1,5 +1,4 @@
-import { dev } from '$app/environment';
-import { productionMediaUrl, storedMediaKey } from '$lib/server/media';
+import { localMediaEnabled, productionMediaUrl, storedMediaKey } from '$lib/server/media';
 import type { RequestHandler } from './$types';
 
 function parseRange(value: string | null): R2Range | undefined {
@@ -22,7 +21,7 @@ function parseRange(value: string | null): R2Range | undefined {
 }
 
 export const GET: RequestHandler = async ({ params, platform, request }) => {
-	if (!dev) return new Response('Not found', { status: 404 });
+	if (!localMediaEnabled()) return new Response('Not found', { status: 404 });
 
 	const key = storedMediaKey(params.key);
 	if (!key) return new Response('Not found', { status: 404 });

@@ -1,10 +1,11 @@
 import { m } from '$lib/paraglide/messages';
 import { z } from 'zod';
 import { dev } from '$app/environment';
+import { env } from '$env/dynamic/private';
+import { MAX_MEDIA_BYTES, parseMediaKey, productionMediaUrl, storedMediaKey } from './storage';
 
-const MEDIA_BASE_URL = 'https://media.echoversa.com';
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
-export const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
+export { MAX_MEDIA_BYTES, productionMediaUrl, storedMediaKey } from './storage';
 
 export class MediaValidationError extends Error {}
 
@@ -34,11 +35,6 @@ const mediaKinds = {
 } as const;
 
 type MediaKind = keyof typeof mediaKinds;
-const mediaKeySchema = z
-	.string()
-	.regex(
-		/^(?:soulers|folios|users)\/[A-Za-z0-9-]+\/[A-Za-z0-9-]+\.(?:jpg|png|webp|mp3|m4a|ogg|wav|webm)$/
-	);
 const uploadSchema = z.object({
 	file: z
 		.instanceof(File)
@@ -73,17 +69,12 @@ async function hasExpectedSignature(file: File, contentType: string) {
 
 export function originalMediaUrl(key: string | null | undefined) {
 	if (!key) return null;
-	const parsedKey = mediaKeySchema.parse(key);
-	return dev ? `/media/${parsedKey}` : productionMediaUrl(parsedKey);
+	const parsedKey = parseMediaKey(key);
+	return localMediaEnabled() ? `/media/${parsedKey}` : productionMediaUrl(parsedKey);
 }
 
-export function productionMediaUrl(key: string) {
-	return `${MEDIA_BASE_URL}/${mediaKeySchema.parse(key)}`;
-}
-
-export function storedMediaKey(value: string | null | undefined) {
-	const parsed = mediaKeySchema.safeParse(value);
-	return parsed.success ? parsed.data : null;
+export function localMediaEnabled() {
+	return dev || env.MEDIA_LOCAL === 'true';
 }
 
 export function userAvatarUrl(value: string | null | undefined) {
@@ -133,5 +124,5 @@ export async function uploadMedia(bucket: R2Bucket, kind: MediaKind, entityId: s
 
 export async function deleteMedia(bucket: R2Bucket, key: string | null | undefined) {
 	if (!key) return;
-	await bucket.delete(mediaKeySchema.parse(key));
+	await bucket.delete(parseMediaKey(key));
 }

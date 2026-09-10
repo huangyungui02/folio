@@ -41,6 +41,7 @@
 
 	onMount(() => {
 		if (data.testIncomplete) toast.error(m.submission_test_incomplete());
+		if (data.submitFailed) toast.error(m.submission_retry());
 	});
 
 	const currentTranslation = $derived(
@@ -157,7 +158,11 @@
 				class="mb-8"
 				variant={data.submission.status === 'rejected' ? 'destructive' : 'default'}
 			>
-				{#if data.submission.status === 'submitted'}
+				{#if data.submission.status === 'pre_review'}
+					<Clock />
+					<Alert.Title>{m.submission_pre_review()}</Alert.Title>
+					<Alert.Description>{m.submission_pre_review_hint()}</Alert.Description>
+				{:else if data.submission.status === 'submitted'}
 					<Clock />
 					<Alert.Title>{m.submission_submitted()}</Alert.Title>
 					<Alert.Description>{m.submission_pending_hint()}</Alert.Description>

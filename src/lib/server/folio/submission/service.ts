@@ -19,7 +19,11 @@ import {
 	themes
 } from '$lib/server/folio/schema';
 import { deleteMedia, originalMediaUrl, uploadMedia } from '$lib/server/media';
-import { folioSubmissions, type FolioSubmissionTranslations } from './schema';
+import {
+	folioSubmissions,
+	type FolioPreReviewMessage,
+	type FolioSubmissionTranslations
+} from './schema';
 
 export class SubmissionError extends Error {
 	constructor(
@@ -29,6 +33,14 @@ export class SubmissionError extends Error {
 		super(message);
 	}
 }
+
+export class SubmissionQueueError extends SubmissionError {
+	constructor(readonly submissionId: string) {
+		super(m.submission_retry(), 503);
+	}
+}
+
+type FolioReviewQueue = Pick<Queue<FolioPreReviewMessage>, 'send'>;
 
 const instructionsSchema = z.string().trim().min(1).max(10_000);
 const relatedPersonSchema = z
@@ -197,6 +209,7 @@ export async function getSubmissionTestDefinition(userId: string, id: string) {
 
 export async function createSubmission(
 	bucket: R2Bucket,
+	reviewQueue: FolioReviewQueue | null,
 	userId: string,
 	input: DraftInput,
 	files: SubmissionFiles,
@@ -234,12 +247,26 @@ export async function createSubmission(
 			imageLandscape: uploads.imageLandscape,
 			imagePortrait: uploads.imagePortrait,
 			bgm: uploads.bgm,
-			status: submit ? 'submitted' : 'draft',
-			submittedAt: submit ? new Date() : null
+			status: 'draft'
 		});
 	} catch (error) {
 		await Promise.allSettled(Object.values(uploads).map((key) => deleteMedia(bucket, key)));
 		throw error;
+	}
+
+	if (submit) {
+		try {
+			if (!reviewQueue) throw new SubmissionError(m.submission_retry(), 500);
+			await submitForReview(reviewQueue, userId, id);
+		} catch (error) {
+			if (error instanceof SubmissionQueueError) throw error;
+			await db
+				.delete(folioSubmissions)
+				.where(eq(folioSubmissions.id, id))
+				.catch(() => undefined);
+			await Promise.allSettled(Object.values(uploads).map((key) => deleteMedia(bucket, key)));
+			throw error;
+		}
 	}
 
 	return id;
@@ -367,20 +394,65 @@ export async function saveSubmissionDraft(
 	);
 }
 
-export async function submitForReview(userId: string, id: string) {
-	return db.transaction(async (tx) => {
-		const submission = await tx.query.folioSubmissions.findFirst({
-			where: and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId))
-		});
+async function enqueuePreReview(reviewQueue: FolioReviewQueue, message: FolioPreReviewMessage) {
+	try {
+		await reviewQueue.send(message);
+	} catch (error) {
+		console.error(
+			JSON.stringify({
+				event: 'folio_pre_review_enqueue_failed',
+				submissionId: message.submissionId,
+				reviewRevision: message.reviewRevision,
+				error: error instanceof Error ? { name: error.name, message: error.message } : String(error)
+			})
+		);
+		const reverted = await db
+			.update(folioSubmissions)
+			.set({ status: 'draft', submittedAt: null })
+			.where(
+				and(
+					eq(folioSubmissions.id, message.submissionId),
+					eq(folioSubmissions.status, 'pre_review'),
+					eq(folioSubmissions.reviewRevision, message.reviewRevision)
+				)
+			)
+			.returning({ id: folioSubmissions.id });
+		if (!reverted.length) {
+			throw new SubmissionError(m.submission_state_changed(), 409);
+		}
+		throw new SubmissionQueueError(message.submissionId);
+	}
+}
+
+export async function submitForReview(reviewQueue: FolioReviewQueue, userId: string, id: string) {
+	const result = await db.transaction(async (tx) => {
+		const [submission] = await tx
+			.select()
+			.from(folioSubmissions)
+			.where(and(eq(folioSubmissions.id, id), eq(folioSubmissions.userId, userId)))
+			.for('update')
+			.limit(1);
 		if (!submission) throw new SubmissionError(m.submission_not_found(), 404);
 		if (submission.status !== 'draft') {
 			throw new SubmissionError(m.submission_cannot_submit(), 409);
 		}
 		assertSubmissionReady(submission);
+		const formal = await tx.query.folios.findFirst({
+			where: eq(folios.id, id),
+			columns: { id: true }
+		});
+		const reviewRevision = submission.reviewRevision + 1;
+		const status = formal ? ('submitted' as const) : ('pre_review' as const);
 
 		const updated = await tx
 			.update(folioSubmissions)
-			.set({ status: 'submitted', submittedAt: new Date(), reviewedAt: null, reviewMessage: null })
+			.set({
+				status,
+				reviewRevision,
+				submittedAt: new Date(),
+				reviewedAt: null,
+				reviewMessage: null
+			})
 			.where(
 				and(
 					eq(folioSubmissions.id, id),
@@ -390,7 +462,16 @@ export async function submitForReview(userId: string, id: string) {
 			)
 			.returning({ id: folioSubmissions.id });
 		if (!updated.length) throw new SubmissionError(m.submission_state_changed(), 409);
+		return { status, reviewRevision };
 	});
+
+	if (result.status === 'pre_review') {
+		await enqueuePreReview(reviewQueue, {
+			submissionId: id,
+			reviewRevision: result.reviewRevision
+		});
+	}
+	return result;
 }
 
 export async function startEditing(userId: string, id: string) {
@@ -401,7 +482,7 @@ export async function startEditing(userId: string, id: string) {
 			and(
 				eq(folioSubmissions.id, id),
 				eq(folioSubmissions.userId, userId),
-				inArray(folioSubmissions.status, ['submitted', 'approved', 'rejected'])
+				inArray(folioSubmissions.status, ['pre_review', 'submitted', 'approved', 'rejected'])
 			)
 		)
 		.returning({ id: folioSubmissions.id });

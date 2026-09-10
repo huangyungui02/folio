@@ -1,6 +1,6 @@
 import { env } from '$env/dynamic/private';
-import OpenAI from 'openai';
-import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import type { GoogleGenAI, Interactions } from '@google/genai';
+import { configuredAi } from '$lib/server/ai';
 import { createFolioResponseStreamFilter, parseFolioResponse } from './response';
 
 export type FolioExperienceDefinition = {
@@ -8,6 +8,11 @@ export type FolioExperienceDefinition = {
 	subtitle: string | null;
 	introduction: string | null;
 	instructions: string;
+};
+
+export type FolioConversationMessage = {
+	role: 'user' | 'assistant';
+	content: string;
 };
 
 const outputSection = `# Output
@@ -54,16 +59,13 @@ ${contextStates.map((state, index) => `${index + 1}. ${state}`).join('\n')}`);
 	return sections.join('\n\n');
 }
 
-export function buildFolioMessages(
-	folio: FolioExperienceDefinition,
-	languageName: string,
-	messages: ChatCompletionMessageParam[],
-	contextStates: string[] = []
-): ChatCompletionMessageParam[] {
-	return [
-		{ role: 'system', content: buildFolioSystemPrompt(folio, languageName, contextStates) },
-		...messages
-	];
+export function buildFolioInteractionInput(
+	messages: FolioConversationMessage[]
+): Interactions.Step[] {
+	return messages.map((message) => ({
+		type: message.role === 'user' ? 'user_input' : 'model_output',
+		content: [{ type: 'text', text: message.content }]
+	}));
 }
 
 export async function generateFolioTurn({
@@ -74,34 +76,26 @@ export async function generateFolioTurn({
 	messages,
 	signal
 }: {
-	client: OpenAI;
+	client: GoogleGenAI;
 	model: string;
 	folio: FolioExperienceDefinition;
 	languageName: string;
-	messages: ChatCompletionMessageParam[];
+	messages: FolioConversationMessage[];
 	signal?: AbortSignal;
 }) {
-	const completion = await client.chat.completions.create(
+	const interaction = await client.interactions.create(
 		{
 			model,
-			messages: buildFolioMessages(folio, languageName, messages),
-			reasoning_effort: 'minimal'
+			input: buildFolioInteractionInput(messages),
+			system_instruction: buildFolioSystemPrompt(folio, languageName),
+			generation_config: { thinking_level: 'minimal' },
+			store: false
 		},
 		{ signal }
 	);
-	const raw = completion.choices[0]?.message.content;
+	const raw = interaction.output_text;
 	if (!raw) throw new Error('Folio model returned an empty response');
 	return { raw, ...parseFolioResponse(raw) };
-}
-
-function configuredAi() {
-	const baseURL = env.AI_BASE_URL?.trim();
-	const apiKey = env.AI_API_KEY?.trim();
-	const model = env.AI_MODEL?.trim();
-	if (!baseURL) throw new Error('AI_BASE_URL is not set');
-	if (!apiKey) throw new Error('AI_API_KEY is not set');
-	if (!model) throw new Error('AI_MODEL is not set');
-	return { client: new OpenAI({ apiKey, baseURL }), model };
 }
 
 export async function streamFolioTurn({
@@ -114,28 +108,29 @@ export async function streamFolioTurn({
 }: {
 	folio: FolioExperienceDefinition;
 	languageName: string;
-	messages: ChatCompletionMessageParam[];
+	messages: FolioConversationMessage[];
 	contextStates?: string[];
 	signal: AbortSignal;
 	onDelta: (delta: string) => void;
 }) {
-	const ai = configuredAi();
-	const completion = await ai.client.chat.completions.create(
+	const ai = configuredAi(env);
+	const stream = await ai.client.interactions.create(
 		{
 			model: ai.model,
-			messages: buildFolioMessages(folio, languageName, messages, contextStates),
+			input: buildFolioInteractionInput(messages),
+			system_instruction: buildFolioSystemPrompt(folio, languageName, contextStates),
 			stream: true,
-			reasoning_effort: 'minimal'
+			generation_config: { thinking_level: 'minimal' },
+			store: false
 		},
 		{ signal }
 	);
 	const rawChunks: string[] = [];
 	const streamFilter = createFolioResponseStreamFilter();
-	for await (const chunk of completion) {
-		const delta = chunk.choices[0]?.delta.content;
-		if (!delta) continue;
-		rawChunks.push(delta);
-		const visibleDelta = streamFilter.push(delta);
+	for await (const event of stream) {
+		if (event.event_type !== 'step.delta' || event.delta.type !== 'text') continue;
+		rawChunks.push(event.delta.text);
+		const visibleDelta = streamFilter.push(event.delta.text);
 		if (visibleDelta) onDelta(visibleDelta);
 	}
 	const finalVisibleDelta = streamFilter.finish();

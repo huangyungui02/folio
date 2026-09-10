@@ -94,7 +94,7 @@ describe('localized submission validation', () => {
 
 	it.each(locales)('reports the missing primary language in %s', async (locale) => {
 		await inLocale(locale, async () => {
-			await expect(createSubmission(bucket, 'user', draft, files, true)).rejects.toThrow(
+			await expect(createSubmission(bucket, null, 'user', draft, files, true)).rejects.toThrow(
 				catalogs[locale].submission_incomplete_primary.replace('{language}', 'English')
 			);
 		});
@@ -105,6 +105,7 @@ describe('localized submission validation', () => {
 			await expect(
 				createSubmission(
 					bucket,
+					null,
 					'user',
 					{
 						...draft,

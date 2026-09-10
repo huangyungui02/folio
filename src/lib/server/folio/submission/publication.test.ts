@@ -31,7 +31,11 @@ const mocks = vi.hoisted(() => ({
 	insert: vi.fn(),
 	values: vi.fn(),
 	onConflictDoUpdate: vi.fn(),
-	delete: vi.fn()
+	delete: vi.fn(),
+	txSelect: vi.fn(),
+	from: vi.fn(),
+	forUpdate: vi.fn(),
+	limit: vi.fn()
 }));
 
 vi.mock('$lib/server/db', () => ({
@@ -65,8 +69,17 @@ beforeEach(() => {
 	mocks.insert.mockReturnValue({ values: mocks.values });
 	mocks.values.mockReturnValue({ onConflictDoUpdate: mocks.onConflictDoUpdate });
 	mocks.delete.mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
+	mocks.txSelect.mockReturnValue({ from: mocks.from });
+	mocks.from.mockReturnValue({ where: mocks.where });
+	mocks.where.mockReturnValue({ returning: mocks.returning, for: mocks.forUpdate });
+	mocks.forUpdate.mockReturnValue({ limit: mocks.limit });
+	mocks.limit.mockImplementation(async () => {
+		const submission = await mocks.findSubmission();
+		return submission ? [submission] : [];
+	});
 	mocks.transaction.mockImplementation(async (run) =>
 		run({
+			select: mocks.txSelect,
 			update: mocks.update,
 			insert: mocks.insert,
 			delete: mocks.delete,
@@ -79,6 +92,20 @@ beforeEach(() => {
 });
 
 describe('formal Folio publication', () => {
+	const readyDraft = {
+		id: 'folio',
+		userId: 'owner',
+		status: 'draft',
+		reviewRevision: 2,
+		primaryLocale: 'en',
+		translations: {
+			en: { title: 'Title', subtitle: 'Subtitle', introduction: 'Introduction' }
+		},
+		themes: ['Art'],
+		instructions: 'Guide',
+		imageLandscape: 'folios/folio/image.jpg'
+	};
+
 	it('loads formal admin entries directly from the Folio table', async () => {
 		await getAdminFolios();
 		const options = mocks.findFolios.mock.calls[0][0];
@@ -111,7 +138,50 @@ describe('formal Folio publication', () => {
 			})
 		);
 	});
-	it.each(['submitted', 'approved', 'rejected'])(
+
+	it('queues a first submission with an incremented revision', async () => {
+		mocks.findSubmission.mockResolvedValue(readyDraft);
+		const queue = { send: vi.fn().mockResolvedValue(undefined) };
+
+		await expect(submitForReview(queue, 'owner', 'folio')).resolves.toEqual({
+			status: 'pre_review',
+			reviewRevision: 3
+		});
+		expect(mocks.set).toHaveBeenCalledWith(
+			expect.objectContaining({ status: 'pre_review', reviewRevision: 3 })
+		);
+		expect(queue.send).toHaveBeenCalledWith({ submissionId: 'folio', reviewRevision: 3 });
+	});
+
+	it('sends an existing formal Folio directly to human review', async () => {
+		mocks.findSubmission.mockResolvedValue(readyDraft);
+		mocks.findFirst.mockResolvedValue({ id: 'folio' });
+		const queue = { send: vi.fn() };
+
+		await expect(submitForReview(queue, 'owner', 'folio')).resolves.toEqual({
+			status: 'submitted',
+			reviewRevision: 3
+		});
+		expect(queue.send).not.toHaveBeenCalled();
+	});
+
+	it('returns the current pre-review to draft when enqueueing fails', async () => {
+		mocks.findSubmission.mockResolvedValue(readyDraft);
+		const queue = { send: vi.fn().mockRejectedValue(new Error('queue unavailable')) };
+
+		await expect(submitForReview(queue, 'owner', 'folio')).rejects.toMatchObject({ status: 503 });
+		expect(mocks.set).toHaveBeenLastCalledWith({ status: 'draft', submittedAt: null });
+	});
+
+	it('does not overwrite a state change when enqueueing fails', async () => {
+		mocks.findSubmission.mockResolvedValue(readyDraft);
+		mocks.returning.mockResolvedValueOnce([{ id: 'folio' }]).mockResolvedValueOnce([]);
+		const queue = { send: vi.fn().mockRejectedValue(new Error('queue unavailable')) };
+
+		await expect(submitForReview(queue, 'owner', 'folio')).rejects.toMatchObject({ status: 409 });
+	});
+
+	it.each(['pre_review', 'submitted', 'approved', 'rejected'])(
 		'requires explicit editing before saving or submitting %s',
 		async (status) => {
 			mocks.findSubmission.mockResolvedValue({ status });
@@ -132,7 +202,9 @@ describe('formal Folio publication', () => {
 					{ imageLandscape: null, imagePortrait: null, bgm: null }
 				)
 			).rejects.toMatchObject({ status: 409 });
-			await expect(submitForReview('owner', 'folio')).rejects.toMatchObject({ status: 409 });
+			await expect(submitForReview({} as Queue, 'owner', 'folio')).rejects.toMatchObject({
+				status: 409
+			});
 			expect(mocks.update).not.toHaveBeenCalled();
 		}
 	);
@@ -171,6 +243,7 @@ describe('formal Folio publication', () => {
 		expect(dialect.sqlToQuery(mocks.where.mock.calls[0][0]).params).toEqual([
 			'folio',
 			'owner',
+			'pre_review',
 			'submitted',
 			'approved',
 			'rejected'

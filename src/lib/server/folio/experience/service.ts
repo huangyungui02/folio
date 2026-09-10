@@ -1,11 +1,12 @@
-import OpenAI from 'openai';
-import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import type { Locale } from '$lib/paraglide/runtime';
 import { localeNames } from '$lib/language';
 import { originalMediaUrl } from '$lib/server/media';
 import { refundCredit, reserveCredit } from '$lib/server/credits/service';
 import { parseFolioResponse } from '$lib/server/folio/experience/response';
-import { streamFolioTurn } from '$lib/server/folio/experience/engine';
+import {
+	streamFolioTurn,
+	type FolioConversationMessage
+} from '$lib/server/folio/experience/engine';
 import {
 	completeFolioRunTurn,
 	createFolioRun,
@@ -49,17 +50,6 @@ function publicError(language: Locale) {
 }
 
 function logExperienceError(error: unknown) {
-	if (error instanceof OpenAI.APIError) {
-		console.error({
-			message: 'Folio model request failed',
-			status: error.status,
-			requestId: error.requestID,
-			sdkMessage: error.message,
-			error: error.error ?? null
-		});
-		return;
-	}
-
 	console.error({
 		message: 'Folio experience failed',
 		error:
@@ -193,10 +183,10 @@ async function streamReply({
 			try {
 				const context = await getFolioRunContext(userId, runId, userContent ?? initialUserMessage);
 
-				const messages: ChatCompletionMessageParam[] = context.messages.map(
-					(message) =>
-						({ role: message.role, content: message.content }) as ChatCompletionMessageParam
-				);
+				const messages: FolioConversationMessage[] = context.messages.map((message) => ({
+					role: message.role,
+					content: message.content
+				}));
 				controller.enqueue(encoder.encode(sse({ type: 'ready', runId })));
 				const response = await streamFolioTurn({
 					folio,

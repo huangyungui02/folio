@@ -15,14 +15,19 @@ import {
 	requireSubmissionUser,
 	submissionActionFailure,
 	submissionBucket,
-	submissionDraftInput
+	submissionDraftInput,
+	submissionReviewQueue
 } from '../form';
 
 export const load: PageServerLoad = async (event) => {
 	const user = requireSubmissionUser(event);
 	const submission = await getUserSubmission(user.id, event.params.id);
 	if (!submission) redirect(303, localizeHref('/submissions'));
-	return { submission, testIncomplete: event.url.searchParams.get('test') === 'incomplete' };
+	return {
+		submission,
+		testIncomplete: event.url.searchParams.get('test') === 'incomplete',
+		submitFailed: event.url.searchParams.get('submit') === 'failed'
+	};
 };
 
 async function save(
@@ -45,7 +50,7 @@ async function save(
 			action === 'test'
 		);
 		if (action === 'submit') {
-			await submitForReview(user.id, event.params.id);
+			await submitForReview(submissionReviewQueue(event), user.id, event.params.id);
 			return { action: 'saveAndSubmit', success: true, message: m.submission_sent() };
 		}
 	} catch (error) {

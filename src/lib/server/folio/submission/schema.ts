@@ -1,5 +1,15 @@
 import { relations, sql } from 'drizzle-orm';
-import { check, index, jsonb, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+	check,
+	index,
+	integer,
+	jsonb,
+	pgTable,
+	text,
+	timestamp,
+	uuid,
+	varchar
+} from 'drizzle-orm/pg-core';
 import type { ContentLanguage } from '$lib/content-language';
 import { users } from '$lib/server/auth/schema';
 import { folios } from '$lib/server/folio/schema';
@@ -10,7 +20,11 @@ const updatedAt = timestamp('updated_at', { withTimezone: true })
 	.$onUpdate(() => new Date())
 	.notNull();
 
-export type FolioSubmissionStatus = 'draft' | 'submitted' | 'approved' | 'rejected';
+export type FolioSubmissionStatus = 'draft' | 'pre_review' | 'submitted' | 'approved' | 'rejected';
+export type FolioPreReviewMessage = {
+	submissionId: string;
+	reviewRevision: number;
+};
 export type FolioSubmissionTranslation = {
 	title: string;
 	subtitle: string;
@@ -28,6 +42,7 @@ export const folioSubmissions = pgTable(
 			.notNull()
 			.references(() => users.id, { onDelete: 'cascade' }),
 		status: text('status').$type<FolioSubmissionStatus>().default('draft').notNull(),
+		reviewRevision: integer('review_revision').default(0).notNull(),
 		primaryLocale: varchar('primary_locale', { length: 16 }).$type<ContentLanguage>().notNull(),
 		translations: jsonb('translations')
 			.$type<FolioSubmissionTranslations>()
@@ -51,7 +66,7 @@ export const folioSubmissions = pgTable(
 	(table) => [
 		check(
 			'folio_submissions_status_check',
-			sql`${table.status} in ('draft', 'submitted', 'approved', 'rejected')`
+			sql`${table.status} in ('draft', 'pre_review', 'submitted', 'approved', 'rejected')`
 		),
 		check('folio_submissions_themes_count_check', sql`cardinality(${table.themes}) <= 3`),
 		index('idx_folio_submissions_user_updated_at').on(table.userId, table.updatedAt),

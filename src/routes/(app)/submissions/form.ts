@@ -3,6 +3,7 @@ import { localizeHref } from '$lib/paraglide/runtime';
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { contentLanguageSchema, CONTENT_LANGUAGES } from '$lib/content-language';
 import { SubmissionError, type DraftInput } from '$lib/server/folio/submission/service';
+import type { FolioPreReviewMessage } from '$lib/server/folio/submission/schema';
 import { MediaValidationError } from '$lib/server/media';
 
 export function requireSubmissionUser(event: RequestEvent) {
@@ -14,6 +15,12 @@ export function submissionBucket(event: RequestEvent) {
 	const bucket = event.platform?.env.MEDIA_BUCKET;
 	if (!bucket) throw new SubmissionError(m.submission_storage_missing(), 500);
 	return bucket;
+}
+
+export function submissionReviewQueue(event: RequestEvent): Queue<FolioPreReviewMessage> {
+	const queue = event.platform?.env.FOLIO_REVIEW_QUEUE;
+	if (!queue) throw new SubmissionError(m.submission_retry(), 500);
+	return queue;
 }
 
 export function formValue(data: FormData, name: string) {
