@@ -257,7 +257,7 @@ async function runPreReview(
 				mime_type: 'application/json',
 				schema: reviewJsonSchema
 			},
-			generation_config: { thinking_level: 'minimal', max_output_tokens: 2_048 },
+			generation_config: { thinking_level: 'low', max_output_tokens: 2_048 },
 			store: false
 		},
 		{ timeout_ms: 120_000 }

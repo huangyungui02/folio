@@ -1,5 +1,5 @@
 import { env } from '$env/dynamic/private';
-import type { GoogleGenAI, Interactions } from '@google/genai';
+import { ThinkingLevel, type Content, type GoogleGenAI } from '@google/genai';
 import { configuredAi } from '$lib/server/ai';
 import { createFolioResponseStreamFilter, parseFolioResponse } from './response';
 
@@ -59,12 +59,10 @@ ${contextStates.map((state, index) => `${index + 1}. ${state}`).join('\n')}`);
 	return sections.join('\n\n');
 }
 
-export function buildFolioInteractionInput(
-	messages: FolioConversationMessage[]
-): Interactions.Step[] {
+export function buildFolioContents(messages: FolioConversationMessage[]): Content[] {
 	return messages.map((message) => ({
-		type: message.role === 'user' ? 'user_input' : 'model_output',
-		content: [{ type: 'text', text: message.content }]
+		role: message.role === 'assistant' ? 'model' : 'user',
+		parts: [{ text: message.content }]
 	}));
 }
 
@@ -83,17 +81,16 @@ export async function generateFolioTurn({
 	messages: FolioConversationMessage[];
 	signal?: AbortSignal;
 }) {
-	const interaction = await client.interactions.create(
-		{
-			model,
-			input: buildFolioInteractionInput(messages),
-			system_instruction: buildFolioSystemPrompt(folio, languageName),
-			generation_config: { thinking_level: 'minimal' },
-			store: false
-		},
-		{ signal }
-	);
-	const raw = interaction.output_text;
+	const response = await client.models.generateContent({
+		model,
+		contents: buildFolioContents(messages),
+		config: {
+			systemInstruction: buildFolioSystemPrompt(folio, languageName),
+			thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+			abortSignal: signal
+		}
+	});
+	const raw = response.text;
 	if (!raw) throw new Error('Folio model returned an empty response');
 	return { raw, ...parseFolioResponse(raw) };
 }
@@ -114,23 +111,22 @@ export async function streamFolioTurn({
 	onDelta: (delta: string) => void;
 }) {
 	const ai = configuredAi(env);
-	const stream = await ai.client.interactions.create(
-		{
-			model: ai.model,
-			input: buildFolioInteractionInput(messages),
-			system_instruction: buildFolioSystemPrompt(folio, languageName, contextStates),
-			stream: true,
-			generation_config: { thinking_level: 'minimal' },
-			store: false
-		},
-		{ signal }
-	);
+	const stream = await ai.client.models.generateContentStream({
+		model: ai.model,
+		contents: buildFolioContents(messages),
+		config: {
+			systemInstruction: buildFolioSystemPrompt(folio, languageName, contextStates),
+			thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+			abortSignal: signal
+		}
+	});
 	const rawChunks: string[] = [];
 	const streamFilter = createFolioResponseStreamFilter();
-	for await (const event of stream) {
-		if (event.event_type !== 'step.delta' || event.delta.type !== 'text') continue;
-		rawChunks.push(event.delta.text);
-		const visibleDelta = streamFilter.push(event.delta.text);
+	for await (const chunk of stream) {
+		const delta = chunk.text;
+		if (!delta) continue;
+		rawChunks.push(delta);
+		const visibleDelta = streamFilter.push(delta);
 		if (visibleDelta) onDelta(visibleDelta);
 	}
 	const finalVisibleDelta = streamFilter.finish();
