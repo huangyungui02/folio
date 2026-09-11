@@ -198,7 +198,7 @@ export function formatPreReviewMessage(
 	const failed = new Set(dimensions.filter((dimension) => result.dimensions[dimension] === 'fail'));
 	const lines = result.issues
 		.filter((issue) => failed.has(issue.dimension))
-		.map((issue) => `- [${issue.dimension}] ${issue.message}`);
+		.map((issue, index) => `${index + 1}. ${issue.message}`);
 	const message = `${rejectionHeaders[locale]}\n${lines.join('\n')}`;
 	return message.length <= maxLength ? message : `${message.slice(0, maxLength - 1).trimEnd()}…`;
 }

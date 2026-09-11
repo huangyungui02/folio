@@ -56,10 +56,11 @@ describe('Folio pre-review result', () => {
 				]
 			})
 		);
-		expect(formatPreReviewMessage(result)).toContain('[quality] 内容过于空泛。');
+		expect(formatPreReviewMessage(result)).toBe('未通过预审核：\n1. 内容过于空泛。');
+		expect(formatPreReviewMessage(result)).not.toContain('[quality]');
 		expect(formatPreReviewMessage(result)).not.toContain('仅供人工关注');
-		expect(formatPreReviewMessage(result, 'zh-CN', 20).length).toBeLessThanOrEqual(20);
-		expect(formatPreReviewMessage(result, 'zh-CN', 20)).toMatch(/…$/);
+		expect(formatPreReviewMessage(result, 'zh-CN', 12).length).toBeLessThanOrEqual(12);
+		expect(formatPreReviewMessage(result, 'zh-CN', 12)).toMatch(/…$/);
 	});
 });
 

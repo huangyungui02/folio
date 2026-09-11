@@ -202,7 +202,9 @@
 					{#if submission.reviewMessage}
 						<Alert.Root variant={submission.status === 'rejected' ? 'destructive' : 'default'}>
 							<Alert.Title>{m.submission_latest_review()}</Alert.Title>
-							<Alert.Description>{submission.reviewMessage}</Alert.Description>
+							<Alert.Description class="whitespace-pre-line">
+								{submission.reviewMessage}
+							</Alert.Description>
 						</Alert.Root>
 					{/if}
 

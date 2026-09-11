@@ -169,7 +169,7 @@
 				{:else if data.submission.status === 'rejected'}
 					<MessageSquare />
 					<Alert.Title>{m.submission_rejected()}</Alert.Title>
-					<Alert.Description>
+					<Alert.Description class="whitespace-pre-line">
 						{data.submission.reviewMessage || m.submission_rejected_hint()}
 					</Alert.Description>
 				{:else}
